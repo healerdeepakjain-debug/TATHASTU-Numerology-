@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
-import { toJpeg } from 'html-to-image';
+import { toCanvas } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import {
   Download,
@@ -134,8 +134,173 @@ interface A4SpiritualReportFrameProps {
   onOpenEditProfileModal?: () => void;
 }
 
-// Persistent in-memory cache of Base64 data URLs for shared report assets so PDF export never re-encodes the same image 60+ times
+// Persistent in-memory cache of compact Base64 data URLs for shared report assets so PDF export never re-encodes large full-res images 90+ times
 const pdfAssetDataUrlCache = new Map<string, string>();
+const pdfAssetInflightCache = new Map<string, Promise<string>>();
+
+function getCompactAssetDataUrl(url: string, maxDim = 420, jpegQuality = 0.72): Promise<string> {
+  if (!url || url.startsWith('data:')) return Promise.resolve(url);
+  const existing = pdfAssetDataUrlCache.get(url);
+  if (existing) return Promise.resolve(existing);
+  const inflight = pdfAssetInflightCache.get(url);
+  if (inflight) return inflight;
+
+  const task = (async () => {
+    try {
+      // Compress & resize ONCE via offscreen canvas so every page SVG carries ~12KB instead of ~450KB
+      const loadedImg = await new Promise<HTMLImageElement | null>((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+
+      if (loadedImg && loadedImg.naturalWidth > 0 && loadedImg.naturalHeight > 0) {
+        const scale = Math.min(1, maxDim / Math.max(loadedImg.naturalWidth, loadedImg.naturalHeight));
+        const targetW = Math.max(16, Math.round(loadedImg.naturalWidth * scale));
+        const targetH = Math.max(16, Math.round(loadedImg.naturalHeight * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(loadedImg, 0, 0, targetW, targetH);
+          const isPng = /\.png(\?|$)/i.test(url);
+          const compactUrl = isPng
+            ? canvas.toDataURL('image/png')
+            : canvas.toDataURL('image/jpeg', jpegQuality);
+          canvas.width = 0;
+          canvas.height = 0;
+          if (compactUrl && compactUrl.startsWith('data:')) {
+            pdfAssetDataUrlCache.set(url, compactUrl);
+            return compactUrl;
+          }
+        }
+      }
+    } catch {
+      // Fall back to direct blob fetch below
+    }
+
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) return '';
+      const imgBlob = await resp.blob();
+      const dataUrl = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(imgBlob);
+      });
+      if (dataUrl) pdfAssetDataUrlCache.set(url, dataUrl);
+      return dataUrl;
+    } catch {
+      return '';
+    } finally {
+      pdfAssetInflightCache.delete(url);
+    }
+  })();
+
+  pdfAssetInflightCache.set(url, task);
+  return task;
+}
+
+function canvasToJpegUint8Array(canvas: HTMLCanvasElement, quality: number): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    if (typeof canvas.toBlob === 'function') {
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error('Canvas toBlob returned null'));
+            return;
+          }
+          blob
+            .arrayBuffer()
+            .then((buf) => resolve(new Uint8Array(buf)))
+            .catch(reject);
+        },
+        'image/jpeg',
+        quality
+      );
+      return;
+    }
+    try {
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      const base64 = dataUrl.split(',')[1] || '';
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      resolve(bytes);
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+// Slim Base64-inlined @font-face CSS (Latin + Devanagari subsets ONLY — ~6x smaller than full multi-script CSS)
+// so html-to-image renders exact handwritten Kalam + Caveat typography rapidly with ZERO CSSStyleSheet SecurityError
+const HANDWRITTEN_GOOGLE_FONTS_URL =
+  'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Kalam:wght@400;700&display=swap';
+let handwrittenFontEmbedCssPromise: Promise<string> | null = null;
+
+function getHandwrittenPdfFontEmbedCSS(): Promise<string> {
+  if (handwrittenFontEmbedCssPromise) return handwrittenFontEmbedCssPromise;
+  handwrittenFontEmbedCssPromise = (async () => {
+    try {
+      const cssResp = await fetch(HANDWRITTEN_GOOGLE_FONTS_URL);
+      if (!cssResp.ok) return '';
+      const rawCss = await cssResp.text();
+
+      // Keep ONLY /* latin */ and /* devanagari */ @font-face blocks (skip cyrillic, cyrillic-ext, latin-ext)
+      const faceBlocks = rawCss.match(/(?:\/\*\s*[a-z0-9-]+\s*\*\/\s*)?@font-face\s*\{[^}]+\}/gi) || [];
+      const keptBlocks = faceBlocks.filter((block) => {
+        const subsetMatch = block.match(/\/\*\s*([a-z0-9-]+)\s*\*\//i);
+        if (!subsetMatch) return true;
+        const subset = subsetMatch[1].toLowerCase();
+        return subset === 'latin' || subset === 'devanagari';
+      });
+      let cssText = keptBlocks.length > 0 ? keptBlocks.join('\n') : rawCss;
+
+      const fontUrlMatches = Array.from(
+        new Set(
+          Array.from(cssText.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)).map(
+            (m) => m[1]
+          )
+        )
+      );
+
+      const urlToDataUrl = new Map<string, string>();
+      await Promise.all(
+        fontUrlMatches.map(async (fontUrl) => {
+          try {
+            const fResp = await fetch(fontUrl);
+            if (!fResp.ok) return;
+            const blob = await fResp.blob();
+            const dataUrl = await new Promise<string>((resolve) => {
+              const reader = new FileReader();
+              reader.onloadend = () =>
+                resolve(typeof reader.result === 'string' ? reader.result : '');
+              reader.onerror = () => resolve('');
+              reader.readAsDataURL(blob);
+            });
+            if (dataUrl) urlToDataUrl.set(fontUrl, dataUrl);
+          } catch {
+            // Skip unreachable subset
+          }
+        })
+      );
+
+      urlToDataUrl.forEach((dataUrl, origUrl) => {
+        cssText = cssText.split(origUrl).join(dataUrl);
+      });
+
+      return cssText;
+    } catch {
+      return '';
+    }
+  })();
+  return handwrittenFontEmbedCssPromise;
+}
 
 const A4_HL_SKIP_TAGS = new Set([
   'svg',
@@ -152,7 +317,29 @@ const A4_HL_SKIP_TAGS = new Set([
   'hr',
   'style',
   'script',
+  'table',
+  'thead',
+  'tbody',
+  'tfoot',
+  'tr',
+  'colgroup',
 ]);
+
+function chunkBalanced<T>(items: T[], maxPerPage: number): T[][] {
+  if (!items || items.length === 0) return [];
+  const safeMax = Math.max(1, maxPerPage);
+  const pageCount = Math.ceil(items.length / safeMax);
+  const baseSize = Math.floor(items.length / pageCount);
+  const remainder = items.length % pageCount;
+  const chunks: T[][] = [];
+  let cursor = 0;
+  for (let i = 0; i < pageCount; i++) {
+    const size = baseSize + (i < remainder ? 1 : 0);
+    chunks.push(items.slice(cursor, cursor + size));
+    cursor += size;
+  }
+  return chunks;
+}
 
 const A4_HL_PATTERN = new RegExp(
   [
@@ -217,7 +404,11 @@ function highlightA4TextString(text: string, keyPrefix: string): React.ReactNode
   if (lastIdx < text.length) {
     out.push(text.slice(lastIdx));
   }
-  return out;
+  return (
+    <span key={`${keyPrefix}-hlrun`} className="a4-hl-run">
+      {out}
+    </span>
+  );
 }
 
 function cloneWithHighlightedChildren(
@@ -299,9 +490,14 @@ const A4AutoFitBody: React.FC<{
 }> = ({ orientationKey, children }) => {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
-  const [fitState, setFitState] = useState<{ scale: number; stretch: boolean }>({
+  const [fitState, setFitState] = useState<{
+    scale: number;
+    stretch: boolean;
+    innerHeightPx: number;
+  }>({
     scale: 1,
     stretch: false,
+    innerHeightPx: 0,
   });
 
   useLayoutEffect(() => {
@@ -340,27 +536,44 @@ const A4AutoFitBody: React.FC<{
       let nextStretch = false;
 
       if (naturalH > availH + 1) {
-        nextScale = Math.max(0.55, Math.min(1, (availH - 4) / naturalH));
+        nextScale = Math.max(0.72, Math.min(1, (availH - 4) / naturalH));
         nextStretch = false;
-      } else if (naturalH > 80 && naturalH < availH - 22) {
-        // Progressively step up scale so sparser pages gain larger crisp typography & zero blank gaps
-        const candidates = [1.03, 1.06, 1.09, 1.12, 1.15, 1.18, 1.21, 1.24, 1.28, 1.32];
-        let bestS = 1;
+      } else if (naturalH > 80 && naturalH < availH - 14) {
+        // Smart upscale up to 1.38x so shorter pages fill ~90%-98% of A4 height with crisp, larger handwritten text
+        const approxRatio = Math.sqrt((availH - 6) / Math.max(80, naturalH));
+        let candidate = Math.min(1.38, Math.max(1.02, Math.round(approxRatio * 50) / 50));
+        let bestScale = 1;
         let bestVisualH = naturalH;
 
-        for (const s of candidates) {
-          inner.style.width = `${(100 / s).toFixed(3)}%`;
-          const visualH = inner.scrollHeight * s;
-          if (visualH <= availH - 6) {
-            bestS = s;
-            bestVisualH = visualH;
+        for (let step = 0; step < 3; step++) {
+          inner.style.width = `${(100 / candidate).toFixed(3)}%`;
+          const measuredVisualH = inner.scrollHeight * candidate;
+          if (measuredVisualH <= availH - 5) {
+            bestScale = candidate;
+            bestVisualH = measuredVisualH;
+            if (measuredVisualH >= availH * 0.92 || candidate >= 1.38) break;
+            const nudge = Math.min(1.38, Math.round((candidate + 0.06) * 50) / 50);
+            if (nudge <= candidate) break;
+            candidate = nudge;
           } else {
-            break;
+            const reduced = Math.max(
+              1.02,
+              Math.round(candidate * Math.sqrt((availH - 8) / measuredVisualH) * 50) / 50
+            );
+            if (reduced >= candidate) {
+              candidate = Math.max(1, Math.round((candidate - 0.04) * 50) / 50);
+            } else {
+              candidate = reduced;
+            }
+            if (candidate <= 1.01) break;
           }
         }
-        nextScale = bestS;
-        nextStretch = availH - bestVisualH > 16;
+
+        nextScale = bestScale;
+        nextStretch = availH - bestVisualH > 12;
       }
+
+      const nextInnerHeightPx = Math.max(0, Math.floor((availH - 2) / nextScale));
 
       inner.style.transform = prevTransform;
       inner.style.width = prevWidth;
@@ -374,23 +587,35 @@ const A4AutoFitBody: React.FC<{
       if (hadStretchClass) inner.classList.add('a4-fill-stretch');
 
       setFitState((prev) =>
-        Math.abs(prev.scale - nextScale) > 0.008 || prev.stretch !== nextStretch
-          ? { scale: nextScale, stretch: nextStretch }
+        Math.abs(prev.scale - nextScale) > 0.008 ||
+        prev.stretch !== nextStretch ||
+        Math.abs(prev.innerHeightPx - nextInnerHeightPx) > 2
+          ? { scale: nextScale, stretch: nextStretch, innerHeightPx: nextInnerHeightPx }
           : prev
       );
     };
 
+    let active = true;
     recalc();
-    const rafId = requestAnimationFrame(recalc);
-    const timerId = window.setTimeout(recalc, 190);
+    const fontsAlreadyLoaded =
+      typeof document !== 'undefined' && document.fonts?.status === 'loaded';
+    const rafId = !fontsAlreadyLoaded || wrap.clientHeight <= 40 ? requestAnimationFrame(recalc) : 0;
+    const timerId = !fontsAlreadyLoaded ? window.setTimeout(recalc, 180) : 0;
+    if (!fontsAlreadyLoaded && typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (active) recalc();
+      });
+    }
     return () => {
-      cancelAnimationFrame(rafId);
-      window.clearTimeout(timerId);
+      active = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (timerId) window.clearTimeout(timerId);
     };
   }, [orientationKey, children]);
 
-  const { scale: fitScale, stretch: fillStretch } = fitState;
+  const { scale: fitScale, stretch: fillStretch, innerHeightPx } = fitState;
   const isScaled = Math.abs(fitScale - 1) > 0.008;
+  const explicitHeightVal = innerHeightPx > 40 ? `${innerHeightPx}px` : '100%';
 
   return (
     <div
@@ -410,12 +635,12 @@ const A4AutoFitBody: React.FC<{
                 transformOrigin: 'top left',
                 width: `${(100 / fitScale).toFixed(3)}%`,
                 maxWidth: 'none',
-                minHeight: `${(100 / fitScale).toFixed(3)}%`,
-                ...(fillStretch ? { height: `${(100 / fitScale).toFixed(3)}%` } : {}),
+                minHeight: explicitHeightVal,
+                ...(fillStretch ? { height: explicitHeightVal } : {}),
               }
             : {
-                minHeight: '100%',
-                ...(fillStretch ? { height: '100%' } : {}),
+                minHeight: explicitHeightVal,
+                ...(fillStretch ? { height: explicitHeightVal } : {}),
               }
         }
       >
@@ -546,8 +771,34 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
   );
   const [reportQrDataUrl, setReportQrDataUrl] = useState<string>('');
   const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false);
-  const [pdfExportProgress, setPdfExportProgress] = useState<{ current: number; total: number } | null>(null);
+  const [needsOffscreenPdfCapture, setNeedsOffscreenPdfCapture] = useState<boolean>(false);
+  const pdfProgressLabelRef = useRef<HTMLSpanElement | null>(null);
+  const lastGeneratedPdfCacheRef = useRef<{ cacheKey: string; blob: Blob; fileName: string } | null>(null);
   const pdfCaptureContainerRef = useRef<HTMLDivElement | null>(null);
+
+  // Pre-warm handwritten fonts & compressed shared report assets in background idle time so Download PDF starts instantly
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const warm = () => {
+      void getHandwrittenPdfFontEmbedCSS();
+      const staticAssets: Array<[string, number]> = [
+        [a4DivineEnergyBg, 400],
+        [spiritualReportBanner, 420],
+        [TATHASTU_LOGO_PATH, 160],
+        [chakraHealingArt, 320],
+        [vedicNameCareerYantra, 320],
+        [mobileLoShuGridArt, 320],
+        [planetaryTransitsArt, 320],
+        [islamicNoorArt, 320],
+        ['/assets/aistudio/wp8754154_d55216c3.jpg', 160],
+      ];
+      staticAssets.forEach(([url, dim]) => {
+        void getCompactAssetDataUrl(url, dim, 0.72);
+      });
+    };
+    const timer = window.setTimeout(warm, 750);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Sync custom 'Landscape Report' mode with document class & dynamic '@page { size: landscape; }' media rule
   useEffect(() => {
@@ -1145,22 +1396,25 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         const needingHarmony = res.nineChakraDiagnostics.filter(
           (ch) => ch.status !== 'Harmonious'
         ).length;
-        const chakraPages = needingHarmony > 0 ? Math.ceil(needingHarmony / 4) : 0;
+        const chakraPages = needingHarmony > 0 ? Math.ceil(needingHarmony / 2) : 0;
         return sum + 1 + chakraPages;
       }, 0);
 
+    const missingCount = multiSectionReportData?.advMobile?.missingNumberRemedies?.length || 2;
+    const missingPages = Math.max(1, Math.ceil(missingCount / 2));
+
     return {
-      nameAndCareer: 7,
-      advanceMobileAudit: 6,
-      forecast12Months: 3,
-      auditedCalendar12Months: 2,
-      transitsAndMoon12Months: 2,
-      dailyMantras: 1,
-      yogaAndPranayama: 2,
-      partnerMilanChakras: 5,
+      nameAndCareer: 12,
+      advanceMobileAudit: 9 + missingPages,
+      forecast12Months: 6,
+      auditedCalendar12Months: 3,
+      transitsAndMoon12Months: 4,
+      dailyMantras: 2,
+      yogaAndPranayama: 3,
+      partnerMilanChakras: 11,
       parivarMilan: parivarPages,
-      festivals12Months: 3,
-      islamicVedicRemedies: 3,
+      festivals12Months: 5,
+      islamicVedicRemedies: 4,
     };
   }, [multiSectionReportData]);
   const fmtPg = (n: number) => `${n} ${n === 1 ? 'Page' : 'Pages'}`;
@@ -1366,17 +1620,67 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
     const safeName = (activeProfile.name || 'Client').replace(/[^a-zA-Z0-9_-]/g, '_');
     const fileName = `TATHASTU_${safeName}_Vedic_Report.pdf`;
 
+    const pdfCacheKey = [
+      activeProfile.id,
+      activeProfile.name,
+      activeProfile.dob,
+      activeProfile.tob,
+      activeProfile.pob,
+      activeProfile.mobile,
+      reportOrientation,
+      language,
+      totalPageCount,
+      includeActiveTabInPrint ? '1' : '0',
+      JSON.stringify(selectedSections),
+      aiReportSummary ? 'ai1' : 'ai0',
+    ].join('|');
+
+    // Instant cached hit (< 30ms) when re-downloading or sharing the exact same unchanged report
+    if (lastGeneratedPdfCacheRef.current?.cacheKey === pdfCacheKey) {
+      const { blob: cachedBlob, fileName: cachedFileName } = lastGeneratedPdfCacheRef.current;
+      if (mode === 'download') {
+        triggerCrossPlatformPdfBlobDownload(cachedBlob, cachedFileName);
+        return { blob: cachedBlob, fileName: cachedFileName, signedUrl: null };
+      }
+      let signedUrl: string | null = null;
+      try {
+        signedUrl = await uploadReportPdfAndGetSignedUrl(activeProfile.id, cachedFileName, cachedBlob);
+      } catch {
+        signedUrl = null;
+      }
+      return { blob: cachedBlob, fileName: cachedFileName, signedUrl };
+    }
+
+    const setProgressLabel = (text: string) => {
+      if (pdfProgressLabelRef.current) {
+        pdfProgressLabelRef.current.textContent = text;
+      }
+    };
+
     try {
       setIsGeneratingPdf(true);
-      setPdfExportProgress({ current: 0, total: totalPageCount });
+      setProgressLabel(`PDF 0/${totalPageCount}`);
 
-      // Wait for off-screen exact-A4 capture DOM to mount and fonts/images to settle
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      if (typeof document !== 'undefined' && document.fonts?.ready) {
+      // Reuse already-mounted Print Preview sheets directly (ZERO duplicate 90-page DOM mount!)
+      // Only mount the off-screen capture container when downloading outside Print Preview.
+      const existingPreviewContainer =
+        isPrintPreviewOpen &&
+        previewViewportRef.current &&
+        previewViewportRef.current.querySelectorAll('.a4-sheet-page').length > 0
+          ? previewViewportRef.current
+          : null;
+
+      let container: HTMLElement | null = existingPreviewContainer;
+      if (!container) {
+        setNeedsOffscreenPdfCapture(true);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        container = pdfCaptureContainerRef.current;
+      }
+
+      if (typeof document !== 'undefined' && document.fonts?.status !== 'loaded' && document.fonts?.ready) {
         await document.fonts.ready;
       }
 
-      const container = pdfCaptureContainerRef.current;
       const pageNodes = container
         ? (Array.from(container.querySelectorAll('.a4-sheet-page')) as HTMLElement[])
         : [];
@@ -1385,36 +1689,24 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         throw new Error('No A4 preview sheets found for WYSIWYG capture.');
       }
 
-      // Pre-inline all unique non-data <img> URLs ONCE in parallel (cached across downloads)
-      // so html-to-image never re-fetches or re-encodes the same logo/watermark/yantra 300+ times.
+      // Start font CSS promise in parallel with image pre-compression (both are 0ms if already pre-warmed!)
+      const fontCssPromise = getHandwrittenPdfFontEmbedCSS();
+
       const imgs = Array.from(container!.querySelectorAll('img'));
-      const uniqueAssetUrls = Array.from(
-        new Set(
-          imgs
-            .map((img) => img.currentSrc || img.getAttribute('src') || '')
-            .filter((src) => Boolean(src) && !src.startsWith('data:'))
-        )
-      );
+      const uniqueAssetTargets = new Map<string, number>();
+      imgs.forEach((img) => {
+        const src = img.currentSrc || img.getAttribute('src') || '';
+        if (!src || src.startsWith('data:')) return;
+        const rectW = img.clientWidth || img.width || 240;
+        const desiredMaxDim = rectW <= 90 ? 160 : rectW <= 220 ? 320 : 420;
+        const prev = uniqueAssetTargets.get(src) || 0;
+        if (desiredMaxDim > prev) uniqueAssetTargets.set(src, desiredMaxDim);
+      });
 
       await Promise.all(
-        uniqueAssetUrls.map(async (url) => {
-          if (pdfAssetDataUrlCache.has(url)) return;
-          try {
-            const resp = await fetch(url);
-            if (!resp.ok) return;
-            const imgBlob = await resp.blob();
-            const dataUrl = await new Promise<string>((resolve) => {
-              const reader = new FileReader();
-              reader.onloadend = () =>
-                resolve(typeof reader.result === 'string' ? reader.result : '');
-              reader.onerror = () => resolve('');
-              reader.readAsDataURL(imgBlob);
-            });
-            if (dataUrl) pdfAssetDataUrlCache.set(url, dataUrl);
-          } catch {
-            // Leave original URL if fetch blocked
-          }
-        })
+        Array.from(uniqueAssetTargets.entries()).map(([url, maxDim]) =>
+          getCompactAssetDataUrl(url, maxDim, 0.72)
+        )
       );
 
       const originalImgSrcs: Array<{ img: HTMLImageElement; src: string }> = [];
@@ -1429,6 +1721,12 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         }
       });
 
+      if (originalImgSrcs.length > 0) {
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+
+      const embeddedHandwrittenFontCss = await fontCssPromise;
+
       const pdfOrientation = isLandscapeReport ? 'landscape' : 'portrait';
       const pdf = new jsPDF({
         orientation: pdfOrientation,
@@ -1441,43 +1739,6 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
       const A4_H_MM = isLandscapeReport ? 210 : 297;
       const targetSheetW = isLandscapeReport ? 1123 : 794;
       const targetSheetH = isLandscapeReport ? 794 : 1123;
-
-      const capturedJpegs: string[] = new Array(pageNodes.length);
-      let completedPages = 0;
-      const BATCH_SIZE = 4;
-
-      try {
-        for (let batchStart = 0; batchStart < pageNodes.length; batchStart += BATCH_SIZE) {
-          const batchEnd = Math.min(pageNodes.length, batchStart + BATCH_SIZE);
-          const batchIndices = Array.from(
-            { length: batchEnd - batchStart },
-            (_, offset) => batchStart + offset
-          );
-          await Promise.all(
-            batchIndices.map(async (idx) => {
-              const sheetEl = pageNodes[idx];
-              const dataUrl = await toJpeg(sheetEl, {
-                quality: 0.78,
-                pixelRatio: 1.25,
-                width: targetSheetW,
-                height: targetSheetH,
-                backgroundColor: '#060916',
-                cacheBust: false,
-                skipAutoScale: true,
-                skipFonts: true,
-                fontEmbedCSS: '',
-              });
-              capturedJpegs[idx] = dataUrl;
-              completedPages += 1;
-              setPdfExportProgress({ current: completedPages, total: pageNodes.length });
-            })
-          );
-        }
-      } finally {
-        originalImgSrcs.forEach(({ img, src }) => {
-          img.src = src;
-        });
-      }
 
       const aspectRatio = targetSheetH / targetSheetW;
       const a4Ratio = A4_H_MM / A4_W_MM;
@@ -1494,17 +1755,76 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         drawY = (A4_H_MM - drawH) / 2;
       }
 
-      for (let idx = 0; idx < capturedJpegs.length; idx++) {
-        if (idx > 0) {
-          pdf.addPage('a4', pdfOrientation);
+      // Sliding-window worker pool (5 concurrent on mobile, 8 on desktop) + async off-main-thread canvas.toBlob
+      // + in-order jsPDF streaming so zero idle gaps, low RAM, and ZERO React re-renders during capture!
+      const totalPages = pageNodes.length;
+      const capturePixelRatio = isMobileViewport ? 1.1 : 1.18;
+      const jpegQuality = 0.76;
+      const CONCURRENCY = isMobileViewport ? 5 : 8;
+
+      const pendingBuffers: Array<Uint8Array | null> = new Array(totalPages).fill(null);
+      let nextCaptureIdx = 0;
+      let nextWriteIdx = 0;
+      let completedPages = 0;
+
+      const flushReadyPagesToPdf = () => {
+        while (nextWriteIdx < totalPages && pendingBuffers[nextWriteIdx] !== null) {
+          const jpegBytes = pendingBuffers[nextWriteIdx]!;
+          pendingBuffers[nextWriteIdx] = null; // Free memory immediately
+          if (nextWriteIdx > 0) {
+            pdf.addPage('a4', pdfOrientation);
+          }
+          pdf.setFillColor(6, 9, 22);
+          pdf.rect(0, 0, A4_W_MM, A4_H_MM, 'F');
+          pdf.addImage(jpegBytes, 'JPEG', drawX, drawY, drawW, drawH, undefined, 'FAST');
+          nextWriteIdx += 1;
         }
-        // Fill A4 page canvas with cosmic dark base so edges never show white strips
-        pdf.setFillColor(6, 9, 22);
-        pdf.rect(0, 0, A4_W_MM, A4_H_MM, 'F');
-        pdf.addImage(capturedJpegs[idx], 'JPEG', drawX, drawY, drawW, drawH, undefined, 'FAST');
+      };
+
+      const runWorker = async () => {
+        while (true) {
+          const idx = nextCaptureIdx++;
+          if (idx >= totalPages) return;
+          const sheetEl = pageNodes[idx];
+          const canvas = await toCanvas(sheetEl, {
+            pixelRatio: capturePixelRatio,
+            width: targetSheetW,
+            height: targetSheetH,
+            backgroundColor: '#060916',
+            cacheBust: false,
+            skipAutoScale: true,
+            skipFonts: !embeddedHandwrittenFontCss,
+            fontEmbedCSS: embeddedHandwrittenFontCss,
+            style: {
+              borderRadius: '0px',
+              boxShadow: 'none',
+              margin: '0px',
+            },
+          });
+          const jpegBytes = await canvasToJpegUint8Array(canvas, jpegQuality);
+          canvas.width = 0;
+          canvas.height = 0;
+
+          pendingBuffers[idx] = jpegBytes;
+          flushReadyPagesToPdf();
+
+          completedPages += 1;
+          setProgressLabel(`PDF ${completedPages}/${totalPages}`);
+        }
+      };
+
+      try {
+        const workerCount = Math.min(CONCURRENCY, totalPages);
+        await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+        flushReadyPagesToPdf();
+      } finally {
+        originalImgSrcs.forEach(({ img, src }) => {
+          img.src = src;
+        });
       }
 
       const blob = pdf.output('blob');
+      lastGeneratedPdfCacheRef.current = { cacheKey: pdfCacheKey, blob, fileName };
 
       if (mode === 'download') {
         // Trigger local file download immediately without blocking on cloud upload
@@ -1555,8 +1875,8 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         mode
       );
     } finally {
+      setNeedsOffscreenPdfCapture(false);
       setIsGeneratingPdf(false);
-      setPdfExportProgress(null);
     }
   };
 
@@ -1958,7 +2278,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
       <img
         src={spiritualReportBanner}
         alt=""
-        className="absolute top-0 left-0 right-0 w-full h-36 object-cover opacity-[0.15] mix-blend-screen"
+        className="absolute top-0 left-0 right-0 w-full h-36 object-cover opacity-[0.13]"
       />
       {/* Subtle Corner TATHASTU Brand Watermark Medallions */}
       {[
@@ -2076,7 +2396,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                   alt="Scan QR for Mobile PDF Report"
                   className="w-10 h-10 object-contain mx-auto"
                 />
-                <span className="block text-[6px] font-mono font-black text-slate-950 leading-none mt-0.5">
+                <span className="a4-qr-caption block text-[6px] font-mono font-black text-slate-950 leading-none mt-0.5">
                   SCAN QR PDF
                 </span>
               </div>
@@ -2340,10 +2660,10 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
     const trackModuleEnd = (key: keyof ReportSectionSelection, startIdx: number) => {
       const endIdx = pages.length;
       if (endIdx > startIdx) {
-        // +2 offset because Page 1 (Index of Modules) is prepended at the end and pages are 1-indexed
+        // +3 / +2 offset because Page 1 (Index of Modules) and Page 2 (Executive Personalized Snapshot) are prepended at the end and pages are 1-indexed
         modulePageRangesMap[key] = {
-          startPage: startIdx + 2,
-          endPage: endIdx + 1,
+          startPage: startIdx + 3,
+          endPage: endIdx + 2,
           pageCount: endIdx - startIdx,
         };
       }
@@ -2533,10 +2853,9 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               </div>
             </div>
 
-            {/* All 8 Lo-Shu Planes & Raj Yoga Completion Matrix */}
             <div className="p-2.5 rounded-xl bg-slate-950/95 border border-amber-500/40 a4-no-clip space-y-2">
               <div className="a4-flex-safe border-b border-amber-500/25 pb-1">
-                <h4 className="font-serif text-[11.5px] font-bold text-amber-200 uppercase a4-numeric-wrap">
+                <h4 className="font-serif text-[11px] font-bold text-amber-200 uppercase a4-numeric-wrap">
                   Complete 8 Lo-Shu Planes &amp; Raj Yoga Completion Matrix (Present: {loShu.presentNumbers.join(', ')} | Missing: {loShu.missingNumbers.map((mItem) => mItem.number).join(', ') || 'None'})
                 </h4>
                 <span className="text-[9.5px] font-mono text-emerald-300 font-bold a4-badge-wrap">
@@ -2545,7 +2864,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-grid-safe">
                 {loShu.planes.map((pl, idx) => (
-                  <div key={idx} className="p-2 rounded-lg bg-slate-900/95 border border-amber-500/30 text-[9.2px] space-y-0.5 a4-no-clip">
+                  <div key={idx} className="p-2 rounded-lg bg-slate-900/95 border border-amber-500/30 text-[9px] space-y-0.5 a4-no-clip">
                     <div className="a4-flex-safe font-bold text-amber-200">
                       <span className="a4-numeric-wrap">{pl.name} ({pl.numbers.join('-')})</span>
                       <span className={pl.completionPercentage === 100 ? 'text-emerald-300 font-mono a4-badge-wrap' : 'text-amber-400 font-mono a4-badge-wrap'}>
@@ -2698,7 +3017,17 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 </div>
               );
             })()}
+          </div>
+        ),
+      });
 
+      // PAGE 2B: Complete Harmonized Name Spelling Suggestions & 41-Day Activation Protocol
+      pages.push({
+        title: 'Page 2B: Harmonized Name Spelling Suggestions & 41-Day Name Vibration Activation Remedies',
+        headImg: vedicNameCareerYantra,
+        headLabel: 'Name Spellings & 41-Day Vidhi',
+        content: (
+          <div className="space-y-3 text-xs">
             {nameAnalysis.isAuspicious &&
             !activeProfile.selectedNameA &&
             !activeProfile.selectedNameB ? (
@@ -2824,12 +3153,22 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 ))}
               </div>
             </div>
+          </div>
+        ),
+      });
 
-            <div className="p-2 rounded-xl bg-slate-900/90 border border-amber-500/35 space-y-1.5 a4-no-clip">
+      // PAGE 3B: All 6 Prescribed Vedic, Pranic, Sound Frequency (Hz) & Fortune Remedies for Career Breakthrough
+      pages.push({
+        title: 'Page 3B: All 6 Prescribed Vedic, Pranic, Sound Frequency (Hz) & Career Aura Remedies',
+        headImg: vedicNameCareerYantra,
+        headLabel: '6 Career & Aura Remedies',
+        content: (
+          <div className="space-y-3 text-xs">
+            <div className="p-2.5 rounded-xl bg-slate-900/90 border border-amber-500/35 space-y-2 a4-no-clip">
               <h5 className="font-serif text-[10px] font-bold text-amber-200 uppercase">
                 All 6 Prescribed Vedic, Pranic, Sound Frequency (Hz) &amp; Fortune Remedies for Career &amp; Aura Breakthrough
               </h5>
-              <div className="grid grid-cols-3 gap-1.5 a4-print-grid-3 a4-grid-safe items-stretch">
+              <div className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-grid-safe items-stretch">
                 {career.fortuneReadingRemedies.map((rem, idx) => (
                   <div
                     key={idx}
@@ -2863,11 +3202,39 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         ),
       });
 
-      // PAGE 4: Dedicated 5-Pillar Vedic Gemstone (Ratna & Upratna) Recommendation Dossier
+      // PAGE 4A-1 & 4A-2: Dedicated 5-Pillar Vedic Gemstone (Ratna & Upratna) Recommendation Dossier (Split into 2 Spacious Pages)
+      const fivePillarStones = [
+        {
+          pillar: `1. Life Stone (Mulank ${m} — ${mPlanet.planet})`,
+          stone: gemRecommend.lifeStone,
+          extra: `Core vitality, immunity, self-confidence & physical aura shield.`,
+        },
+        {
+          pillar: `2. Bhagya Stone (Bhagyank ${b} — ${bPlanet.planet})`,
+          stone: gemRecommend.destinyStone,
+          extra: `Long-term wealth compounding, career elevation & destiny grace after age 30.`,
+        },
+        {
+          pillar: `3. Rashi & Nakshatra Stone (${astro.rashi} / ${astro.nakshatra})`,
+          stone: gemRecommend.rashiNakshatraStone,
+          extra: `Mental peace, emotional stability & protection against Chandrashtama.`,
+        },
+        {
+          pillar: `4. Active Gochar Transit Kavach Stone (${gemRecommend.transitStone.planet})`,
+          stone: gemRecommend.transitStone,
+          extra: gemRecommend.transitReason,
+        },
+        {
+          pillar: `5. Name Vibration Amplifier Stone (Namank ${nameAnalysis.chaldeanSingle} — ${nPlanet.planet})`,
+          stone: gemRecommend.nameStone,
+          extra: `Amplifies public magnetism, brand recognition & commercial success.`,
+        },
+      ];
+
       pages.push({
-        title: 'Page 4: Personalized 5-Pillar Vedic Gemstone (Ratna & Upratna) Recommendation & Prana-Pratishtha Vidhi',
+        title: 'Page 4A: Complete 5-Pillar Vedic Gemstone (Ratna & Upratna) Recommendation & Prana-Pratishtha Vidhi',
         headImg: vedicNameCareerYantra,
-        headLabel: '5-Pillar Ratna Dossier',
+        headLabel: '5-Pillar Ratna Matrix',
         content: (
           <div className="space-y-2 text-xs">
             <div className="p-2 rounded-xl bg-slate-900/95 border border-amber-500/40 a4-flex-safe a4-no-clip">
@@ -2875,8 +3242,8 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 <h4 className="font-serif text-[11px] font-bold text-amber-200 uppercase">
                   Complete 5-Pillar Vedic Ratna Shastra Matrix for {activeProfile.name}
                 </h4>
-                <p className="text-[9px] text-slate-300 a4-list-wrap">
-                  Ideal Carat / Ratti Weight Range: <strong className="text-emerald-300 a4-numeric-wrap">{gemRecommend.idealRattiRange}</strong> | Stones Strictly to Avoid: <strong className="text-rose-300">{gemRecommend.stonesToAvoid.map((s) => `${s.primaryGem} (${s.planet})`).join(', ') || 'Enemy Planet Gems'}</strong>
+                <p className="text-[8.8px] text-slate-300 a4-list-wrap">
+                  Ideal Weight Range: <strong className="text-emerald-300 a4-numeric-wrap">{gemRecommend.idealRattiRange}</strong> | Strictly Avoid: <strong className="text-rose-300">{gemRecommend.stonesToAvoid.map((s) => `${s.primaryGem} (${s.planet})`).join(', ') || 'Enemy Planet Gems'}</strong>
                 </p>
               </div>
               <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 font-mono text-[9px] font-bold a4-badge-wrap">
@@ -2884,64 +3251,42 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               </span>
             </div>
 
-            <div className="space-y-1.5 a4-list-wrap">
-              {[
-                {
-                  pillar: `1. Life Stone (Mulank ${m} — ${mPlanet.planet})`,
-                  stone: gemRecommend.lifeStone,
-                  extra: `Core vitality, immunity, self-confidence & physical aura shield.`,
-                },
-                {
-                  pillar: `2. Bhagya Stone (Bhagyank ${b} — ${bPlanet.planet})`,
-                  stone: gemRecommend.destinyStone,
-                  extra: `Long-term wealth compounding, career elevation & destiny grace after age 30.`,
-                },
-                {
-                  pillar: `3. Rashi & Nakshatra Stone (${astro.rashi} / ${astro.nakshatra})`,
-                  stone: gemRecommend.rashiNakshatraStone,
-                  extra: `Mental peace, emotional stability & protection against Chandrashtama.`,
-                },
-                {
-                  pillar: `4. Active Gochar Transit Kavach Stone (${gemRecommend.transitStone.planet})`,
-                  stone: gemRecommend.transitStone,
-                  extra: gemRecommend.transitReason,
-                },
-                {
-                  pillar: `5. Name Vibration Amplifier Stone (Namank ${nameAnalysis.chaldeanSingle} — ${nPlanet.planet})`,
-                  stone: gemRecommend.nameStone,
-                  extra: `Amplifies public magnetism, brand recognition & commercial success.`,
-                },
-              ].map((item, idx) => (
-                <div key={idx} className="p-2 rounded-xl bg-slate-950/95 border border-amber-500/30 text-[8.8px] space-y-0.5 a4-no-clip">
-                  <div className="a4-flex-safe font-bold text-amber-200">
-                    <span>{item.pillar}: <strong className="text-emerald-300">{item.stone.primaryGem} ({item.stone.sanskritName})</strong></span>
-                    <span className="font-mono text-sky-300 a4-badge-wrap">Upratna: {item.stone.substituteStone}</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5 text-slate-200 a4-print-grid-2 a4-grid-safe">
-                    <div>
+            <div className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-grid-safe items-stretch">
+              {fivePillarStones.map((item, idx) => (
+                <div key={idx} className="p-2 rounded-xl bg-slate-950/95 border border-amber-500/30 text-[8.6px] space-y-1 flex flex-col justify-between a4-no-clip">
+                  <div className="space-y-1">
+                    <div className="a4-flex-safe font-bold text-amber-200 border-b border-amber-500/20 pb-0.5">
+                      <span>{item.pillar}: <strong className="text-emerald-300">{item.stone.primaryGem} ({item.stone.sanskritName})</strong></span>
+                      <span className="font-mono text-sky-300 a4-badge-wrap">Upratna: {item.stone.substituteStone}</span>
+                    </div>
+                    <div className="text-slate-200">
                       <strong>Metal &amp; Finger:</strong> {item.stone.metal} • {item.stone.wearingFinger} | <strong>Day/Time:</strong> {item.stone.wearingDayTime}
                     </div>
-                    <div>
+                    <div className="text-slate-200">
                       <strong>Chakra:</strong> {item.stone.chakra} | <strong>Mantra (108x):</strong> <span className="text-amber-300 font-mono">{item.stone.mantra}</span>
                     </div>
-                  </div>
-                  <div className="text-slate-300 a4-list-wrap">
-                    <strong>Benefits:</strong> {(item.stone.benefits || item.stone.coreBenefits).join(' • ')} — <span className="text-emerald-200">{item.extra}</span>
+                    <div className="text-slate-300 a4-list-wrap">
+                      <strong>Benefits:</strong> {(item.stone.benefits || item.stone.coreBenefits).join(' • ')} — <span className="text-emerald-200">{item.extra}</span>
+                    </div>
                   </div>
                 </div>
               ))}
-            </div>
 
-            <div className="p-2 rounded-xl bg-emerald-950/25 border border-emerald-500/35 text-[8.8px] text-slate-200">
-              <strong className="text-emerald-300 uppercase block mb-0.5">
-                5-Step Vedic Ratna Prana-Pratishtha (Consecration) &amp; Wearing Vidhi:
-              </strong>
-              1. Dip the open-back ring/pendant in Panchamrit (raw cow milk, curd, honey, ghee &amp; Gangajal) for 21–30 minutes on the prescribed morning Hora. 2. Wash with pure Gangajal and place on a red/yellow silk cloth before your Ishta Devata. 3. Offer sandalwood paste, Akshat, incense, and a cow-ghee lamp. 4. Chant the stone&apos;s Beej Mantra 108 times facing East. 5. Wear on the prescribed finger and hand during Shukla Paksha so the stone touches your skin directly.
-              {!isHealerReport && (
-                <div className="mt-1 pt-1 border-t border-emerald-500/30 text-amber-200 font-semibold">
-                  • Visit <strong className="text-emerald-300 font-mono">www.tathastulight.com</strong> for 100% genuine &amp; authentic Rudraksha, Crystals, Home Cleansing Material, Precious &amp; Semi-Precious Stones.
+              <div className="p-2.5 rounded-xl bg-emerald-950/25 border border-emerald-500/40 text-[8.6px] text-slate-200 space-y-1 flex flex-col justify-between a4-no-clip">
+                <div className="space-y-1">
+                  <strong className="text-emerald-300 uppercase block border-b border-emerald-500/25 pb-0.5">
+                    5-Step Vedic Ratna Prana-Pratishtha &amp; Wearing Vidhi:
+                  </strong>
+                  <p>
+                    1. Dip the open-back ring/pendant in Panchamrit (raw cow milk, curd, honey, ghee &amp; Gangajal) for 21–30 minutes on the prescribed morning Hora. 2. Wash with pure Gangajal and place on a red/yellow silk cloth before your Ishta Devata. 3. Offer sandalwood paste, Akshat, incense, and a cow-ghee lamp. 4. Chant the stone&apos;s Beej Mantra 108 times facing East. 5. Wear during Shukla Paksha so the stone touches your skin directly.
+                  </p>
                 </div>
-              )}
+                {!isHealerReport && (
+                  <div className="pt-1 border-t border-emerald-500/30 text-amber-200 font-semibold">
+                    • Visit <strong className="text-emerald-300 font-mono">www.tathastulight.com</strong> for 100% genuine &amp; authentic Rudraksha, Crystals, Home Cleansing Material, Precious &amp; Semi-Precious Stones.
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         ),
@@ -3094,16 +3439,16 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         });
       });
 
-      // PAGE 5: Universal Numeric Vibration Verifier (Vehicle, Flat/House, Bank/Brand, Mobile)
+      // PAGE 5: Universal Numeric Vibration Verifier + Step-by-Step Self-Calculation Formula & Master Selection Rules (Consolidated Full Page)
       pages.push({
-        title: 'Page 5: Universal Numeric Vibration Verifier — Vehicle, Flat/House, Business Brand & Mobile Benchmarks',
+        title: 'Page 5: Universal Numeric Vibration Verifier — Vehicle, Flat/House, Brand, Self-Calculation Formula & Selection Rules',
         headImg: vedicNameCareerYantra,
-        headLabel: 'Universal Validator',
+        headLabel: 'Universal Validator & Formula',
         content: (
           <div className="space-y-2 text-xs">
             <div className="p-2 rounded-xl bg-slate-900/95 border border-amber-500/40 text-[9px] text-slate-200">
               <strong className="text-amber-300 uppercase block">
-                Universal Numeric Vibration Verifier (Personalized Benchmarks for Mulank {m} & Bhagyank {b}):
+                Universal Numeric Vibration Verifier (Personalized Benchmarks for Mulank {m} &amp; Bhagyank {b}):
               </strong>
               Every registration plate, house/flat door number, bank account, or commercial brand name carries an active Chaldean compound and single-digit root. Align all assets to your Friendly Planetary Roots (<strong className="text-emerald-300">{mPlanet.friendlyNumbers.join(', ')}</strong>).
             </div>
@@ -3115,7 +3460,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 { label: '3. Business / Brand / Account Name Benchmark', data: businessValidation },
                 { label: '4. Primary Mobile Number Benchmark', data: mobileValidation },
               ].map((card, idx) => (
-                <div key={idx} className="p-2 rounded-xl bg-slate-950/95 border border-amber-500/30 text-[8.8px] space-y-1 a4-no-clip">
+                <div key={idx} className="p-2 rounded-xl bg-slate-950/95 border border-amber-500/30 text-[8.6px] space-y-1 a4-no-clip">
                   <div className="a4-flex-safe font-bold text-amber-200">
                     <span>{card.label}</span>
                     <span className="px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-mono a4-badge-wrap a4-numeric-wrap">
@@ -3135,9 +3480,9 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               ))}
             </div>
 
-            <div className="p-2.5 rounded-xl bg-slate-900/95 border border-sky-500/40 text-[8.8px] text-slate-200 space-y-1.5 a4-no-clip">
+            <div className="p-2 rounded-xl bg-slate-900/95 border border-sky-500/40 text-[8.6px] text-slate-200 space-y-1 a4-no-clip">
               <div className="a4-flex-safe font-bold text-sky-300 uppercase">
-                <span>1. Step-by-Step Self-Calculation Formula (Calculate Your Own Vehicle, Flat &amp; Brand)</span>
+                <span>Step-by-Step Self-Calculation Formula (Calculate Your Own Vehicle, Flat &amp; Brand)</span>
                 <span className="font-mono text-amber-300 a4-badge-wrap">Chaldean Key (1 to 8)</span>
               </div>
               <p className="leading-snug a4-numeric-wrap">
@@ -3164,21 +3509,15 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               </div>
             </div>
 
-            <div className="p-2 rounded-xl bg-slate-900/90 border border-emerald-500/35 text-[8.6px] text-slate-200 space-y-1 a4-list-wrap">
-              <h5 className="font-serif text-[10px] font-bold text-emerald-300 uppercase">
-                2. Master Selection Rules for New Vehicles, Flats, Plots, Bank Accounts &amp; Business / Brand Names (Company &amp; Trade)
+            <div className="p-2 rounded-xl bg-slate-900/90 border border-emerald-500/35 text-[8.4px] text-slate-200 space-y-1 a4-list-wrap">
+              <h5 className="font-serif text-[9.8px] font-bold text-emerald-300 uppercase">
+                Master Selection Rules for New Vehicles, Flats, Plots, Bank Accounts &amp; Business / Brand Names
               </h5>
               <p className="a4-numeric-wrap">
-                <strong>• A. Ideal Vehicle Last-4 Plate Sum &amp; Full Plate Sum:</strong> Choose registration numbers summing to <strong className="text-amber-200">{mPlanet.friendlyNumbers.join(', ')}</strong> (Compound 19, 23, 24, 27, 32, 37, 41, 45, 46). Avoid enemy roots ({mPlanet.enemyNumbers.join(', ')}).
+                <strong>• Vehicle Plate:</strong> Choose sums reducing to <strong className="text-amber-200">{mPlanet.friendlyNumbers.join(', ')}</strong> (Compound 19, 23, 24, 27, 32, 37, 41, 45, 46); avoid enemy roots ({mPlanet.enemyNumbers.join(', ')}). | <strong>Flat / Plot Door:</strong> Reduce to <strong className="text-amber-200">{bPlanet.friendlyNumbers.join(', ')}</strong> (place brass/copper digit <strong className="text-emerald-300">{mPlanet.friendlyNumbers[0] || m}</strong> inside doorframe if needed).
               </p>
               <p className="a4-numeric-wrap">
-                <strong>• B. Ideal Flat / House / Plot Door Number:</strong> Select door or plot numbers reducing to <strong className="text-amber-200">{bPlanet.friendlyNumbers.join(', ')}</strong>. Place a brass/copper sticker of digit <strong className="text-emerald-300">{mPlanet.friendlyNumbers[0] || m}</strong> inside the doorframe if needed.
-              </p>
-              <p className="a4-numeric-wrap">
-                <strong>• C. Business / Brand Name (Company &amp; Trade):</strong> Ensure your company, trade, startup, or shop name sums to Compound <strong className="text-emerald-300">19 (Sun), 23 (Mercury), 24 (Venus), 32 (Mercury), 37 (Sun-Ketu), 41 (Mercury), 45 (Jupiter), or 46 (Sun)</strong> reducing to friendly roots <strong className="text-amber-200">{Array.from(new Set([m, b, ...mPlanet.friendlyNumbers])).join(', ')}</strong>.
-              </p>
-              <p className="a4-numeric-wrap">
-                <strong>• D. Bank Account, Locker &amp; Demat Selection Rule:</strong> Prioritize bank accounts or lockers whose last 4 digits or full account sum reduce to <strong className="text-amber-200">6 (Venus), 5 (Mercury), 3 (Jupiter), or {b} (Destiny)</strong>.
+                <strong>• Business / Brand Name:</strong> Target Compound <strong className="text-emerald-300">19, 23, 24, 32, 37, 41, 45, or 46</strong> (friendly roots <strong className="text-amber-200">{Array.from(new Set([m, b, ...mPlanet.friendlyNumbers])).join(', ')}</strong>). | <strong>Bank Account &amp; Locker:</strong> Prioritize last 4 digits or full sum reducing to <strong className="text-amber-200">6 (Venus), 5 (Mercury), 3 (Jupiter), or {b} (Destiny)</strong>.
               </p>
             </div>
           </div>
@@ -3246,22 +3585,24 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               </div>
             </div>
 
-            <div className="p-2 rounded-xl bg-slate-900/90 border border-emerald-500/35 space-y-1 text-[9px] a4-list-wrap">
-              <h5 className="font-serif text-[10.5px] font-bold text-emerald-300 uppercase">
+            <div className="p-2.5 rounded-xl bg-slate-900/90 border border-emerald-500/35 space-y-1.5 text-[8.6px] a4-list-wrap">
+              <h5 className="font-serif text-[10px] font-bold text-emerald-300 uppercase">
                 {advMobile.exampleRecommendedNumbers.length === 0
                   ? 'Perfect Mobile Frequency Result & Prescribed Wallpaper Remedy'
-                  : 'Concrete Recommended Mobile Examples, Wallpaper Remedy & SIM Balancing Protocol'}
+                  : 'Recommended Mobile Examples, Wallpaper Remedy & SIM Balancing Protocol'}
               </h5>
               {advMobile.exampleRecommendedNumbers.length === 0 ? (
                 <p className="text-emerald-200 a4-numeric-wrap">
-                  <strong>• Perfect Mobile Frequency Result:</strong> Your mobile number <strong>{activeProfile.mobile}</strong> (Compound {advMobile.mobileCompound} ➔ Root {advMobile.mobileTotal}) already vibrates in auspicious harmony with Mulank {m} and Bhagyank {b}. No mobile number change or suggestion is required.
+                  <strong>• Perfect Mobile Frequency Result:</strong> Your mobile number <strong>{activeProfile.mobile}</strong> (Compound {advMobile.mobileCompound} ➔ Root {advMobile.mobileTotal}) already vibrates in auspicious harmony with Mulank {m} and Bhagyank {b}. No mobile number change is required.
                 </p>
               ) : (
-                advMobile.exampleRecommendedNumbers.map((ex, idx) => (
-                  <p key={idx} className="text-slate-200 a4-numeric-wrap">
-                    <strong>• Example {idx + 1} ({ex.number}):</strong> Compound {ex.compound} ➔ Root {ex.total} — {ex.benefit}
-                  </p>
-                ))
+                <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe">
+                  {advMobile.exampleRecommendedNumbers.map((ex, idx) => (
+                    <div key={idx} className="p-1.5 rounded bg-slate-950 border border-emerald-500/25 text-slate-200 a4-numeric-wrap">
+                      <strong className="text-amber-200">Example {idx + 1} ({ex.number}):</strong> Comp {ex.compound}➔Root {ex.total} — {ex.benefit}
+                    </div>
+                  ))}
+                </div>
               )}
               <p className="text-amber-200 a4-no-clip">
                 <strong>• Prescribed Mobile Wallpaper ({advMobile.recommendedWallpaper.title}):</strong> {advMobile.recommendedWallpaper.description} ({advMobile.recommendedWallpaper.placementAdvice})
@@ -3269,7 +3610,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               {mobileAnalysis.remedies.length > 0 && (
                 <div className="grid grid-cols-2 gap-1 pt-0.5 a4-print-grid-2 a4-grid-safe">
                   {mobileAnalysis.remedies.map((rem, idx) => (
-                    <div key={idx} className="p-1 rounded bg-slate-950 border border-amber-500/20 text-[8.5px] text-amber-100 a4-no-clip">
+                    <div key={idx} className="p-1 rounded bg-slate-950 border border-amber-500/20 text-[8.4px] text-amber-100 a4-no-clip">
                       ✓ {rem}
                     </div>
                   ))}
@@ -3410,11 +3751,11 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                   );
                 })()}
 
-                <div className="p-2 rounded-xl bg-slate-900/95 border border-emerald-500/40 space-y-1 a4-no-clip">
-                  <h4 className="font-serif text-[10.5px] font-bold text-emerald-300 uppercase">
+                <div className="p-2 rounded-xl bg-slate-900/95 border border-emerald-500/40 space-y-1.5 a4-no-clip">
+                  <h4 className="font-serif text-[10px] font-bold text-emerald-300 uppercase">
                     2. Virtual Lucky SIM Architect — All 4 Life Goals Custom SIM Blueprints for {activeProfile.name}
                   </h4>
-                  <div className="grid grid-cols-2 gap-1.5 text-[8.4px] a4-print-grid-2 a4-grid-safe">
+                  <div className="grid grid-cols-2 gap-1.5 text-[8.2px] a4-print-grid-2 a4-grid-safe">
                     {[
                       {
                         goal: '1. Business & Commercial Expansion SIM',
@@ -3445,7 +3786,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                         benefit: 'Harmonizes domestic relationships, emotional intuition, consultation wisdom & ancestral blessings.',
                       },
                     ].map((sim, idx) => (
-                      <div key={idx} className="p-1.5 rounded-lg bg-slate-950 border border-emerald-500/30 space-y-0.5 a4-no-clip">
+                      <div key={idx} className="p-2 rounded-lg bg-slate-950 border border-emerald-500/30 space-y-0.5 a4-no-clip">
                         <div className="a4-flex-safe font-bold text-amber-200">
                           <span>{sim.goal}</span>
                           <span className="font-mono text-emerald-300 a4-badge-wrap">Target Root {sim.targetRoot}</span>
@@ -3453,7 +3794,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                         <div className="text-sky-300 font-mono a4-numeric-wrap">
                           Power Pairs: {sim.pairs} | Blueprint: {sim.sample}
                         </div>
-                        <p className="text-slate-300 leading-tight a4-no-clip">{sim.benefit}</p>
+                        <p className="text-slate-300 leading-snug a4-no-clip">{sim.benefit}</p>
                       </div>
                     ))}
                   </div>
@@ -3464,59 +3805,64 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         ),
       });
 
-      // PAGE 8 (Printed Page 11): Sacred 3×3 Square Lo-Shu Grid, Present Number Readings (Sepharial Vedic Grid) & All Active Chart Yogas
+      // PAGE 8A (+ Conditional Page 8B only when >4 active chart yogas so there is zero sparse half-empty page)
+      const shouldMergeYogasOnPage8A = advMobile.chartCombinations.length <= 4;
       pages.push({
-        title: 'Page 8: Sacred 3×3 Square Lo-Shu Grid, Present Number Readings & All Active Chart Yogas',
+        title: shouldMergeYogasOnPage8A
+          ? 'Page 8A: Sacred 3×3 Square Lo-Shu Grid, Present Numbers Repetition Impact & Active Chart Yogas'
+          : 'Page 8A: Sacred 3×3 Square Lo-Shu Grid & Present Numbers Repetition Impact',
         headImg: mobileLoShuGridArt,
-        headLabel: '3×3 Grid & Active Yogas',
+        headLabel: '3×3 Lo-Shu Grid',
         content: (
           <div className="space-y-2.5 text-xs">
-            <div className="p-2.5 rounded-xl bg-slate-900/95 border-2 border-amber-500/45 flex flex-row items-stretch gap-3 min-w-0 a4-no-clip">
-              <div className="w-52 min-h-[12.5rem] shrink-0 p-1.5 rounded-xl bg-slate-950 border-2 border-amber-400 shadow-xl grid grid-cols-3 grid-rows-3 gap-1.5 text-center font-mono a4-grid-safe">
-                {[
-                  { num: 4, dir: 'SE', label: 'Rahu (Wealth)' },
-                  { num: 9, dir: 'S', label: 'Mangal (Fame)' },
-                  { num: 2, dir: 'SW', label: 'Chandra (Mind)' },
-                  { num: 3, dir: 'E', label: 'Guru (Wisdom)' },
-                  { num: 5, dir: 'C', label: 'Budh (Balance)' },
-                  { num: 7, dir: 'W', label: 'Ketu (Intuition)' },
-                  { num: 8, dir: 'NE', label: 'Shani (Assets)' },
-                  { num: 1, dir: 'N', label: 'Surya (Career)' },
-                  { num: 6, dir: 'NW', label: 'Shukra (Luxury)' },
-                ].map((cell) => {
-                  const count = loShu.grid[cell.num] || 0;
-                  return (
-                    <div
-                      key={cell.num}
-                      className={`p-1 rounded-lg border flex flex-col items-center justify-between min-w-0 a4-no-clip ${
-                        count > 0
-                          ? 'bg-amber-500/25 border-amber-400 text-amber-100'
-                          : 'bg-slate-900/90 border-rose-500/35 text-slate-400'
-                      }`}
-                    >
-                      <span className="text-[7.2px] font-bold text-amber-300 leading-none">
-                        {cell.dir} [{cell.num}]
-                      </span>
-                      <div className="text-[11.5px] font-black leading-tight my-0.5 w-full a4-numeric-cell">
-                        {count > 0 ? (
-                          <span className="text-emerald-300 a4-numeric-cell">{String(cell.num).repeat(count)}</span>
-                        ) : (
-                          <span className="text-rose-400 text-[7.5px]">MISSING</span>
-                        )}
+            <div className="p-2.5 rounded-xl bg-slate-900/95 border-2 border-amber-500/45 space-y-2.5 min-w-0 a4-no-clip">
+              <div className="flex justify-center">
+                <div className="a4-loshu-grid-box w-80 min-h-[14rem] p-2 rounded-xl bg-slate-950 border-2 border-amber-400 shadow-xl grid grid-cols-3 grid-rows-3 gap-2 text-center font-mono a4-grid-safe">
+                  {[
+                    { num: 4, dir: 'SE', label: 'Rahu (Wealth)' },
+                    { num: 9, dir: 'S', label: 'Mangal (Fame)' },
+                    { num: 2, dir: 'SW', label: 'Chandra (Mind)' },
+                    { num: 3, dir: 'E', label: 'Guru (Wisdom)' },
+                    { num: 5, dir: 'C', label: 'Budh (Balance)' },
+                    { num: 7, dir: 'W', label: 'Ketu (Intuition)' },
+                    { num: 8, dir: 'NE', label: 'Shani (Assets)' },
+                    { num: 1, dir: 'N', label: 'Surya (Career)' },
+                    { num: 6, dir: 'NW', label: 'Shukra (Luxury)' },
+                  ].map((cell) => {
+                    const count = loShu.grid[cell.num] || 0;
+                    return (
+                      <div
+                        key={cell.num}
+                        className={`p-1.5 rounded-lg border flex flex-col items-center justify-between min-w-0 a4-no-clip ${
+                          count > 0
+                            ? 'bg-amber-500/25 border-amber-400 text-amber-100'
+                            : 'bg-slate-900/90 border-rose-500/35 text-slate-400'
+                        }`}
+                      >
+                        <span className="text-[7.2px] font-bold text-amber-300 leading-none">
+                          {cell.dir} [{cell.num}]
+                        </span>
+                        <div className="a4-loshu-digits text-[12px] font-black leading-tight my-0.5 w-full a4-numeric-cell">
+                          {count > 0 ? (
+                            <span className="text-emerald-300 a4-numeric-cell">{String(cell.num).repeat(count)}</span>
+                          ) : (
+                            <span className="text-rose-400 text-[8.5px]">MISSING</span>
+                          )}
+                        </div>
+                        <div className="text-[7px] leading-tight a4-no-clip w-full">{cell.label}</div>
                       </div>
-                      <div className="text-[6.6px] leading-tight a4-no-clip w-full">{cell.label}</div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="flex-1 min-w-0 space-y-1.5 text-[9.5px] flex flex-col justify-between a4-list-wrap">
-                <h5 className="font-serif text-[11px] font-bold text-amber-200 uppercase">
+              <div className="space-y-1.5 text-[9.2px] a4-list-wrap">
+                <h5 className="font-serif text-[10.8px] font-bold text-amber-200 uppercase">
                   Present Numbers Repetition Impact in Birth Chart (Sepharial &amp; Lo-Shu Analysis)
                 </h5>
-                <div className="space-y-1.5 flex-1 flex flex-col justify-between a4-list-wrap">
+                <div className="space-y-1.5 a4-list-wrap">
                   {advMobile.presentNumberReadings.map((pr) => (
-                    <div key={pr.number} className="p-1.5 rounded-lg bg-slate-950 border border-amber-500/30 leading-snug a4-no-clip">
+                    <div key={pr.number} className="p-2 rounded-lg bg-slate-950 border border-amber-500/30 leading-snug a4-no-clip">
                       <strong className="text-emerald-300">
                         {pr.heading} ({pr.count}x in Grid):
                       </strong>{' '}
@@ -3525,104 +3871,142 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                   ))}
                 </div>
               </div>
-            </div>
 
-            <div className="p-2.5 rounded-xl bg-slate-900/90 border border-emerald-500/40 space-y-1.5 a4-no-clip">
-              <h5 className="font-serif text-[11px] font-bold text-emerald-300 uppercase">
-                All Active 2-Digit &amp; 3-Digit Chart Combination Yogas (Directly Below Sacred 3×3 Square Grid)
-              </h5>
-              <div className="grid grid-cols-2 gap-2 text-[9px] a4-print-grid-2 a4-grid-safe">
-                {advMobile.chartCombinations.map((y, idx) => (
-                  <div key={idx} className="p-2 rounded-lg bg-emerald-950/40 border border-emerald-500/35 text-emerald-100 leading-snug a4-no-clip">
-                    <strong className="text-amber-200 block a4-numeric-wrap">
-                      {idx + 1}. Active {y.type} ({y.combination} — {y.title}):
-                    </strong>
-                    <span className="a4-no-clip">{y.paragraphs.join(' ')}</span>
+              {shouldMergeYogasOnPage8A && advMobile.chartCombinations.length > 0 && (
+                <div className="p-2 rounded-xl bg-emerald-950/25 border border-emerald-500/40 space-y-1.5 a4-no-clip">
+                  <h5 className="font-serif text-[10.2px] font-bold text-emerald-300 uppercase">
+                    Active 2-Digit &amp; 3-Digit Chart Combination Yogas for {activeProfile.name}
+                  </h5>
+                  <div className="grid grid-cols-2 gap-1.5 text-[8.6px] a4-print-grid-2 a4-grid-safe">
+                    {advMobile.chartCombinations.map((y, idx) => (
+                      <div key={idx} className="p-2 rounded-lg bg-emerald-950/40 border border-emerald-500/35 text-emerald-100 leading-snug a4-no-clip">
+                        <strong className="text-amber-200 block a4-numeric-wrap">
+                          {idx + 1}. Active {y.type} ({y.combination} — {y.title}):
+                        </strong>
+                        <span className="a4-no-clip">{y.paragraphs.join(' ')}</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </div>
+              )}
             </div>
           </div>
         ),
       });
 
-      // PAGE 9: Complete Missing Karmic Numbers Remedies (Wear, Vastu, Rituals + Interactive Lo-Shu Vedic Remedies DB)
-      pages.push({
-        title: 'Page 9: Complete Missing Karmic Numbers — Wear, Vastu, Sacred Rituals & Vedic Planetary Remedies',
-        headImg: mobileLoShuGridArt,
-        headLabel: 'Missing Digits Remedies',
-        content: (
-          <div className="space-y-1.5 text-xs">
-            <div className="p-2 rounded-xl bg-slate-900/95 border border-rose-500/40 text-[9px] text-slate-200 a4-no-clip">
-              <strong className="text-amber-300 uppercase a4-numeric-wrap">
-                Complete Missing Karmic Numbers Protocol ({advMobile.missingNumberRemedies.map((mItem) => mItem.number).join(', ')}):
-              </strong>{' '}
-              Every missing digit in your Lo-Shu Grid represents a karmic lesson. Activate all 3 pillars (1. Wear, 2. Vastu & Feng Shui, 3. Sacred Rituals + Mantra & Charity) below.
-            </div>
-            <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe">
-              {advMobile.missingNumberRemedies.map((mr) => {
-                const dbRem = LO_SHU_VEDIC_REMEDIES_DB[mr.number];
-                return (
-                  <div
-                    key={mr.number}
-                    className="p-2 rounded-xl bg-slate-950/95 border border-rose-500/30 text-[8.3px] space-y-0.5 a4-list-wrap"
-                  >
-                    <div className="a4-flex-safe font-bold text-amber-200">
-                      <span>
-                        Missing Digit {mr.number} — {mr.planet} ({dbRem?.planet || mr.planet})
-                      </span>
-                      <span className="font-mono text-sky-300 a4-badge-wrap">
-                        {dbRem?.direction || ''} • {dbRem?.element || ''}
-                      </span>
+      if (!shouldMergeYogasOnPage8A) {
+        pages.push({
+          title: 'Page 8B: All Active 2-Digit & 3-Digit Chart Combination Yogas',
+          headImg: mobileLoShuGridArt,
+          headLabel: 'Active Chart Yogas',
+          content: (
+            <div className="space-y-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-900/90 border border-emerald-500/40 space-y-2.5 a4-no-clip">
+                <h5 className="font-serif text-[11px] font-bold text-emerald-300 uppercase">
+                  All Active 2-Digit &amp; 3-Digit Chart Combination Yogas for {activeProfile.name}
+                </h5>
+                <div className="grid grid-cols-2 gap-2.5 text-[9px] a4-print-grid-2 a4-grid-safe">
+                  {advMobile.chartCombinations.map((y, idx) => (
+                    <div key={idx} className="p-2.5 rounded-lg bg-emerald-950/40 border border-emerald-500/35 text-emerald-100 leading-snug a4-no-clip">
+                      <strong className="text-amber-200 block a4-numeric-wrap">
+                        {idx + 1}. Active {y.type} ({y.combination} — {y.title}):
+                      </strong>
+                      <span className="a4-no-clip">{y.paragraphs.join(' ')}</span>
                     </div>
-                    {dbRem && (
-                      <div className="text-rose-200 leading-tight">
-                        <strong>Missing Impact:</strong> {dbRem.missingImpact}
-                      </div>
-                    )}
-                    <div className="text-slate-200 leading-tight a4-list-wrap">
-                      <strong>1. Wear:</strong> {mr.wear.join(' • ')} {dbRem ? `• ${dbRem.rudrakshaAndCrystal}` : ''}
-                    </div>
-                    <div className="text-emerald-300 leading-tight a4-list-wrap">
-                      <strong>2. Vastu & Feng Shui:</strong> {mr.vastuAndFengShui.join(' • ')}
-                    </div>
-                    <div className="text-amber-200 leading-tight a4-list-wrap">
-                      <strong>3. Sacred Rituals:</strong> {mr.rituals.join(' • ')}
-                    </div>
-                    <div className="text-purple-200 font-mono leading-tight a4-numeric-wrap">
-                      <strong>4. Sound Frequency (Hz):</strong> 🔊 {mr.soundFrequency}
-                    </div>
-                    {dbRem && (
-                      <div className="text-sky-200 font-mono leading-tight a4-no-clip">
-                        <strong>Mantra:</strong> {dbRem.beejMantra} ({dbRem.mantraProtocol}) | <strong>Daan:</strong> {dbRem.dailyKarmaAndDaan}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            {!isHealerReport && (
-              <div className="p-2 rounded-xl bg-amber-950/35 border border-amber-500/45 text-[8.5px] text-amber-100 leading-snug">
-                <strong className="text-amber-300 uppercase">Official Remedies Portal (www.tathastulight.com):</strong> Visit <strong className="text-emerald-300 font-mono">www.tathastulight.com</strong> for 100% genuine &amp; authentic Rudraksha, Crystals, Home Cleansing Material, Precious &amp; Semi-Precious Stones.
+                  ))}
+                </div>
               </div>
-            )}
-          </div>
-        ),
+            </div>
+          ),
+        });
+      }
+
+      // PAGE 9 (Balanced Chunking up to 3 Missing Digits Per Page — eliminates 1-item sparse orphan pages)
+      const missingRemediesList = advMobile.missingNumberRemedies || [];
+      const missingChunks =
+        missingRemediesList.length > 0 ? chunkBalanced(missingRemediesList, 3) : [[]];
+      const missingTotalParts = missingChunks.length;
+      missingChunks.forEach((missingChunk, chunkIdx) => {
+        const mPart = chunkIdx + 1;
+        pages.push({
+          title: `Page 9${missingTotalParts > 1 ? ` (Part ${mPart} of ${missingTotalParts})` : ''}: Missing Karmic Numbers — Wear, Vastu, Sacred Rituals & Vedic Remedies`,
+          headImg: mobileLoShuGridArt,
+          headLabel: `Missing Digits${missingTotalParts > 1 ? ` (${mPart}/${missingTotalParts})` : ''}`,
+          content: (
+            <div className="space-y-2 text-xs">
+              <div className="p-2 rounded-xl bg-slate-900/95 border border-rose-500/40 text-[8.8px] text-slate-200 a4-no-clip">
+                <strong className="text-amber-300 uppercase a4-numeric-wrap">
+                  Complete Missing Karmic Numbers Protocol ({missingRemediesList.map((mItem) => mItem.number).join(', ') || 'All Present'}){missingTotalParts > 1 ? ` — Part ${mPart} of ${missingTotalParts}` : ''}:
+                </strong>{' '}
+                Every missing digit in your Lo-Shu Grid represents a karmic lesson. Activate all pillars (1. Wear, 2. Vastu &amp; Feng Shui, 3. Sacred Rituals, 4. Sound Hz + Mantra &amp; Daan) below.
+              </div>
+              <div className="space-y-2 a4-list-wrap">
+                {missingChunk.map((mr) => {
+                  const dbRem = LO_SHU_VEDIC_REMEDIES_DB[mr.number];
+                  return (
+                    <div
+                      key={mr.number}
+                      className="p-2.5 rounded-xl bg-slate-950/95 border border-rose-500/35 text-[8.6px] space-y-1 a4-list-wrap"
+                    >
+                      <div className="a4-flex-safe font-bold text-amber-200 border-b border-rose-500/25 pb-1">
+                        <span>
+                          Missing Digit {mr.number} — {mr.planet} ({dbRem?.planet || mr.planet})
+                        </span>
+                        <span className="font-mono text-sky-300 a4-badge-wrap">
+                          {dbRem?.direction || ''} • {dbRem?.element || ''}
+                        </span>
+                      </div>
+                      {dbRem && (
+                        <div className="text-rose-200 leading-snug">
+                          <strong>Missing Impact:</strong> {dbRem.missingImpact}
+                        </div>
+                      )}
+                      <div className="text-slate-200 leading-snug a4-list-wrap">
+                        <strong>1. Wear:</strong> {mr.wear.join(' • ')} {dbRem ? `• ${dbRem.rudrakshaAndCrystal}` : ''}
+                      </div>
+                      <div className="text-emerald-300 leading-snug a4-list-wrap">
+                        <strong>2. Vastu &amp; Feng Shui:</strong> {mr.vastuAndFengShui.join(' • ')}
+                      </div>
+                      <div className="text-amber-200 leading-snug a4-list-wrap">
+                        <strong>3. Sacred Rituals:</strong> {mr.rituals.join(' • ')}
+                      </div>
+                      <div className="text-purple-200 font-mono leading-snug a4-numeric-wrap">
+                        <strong>4. Sound Frequency (Hz):</strong> 🔊 {mr.soundFrequency}
+                      </div>
+                      {dbRem && (
+                        <div className="text-sky-200 font-mono leading-snug a4-no-clip">
+                          <strong>Mantra:</strong> {dbRem.beejMantra} ({dbRem.mantraProtocol}) | <strong>Daan:</strong> {dbRem.dailyKarmaAndDaan}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              {mPart === missingTotalParts && !isHealerReport && (
+                <div className="p-2 rounded-xl bg-amber-950/35 border border-amber-500/45 text-[8.5px] text-amber-100 leading-snug">
+                  <strong className="text-amber-300 uppercase">Official Remedies Portal (www.tathastulight.com):</strong> Visit <strong className="text-emerald-300 font-mono">www.tathastulight.com</strong> for 100% genuine &amp; authentic Rudraksha, Crystals, Home Cleansing Material, Precious &amp; Semi-Precious Stones.
+                </div>
+              )}
+            </div>
+          ),
+        });
       });
 
-      // PAGE 10A: 120-Year Classical Parashari Vimshottari Maha Dasha Timeline (Dedicated Spacious Page)
+      // PAGE 10A: Complete 120-Year Classical Parashari Vimshottari Maha Dasha Timeline (All 9 Cycles on ONE Full Balanced Page)
       const activeVimshottari =
         advMobile.vimshottariDashaTimeline?.find((d) => d.isCurrent) ||
         advMobile.vimshottariDashaTimeline?.[0];
+      const vimTimeline = advMobile.vimshottariDashaTimeline || [];
+
       pages.push({
-        title: 'Page 10A: 120-Year Classical Parashari Vimshottari Maha Dasha Timeline — Harmony % & Vedic Remedies',
+        title: 'Page 10A: Complete 120-Year Classical Parashari Vimshottari Maha Dasha Timeline & Vedic Remedies',
         headImg: mobileLoShuGridArt,
         headLabel: '120-Yr Vimshottari Dasha',
         content: (
           <div className="space-y-2 text-xs">
-            {advMobile.janmaNakshatraSummary && advMobile.vimshottariDashaTimeline ? (
-              <div className="p-2.5 rounded-xl bg-slate-900/95 border border-emerald-500/45 text-[8.8px] text-slate-200 space-y-2 a4-no-clip">
-                <div className="a4-flex-safe border-b border-emerald-500/25 pb-1.5">
+            {advMobile.janmaNakshatraSummary && vimTimeline.length > 0 ? (
+              <div className="p-2.5 rounded-xl bg-slate-900/95 border border-emerald-500/45 text-[8.5px] text-slate-200 space-y-2 a4-no-clip">
+                <div className="a4-flex-safe border-b border-emerald-500/25 pb-1">
                   <strong className="text-emerald-300 uppercase a4-numeric-wrap">
                     A. 120-Year Classical Parashari Vimshottari Maha Dasha (Janma Nakshatra: {advMobile.janmaNakshatraSummary.nakshatra} Pada {advMobile.janmaNakshatraSummary.pada} • Moon {advMobile.janmaNakshatraSummary.moonDegreeSidereal.toFixed(2)}° • Lord: {advMobile.janmaNakshatraSummary.birthDashaLord})
                   </strong>
@@ -3631,7 +4015,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                   </span>
                 </div>
                 {activeVimshottari && (
-                  <div className="p-2 rounded-lg bg-emerald-950/60 border border-emerald-400/60 text-emerald-100 space-y-1 a4-numeric-wrap">
+                  <div className="p-2 rounded-lg bg-emerald-950/60 border border-emerald-400/60 text-emerald-100 space-y-0.5 a4-numeric-wrap">
                     <div>
                       <strong className="text-amber-300">
                         ★ Present Active Astrological Vimshottari Maha Dasha:
@@ -3651,11 +4035,11 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                     </div>
                   </div>
                 )}
-                <div className="grid grid-cols-3 gap-2 a4-print-grid-3 a4-grid-safe text-[8.2px]">
-                  {advMobile.vimshottariDashaTimeline.map((vd, vIdx) => (
+                <div className="grid grid-cols-3 gap-1.5 a4-print-grid-3 a4-grid-safe text-[8px]">
+                  {vimTimeline.map((vd, vIdx) => (
                     <div
                       key={vIdx}
-                      className={`p-2 rounded-lg border space-y-1 a4-no-clip ${
+                      className={`p-2 rounded-lg border space-y-0.5 a4-no-clip ${
                         vd.isCurrent
                           ? 'bg-amber-500/20 border-amber-400 text-amber-100'
                           : 'bg-slate-950 border-emerald-500/30 text-slate-200'
@@ -3663,11 +4047,11 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                     >
                       <div className="font-bold text-amber-200 a4-flex-safe">
                         <span>{vd.isCurrent ? '★ NOW: ' : `${vIdx + 1}. `}{vd.planet} (#{vd.dashaNumber})</span>
-                        <span className="font-mono text-[7.5px] text-emerald-300 a4-badge-wrap a4-numeric-wrap">
+                        <span className="font-mono text-[7.4px] text-emerald-300 a4-badge-wrap a4-numeric-wrap">
                           {vd.harmonyPercent}% • {vd.durationYears}Y
                         </span>
                       </div>
-                      <div className="font-mono text-[7.5px] text-sky-200 a4-numeric-wrap">{vd.startDate} – {vd.endDate}</div>
+                      <div className="font-mono text-[7.4px] text-sky-200 a4-numeric-wrap">{vd.startDate} – {vd.endDate}</div>
                       <div className="text-[7.6px] text-amber-100/90 leading-snug a4-no-clip">
                         <strong className="text-amber-300">Remedy:</strong> {vd.remedy}
                       </div>
@@ -3675,7 +4059,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                   ))}
                 </div>
                 {advMobile.vimshottariPastCycles && advMobile.vimshottariPastCycles.length > 0 && (
-                  <div className="p-2 rounded-lg bg-slate-950/85 border border-slate-700 text-[8px] text-slate-300 font-mono a4-list-wrap a4-numeric-wrap">
+                  <div className="p-2 rounded-lg bg-slate-950/85 border border-slate-700 text-[8.2px] text-slate-300 font-mono a4-list-wrap a4-numeric-wrap">
                     <strong className="text-amber-200">Past Completed Astrological Cycles Since Birth:</strong>{' '}
                     {advMobile.vimshottariPastCycles
                       .map((p) => `${p.planet} (${p.startDate} – ${p.endDate})`)
@@ -3692,14 +4076,22 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         ),
       });
 
-      // PAGE 10B: 45-Year Vedic Numerology Progressive Maha Dasha Timeline — Starting from Present Active Cycle (Dedicated Spacious Page)
+      // PAGE 10B: 45-Year Vedic Numerology Progressive Maha Dasha Timeline (Single Full Page if <=6 cycles, else Balanced Even Split)
+      const numDashaList = advMobile.dashaTimeline || [];
+      const numDashaSplitIdx = numDashaList.length <= 6 ? numDashaList.length : Math.ceil(numDashaList.length / 2);
+      const numDashaFirst = numDashaList.slice(0, numDashaSplitIdx);
+      const numDashaRest = numDashaList.slice(numDashaSplitIdx);
+
       pages.push({
-        title: 'Page 10B: 45-Year Vedic Numerology Progressive Maha Dasha Timeline — Harmony % & Remedies',
+        title:
+          numDashaRest.length > 0
+            ? 'Page 10B: 45-Year Vedic Numerology Progressive Maha Dasha Timeline (Part 1: Active & Next Cycles)'
+            : 'Page 10B: Complete 45-Year Vedic Numerology Progressive Maha Dasha Timeline',
         headImg: mobileLoShuGridArt,
-        headLabel: '45-Yr Numerology Dasha',
+        headLabel: numDashaRest.length > 0 ? '45-Yr Numerology Dasha (Pt 1)' : '45-Yr Numerology Dasha',
         content: (
           <div className="space-y-2 text-xs">
-            <div className="p-2.5 rounded-xl bg-slate-900/95 border border-amber-500/40 text-[8.6px] text-slate-200 space-y-1.5 a4-no-clip">
+            <div className="p-2 rounded-xl bg-slate-900/95 border border-amber-500/40 text-[8.4px] text-slate-200 space-y-1.5 a4-no-clip">
               <div className="a4-numeric-wrap">
                 <strong className="text-amber-300 uppercase">
                   B. 45-Year Vedic Numerology Progressive Maha Dasha Timeline — Starting from Present Active Cycle (DOB: {activeProfile.dob}):
@@ -3708,19 +4100,19 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               </div>
               <div className="grid grid-cols-3 gap-1.5 text-[7.8px] a4-print-grid-3 a4-grid-safe">
                 <div className="p-1.5 rounded bg-amber-500/20 border-2 border-amber-400 text-amber-100 a4-numeric-wrap">
-                  <strong className="text-amber-300 uppercase block">★ 1. Present Active Cycle (Harmony: {activeDasha?.harmonyPercent}%):</strong>
+                  <strong className="text-amber-300 uppercase block">★ 1. Present Active Cycle ({activeDasha?.harmonyPercent}%):</strong>
                   Dasha #{activeDasha?.dashaNumber} {activeDasha?.planet} ({activeDasha?.startDate} – {activeDasha?.endDate})
                   {activeDasha?.activeAntardasha ? ` • ${activeDasha.activeAntardasha}` : ''}
                 </div>
                 <div className="p-1.5 rounded bg-emerald-950/35 border border-emerald-500/40 text-emerald-200 a4-list-wrap a4-numeric-wrap">
-                  <strong className="text-emerald-300 uppercase block">2. Upcoming Cycles (Sequential Future):</strong>
-                  {advMobile.dashaTimeline
+                  <strong className="text-emerald-300 uppercase block">2. Upcoming Cycles:</strong>
+                  {numDashaList
                     .filter((d) => !d.isCurrent)
                     .map((d) => `Dasha #${d.dashaNumber} (${d.harmonyPercent}% • ${d.startDate}–${d.endDate})`)
                     .join(' • ')}
                 </div>
                 <div className="p-1.5 rounded bg-slate-950 border border-slate-700 text-slate-300 a4-list-wrap a4-numeric-wrap">
-                  <strong className="text-slate-200 uppercase block">3. Past Cycles (Completed Since Birth):</strong>
+                  <strong className="text-slate-200 uppercase block">3. Past Cycles:</strong>
                   {advMobile.pastDashaCycles && advMobile.pastDashaCycles.length > 0
                     ? advMobile.pastDashaCycles
                         .map((d) => `Dasha #${d.dashaNumber} (${d.startDate}–${d.endDate})`)
@@ -3729,11 +4121,11 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe">
-              {advMobile.dashaTimeline.map((md, idx) => (
+            <div className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-grid-safe">
+              {numDashaFirst.map((md, idx) => (
                 <div
                   key={idx}
-                  className={`p-2 rounded-xl border text-[8px] space-y-0.5 a4-no-clip ${
+                  className={`p-2 rounded-xl border text-[8.2px] space-y-1 a4-no-clip ${
                     md.isCurrent
                       ? 'bg-amber-500/20 border-2 border-amber-400 text-amber-100'
                       : 'bg-slate-950/95 border-emerald-500/30 text-slate-200'
@@ -3744,7 +4136,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                       {md.isCurrent ? '★ 1. PRESENT ACTIVE' : `Cycle ${idx + 1}`}: Dasha #{md.dashaNumber} ({md.planet} • {md.durationYears}Y)
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded font-mono text-[7.2px] a4-badge-wrap a4-numeric-wrap ${
+                      className={`px-1.5 py-0.5 rounded font-mono text-[7.4px] a4-badge-wrap a4-numeric-wrap ${
                         md.isCurrent
                           ? 'bg-amber-400 text-slate-950 font-black'
                           : 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
@@ -3754,7 +4146,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                     </span>
                   </div>
                   <p className="leading-snug a4-no-clip">{md.paragraphs.join(' ')}</p>
-                  <div className="text-[7.4px] text-amber-200/95 bg-slate-900/80 px-1.5 py-0.5 rounded border border-amber-500/25 a4-no-clip">
+                  <div className="text-[7.6px] text-amber-200/95 bg-slate-900/80 px-2 py-1 rounded border border-amber-500/25 a4-no-clip">
                     <strong className="text-amber-300">Vedic Remedy ({md.harmonyVerdict}):</strong> {md.remedy}
                   </div>
                 </div>
@@ -3763,490 +4155,404 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           </div>
         ),
       });
-      trackModuleEnd('advanceMobileAudit', modStart_advanceMobileAudit);
-    }
 
-    // MODULE 3: 12-Month Monthly Forecast & 7-Day Weekly Per-Day Forecast with Mantra Chants
-    if (selectedSections.forecast12Months) {
-      const modStart_forecast12Months = trackModuleStart();
-      pages.push({
-        title: `Page 11: 12-Month Personalized Forecast — Months 1 to 6 (${reportDateRange.startFormatted} – ${reportDateRange.endFormatted})`,
-        headImg: spiritualReportBanner,
-        headLabel: '12M Forecast (Part 1)',
-        content: (
-          <div className="space-y-1.5 text-xs">
-            <div className="p-2 rounded-xl bg-slate-900/90 border border-amber-500/35 text-[9px] text-slate-200 leading-snug">
-              <strong className="text-amber-300 uppercase block mb-0.5">
-                First 6-Month Planetary &amp; Pranic Roadmap ({reportDateRange.startFormatted} – {reportDateRange.endFormatted}):
-              </strong>
-              Calculated from Mulank {m} ({mPlanet.planet}) &amp; Bhagyank {b} ({bPlanet.planet}) — includes monthly planetary harmony %, key karmic challenges, auspicious windows, and personalized Vedic remedies.
-            </div>
-            <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe items-stretch">
-              {reportDateRange.twelveMonths.slice(0, 6).map((item, idx) => (
-                <div
-                  key={idx}
-                  className="p-2 rounded-xl bg-slate-950/92 border border-amber-500/30 flex flex-col justify-between gap-1 text-[8px] h-full a4-no-clip"
-                >
-                  <div className="space-y-1 a4-no-clip">
-                    <div className="a4-flex-safe border-b border-amber-500/20 pb-0.5">
-                      <span className="font-bold text-amber-200 text-[9.5px] leading-tight">{item.monthLabel}</span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded font-mono text-[7.4px] font-bold a4-badge-wrap a4-numeric-wrap border ${
-                          item.harmonyPercent >= 82
-                            ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-200'
-                            : item.harmonyPercent >= 68
-                            ? 'bg-amber-950/80 border-amber-500/50 text-amber-200'
-                            : 'bg-rose-950/80 border-rose-500/50 text-rose-200'
-                        }`}
-                      >
-                        Harmony {item.harmonyPercent}% • {item.harmonyVerdict}
-                      </span>
-                    </div>
-                    <div className="a4-flex-safe text-[7.8px]">
-                      <span className="text-emerald-300 font-semibold">
-                        PM #{item.personalMonthNum} • {item.rulingPlanet}
-                      </span>
-                      <span className="font-mono text-amber-400 a4-numeric-wrap">{item.periodRange}</span>
-                    </div>
-                    <p className="text-slate-300 leading-snug a4-no-clip">{item.forecastSummary}</p>
-                    <div className="p-1 rounded bg-rose-950/35 border border-rose-500/30 text-rose-200 leading-tight a4-no-clip">
-                      <strong className="text-rose-300">Month Challenges:</strong> {item.challenges}
-                    </div>
-                    <div className="p-1 rounded bg-emerald-950/35 border border-emerald-500/30 text-emerald-200 leading-tight a4-no-clip">
-                      <strong className="text-emerald-300">Monthly Remedy:</strong> {item.remedy}
-                    </div>
-                  </div>
-                  <div className="pt-0.5 border-t border-slate-800 a4-flex-safe text-[7.3px] text-sky-300 font-mono a4-numeric-wrap">
-                    <span>{item.moonPhaseDates}</span>
-                    <span className="text-amber-300">Lucky: {item.luckyDays}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="p-2 rounded-xl bg-emerald-950/25 border border-emerald-500/35 text-[8.5px] text-emerald-200 leading-snug">
-              <strong>Shukla Purnima &amp; Monthly Sankalpa Remedy (Months 1–6):</strong> On every Purnima window listed above, light a cow-ghee lamp in the North-East corner at sunset, chant <strong className="text-amber-200">"{mPlanet.beejMantra}"</strong> 108 times, and offer white sweets or grain charity.
-            </div>
-          </div>
-        ),
-      });
-
-      pages.push({
-        title: `Page 12: 12-Month Personalized Forecast — Months 7 to 12 (${reportDateRange.startFormatted} – ${reportDateRange.endFormatted})`,
-        headImg: spiritualReportBanner,
-        headLabel: '12M Forecast (Part 2)',
-        content: (
-          <div className="space-y-1.5 text-xs">
-            <div className="p-2 rounded-xl bg-slate-900/90 border border-amber-500/35 text-[9px] text-slate-200 leading-snug">
-              <strong className="text-amber-300 uppercase block mb-0.5">
-                Second 6-Month Planetary &amp; Pranic Roadmap — Consolidation, Harmony &amp; Remedies:
-              </strong>
-              During Months 7 to 12, monitor each month&apos;s harmony %, watch for the highlighted planetary challenges, and apply the prescribed monthly Vedic remedy to protect asset growth and family peace.
-            </div>
-            <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe items-stretch">
-              {reportDateRange.twelveMonths.slice(6, 12).map((item, idx) => (
-                <div
-                  key={idx}
-                  className="p-2 rounded-xl bg-slate-950/92 border border-amber-500/30 flex flex-col justify-between gap-1 text-[8px] h-full a4-no-clip"
-                >
-                  <div className="space-y-1 a4-no-clip">
-                    <div className="a4-flex-safe border-b border-amber-500/20 pb-0.5">
-                      <span className="font-bold text-amber-200 text-[9.5px] leading-tight">{item.monthLabel}</span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded font-mono text-[7.4px] font-bold a4-badge-wrap a4-numeric-wrap border ${
-                          item.harmonyPercent >= 82
-                            ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-200'
-                            : item.harmonyPercent >= 68
-                            ? 'bg-amber-950/80 border-amber-500/50 text-amber-200'
-                            : 'bg-rose-950/80 border-rose-500/50 text-rose-200'
-                        }`}
-                      >
-                        Harmony {item.harmonyPercent}% • {item.harmonyVerdict}
-                      </span>
-                    </div>
-                    <div className="a4-flex-safe text-[7.8px]">
-                      <span className="text-emerald-300 font-semibold">
-                        PM #{item.personalMonthNum} • {item.rulingPlanet}
-                      </span>
-                      <span className="font-mono text-amber-400 a4-numeric-wrap">{item.periodRange}</span>
-                    </div>
-                    <p className="text-slate-300 leading-snug a4-no-clip">{item.forecastSummary}</p>
-                    <div className="p-1 rounded bg-rose-950/35 border border-rose-500/30 text-rose-200 leading-tight a4-no-clip">
-                      <strong className="text-rose-300">Month Challenges:</strong> {item.challenges}
-                    </div>
-                    <div className="p-1 rounded bg-emerald-950/35 border border-emerald-500/30 text-emerald-200 leading-tight a4-no-clip">
-                      <strong className="text-emerald-300">Monthly Remedy:</strong> {item.remedy}
-                    </div>
-                  </div>
-                  <div className="pt-0.5 border-t border-slate-800 a4-flex-safe text-[7.3px] text-sky-300 font-mono a4-numeric-wrap">
-                    <span>{item.moonPhaseDates}</span>
-                    <span className="text-amber-300">Lucky: {item.luckyDays}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="p-2 rounded-xl bg-amber-950/30 border border-amber-500/35 text-[8.5px] text-amber-100 leading-snug">
-              <strong>Annual Wealth &amp; Protection Siddha Protocol (Months 7–12):</strong> Keep an energized Bhojpatra or copper <strong className="text-emerald-300">{bPlanet.planet} Yantra</strong> in your locker/wallet and recite <strong className="text-amber-200">"{bPlanet.beejMantra}"</strong> + <strong className="text-emerald-300">"{mPlanet.beejMantra}"</strong> (108x) daily before starting work.
-            </div>
-          </div>
-        ),
-      });
-
-      pages.push({
-        title: `Page 13: 7-Day Weekly Per-Day Forecast (Career, Love & Vitality) with Vedic Mantra Chants`,
-        headImg: spiritualReportBanner,
-        headLabel: '7-Day Weekly Forecast',
-        content: (
-          <div className="space-y-1.5 text-xs">
-            <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[9.5px] text-amber-100">
-              <strong>7-Day Per-Day Planetary Rhythm ({reportDateRange.startFormatted} – {reportDateRange.endFormatted}):</strong> Complete Career/Wealth, Love/Family, and Health/Vitality guidance with auspicious Muhurat windows and Vedic Planetary Beej Mantras for every day of the week.
-            </div>
-            <div className="space-y-1.5">
-              {[
-                {
-                  day: 'Sunday (Ravivar — Surya / Sun • Color: Ruby Gold)',
-                  window: 'Shubh: 08:15 AM – 12:15 PM | Avoid Rahu: 04:30 PM – 06:00 PM',
-                  career: 'Peak day for government approvals, executive authority decisions & leadership pitches.',
-                  love: 'Honour father/elders; avoid ego clashes in domestic discussions.',
-                  vitality: 'Solar plexus & heart vitality; practice 15 mins morning sunlight pranayama.',
-                  mantra: 'Om Hram Hreem Hroum Sah Suryaya Namah (108x) • Offer Surya Arghya at Sunrise',
-                },
-                {
-                  day: 'Monday (Somvar — Chandra / Moon • Color: Pearl White)',
-                  window: 'Shubh: 09:00 AM – 11:45 AM | Avoid Rahu: 07:30 AM – 09:00 AM',
-                  career: 'Auspicious for liquid cash flow, public relations, hospitality & creative planning.',
-                  love: 'Deep emotional bonding, maternal blessings & domestic tranquility.',
-                  vitality: 'Hydration & mental calm; drink water from a silver vessel.',
-                  mantra: 'Om Shram Shreem Shroum Sah Chandraya Namah (108x) • Shiva Jalabhishek',
-                },
-                {
-                  day: 'Tuesday (Mangalvar — Mangal / Mars • Color: Coral Red)',
-                  window: 'Shubh: 10:30 AM – 01:30 PM | Avoid Rahu: 03:00 PM – 04:30 PM',
-                  career: 'Ideal for land/property inspection, engineering, debt recovery & bold execution.',
-                  love: 'Channel passion constructively; avoid impulsive speech with spouse.',
-                  vitality: 'High muscular stamina & blood circulation; avoid spicy food at night.',
-                  mantra: 'Om Kram Kreem Kroum Sah Bhaumaya Namah (108x) • Recite Hanuman Chalisa',
-                },
-                {
-                  day: 'Wednesday (Budhvar — Budh / Mercury • Color: Emerald Green)',
-                  window: 'Shubh: 09:15 AM – 12:00 PM | Avoid Rahu: 12:00 PM – 01:30 PM',
-                  career: 'Best day for commercial contracts, banking, accounting, IT/software & trade.',
-                  love: 'Clear, joyful communication & resolving misunderstandings.',
-                  vitality: 'Nervous system & throat chakra balance; walk barefoot on green grass.',
-                  mantra: 'Om Bram Breem Broum Sah Budhaya Namah (108x) • Offer Durva to Lord Ganesha',
-                },
-                {
-                  day: 'Thursday (Guruvar — Brihaspati / Jupiter • Color: Saffron Yellow)',
-                  window: 'Shubh: 07:30 AM – 11:30 AM | Avoid Rahu: 01:30 PM – 03:00 PM',
-                  career: 'Supreme Siddha day for gold/wealth investments, education, advisory & expansion.',
-                  love: 'Auspicious for marriage talks, family rituals & mentor blessings.',
-                  vitality: 'Liver & metabolic harmony; apply Kesar/Haldi tilak on forehead.',
-                  mantra: 'Om Gram Greem Groum Sah Gurave Namah (108x) • Chana Dal & Yellow Cloth Daan',
-                },
-                {
-                  day: 'Friday (Shukravar — Shukra / Venus • Color: Diamond White/Pink)',
-                  window: 'Shubh: 08:30 AM – 10:30 AM | Avoid Rahu: 10:30 AM – 12:00 PM',
-                  career: 'Favorable for vehicle purchase, jewelry, fashion, media & luxury commerce.',
-                  love: 'Peak romantic harmony, spouse gifts & relationship healing.',
-                  vitality: 'Reproductive & hormonal balance; use natural rose/sandalwood attar.',
-                  mantra: 'Om Dram Dreem Droum Sah Shukraya Namah (108x) • Recite Sri Suktam at Sandhya',
-                },
-                {
-                  day: 'Saturday (Shanivar — Shani / Saturn • Color: Royal Navy Blue)',
-                  window: 'Shubh: 11:30 AM – 02:30 PM | Avoid Rahu: 09:00 AM – 10:30 AM',
-                  career: 'Dedicated to machinery, long-term real estate, audits, staff welfare & discipline.',
-                  love: 'Practice patience, loyalty & karmic forgiveness within the family.',
-                  vitality: 'Joint, bone & grounding care; light sesame oil lamp under Peepal tree.',
-                  mantra: 'Om Pram Preem Proum Sah Shanaischaraya Namah (108x) • Til Oil Deepdaan at Sunset',
-                },
-              ].map((d, idx) => (
-                <div key={idx} className="p-1.5 rounded-lg bg-slate-950/95 border border-amber-500/25 text-[8.5px] a4-no-clip">
-                  <div className="a4-flex-safe font-bold text-amber-200">
-                    <span>{d.day}</span>
-                    <span className="font-mono text-emerald-300 text-[8px] a4-numeric-wrap">{d.window}</span>
-                  </div>
-                  <div className="text-slate-200 mt-0.5 a4-no-clip">
-                    <strong>Career:</strong> {d.career} | <strong>Love:</strong> {d.love} | <strong>Vitality:</strong> {d.vitality}
-                  </div>
-                  <div className="text-amber-300 font-mono text-[8px] mt-0.5 a4-no-clip">🕉️ {d.mantra}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ),
-      });
-      trackModuleEnd('forecast12Months', modStart_forecast12Months);
-    }
-
-    // MODULE 4: Audited Life Path Calendar — Best Upcoming Muhurat Timings in Next 12 Months
-    if (selectedSections.auditedCalendar12Months) {
-      const modStart_auditedCalendar12Months = trackModuleStart();
-      pages.push({
-        title: `Page 14: Best Upcoming Muhurat Timings in Next 12 Months (Part 1: Events 1–6 • ${reportDateRange.startFormatted} – ${reportDateRange.endFormatted})`,
-        headImg: planetaryTransitsArt,
-        headLabel: '12M Muhurats (Part 1)',
-        content: (
-          <div className="space-y-2 text-xs">
-            <div className="p-2 rounded-xl bg-emerald-950/35 border border-emerald-500/40 text-[9px] text-emerald-100 leading-snug">
-              <strong>Vedic Astrology 12-Month Event Muhurat Calendar (Part 1 — Events 1 to 6):</strong> Calculated from <strong>{reportDateRange.startFormatted}</strong> through <strong>{reportDateRange.endFormatted}</strong> for {activeProfile.name}'s Janma Rashi (<strong>{astro.rashi}</strong>), Nakshatra (<strong>{astro.nakshatra}</strong>), Mulank {m}, and Bhagyank {b}.
-            </div>
-
-            <div className="a4-table-wrap rounded-xl border border-amber-500/40 bg-slate-950/95">
-              <table className="w-full table-fixed border-collapse text-left text-[8px]">
-                <thead>
-                  <tr className="bg-amber-950/70 text-amber-200 border-b border-amber-500/40">
-                    <th className="w-[20%] py-1.5 px-1.5 font-bold">Life Event &amp; Category</th>
-                    <th className="w-[25%] py-1.5 px-1.5 font-bold">Best Date, Window, Choghadiya &amp; Avoid Rahu</th>
-                    <th className="w-[29%] py-1.5 px-1.5 font-bold">Nakshatra Yoga &amp; Astrological Reason</th>
-                    <th className="w-[26%] py-1.5 px-1.5 font-bold">Backup Dates &amp; Pre-Event Mantra</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800 text-slate-200">
-                  {bestEvents12M.events12M.slice(0, 6).map((ev, idx) => (
-                    <tr key={ev.id} className="align-top">
-                      <td className="py-1.5 px-1.5 font-bold text-amber-200 a4-no-clip">
-                        <div>{idx + 1}. {ev.title}</div>
-                        <div className="text-[7.5px] text-slate-400 font-normal">{ev.category}</div>
-                      </td>
-                      <td className="py-1.5 px-1.5 font-mono a4-numeric-wrap space-y-0.5">
-                        <div className="text-emerald-300 font-bold">{ev.bestUpcomingDate}</div>
-                        <div className="text-sky-300 text-[7.5px]">{ev.bestTimeWindow}</div>
-                        <div className="text-amber-200 text-[7.5px]">{ev.choghadiyaAndHora}</div>
-                        <div className="text-rose-300 text-[7.5px]">Avoid Rahu: {ev.rahuKaalToAvoid}</div>
-                      </td>
-                      <td className="py-1.5 px-1.5 text-slate-200 leading-snug a4-no-clip">
-                        <div className="text-amber-300 font-semibold text-[7.5px] mb-0.5">{ev.nakshatraYoga}</div>
-                        {ev.vedicAstrologyReason}
-                      </td>
-                      <td className="py-1.5 px-1.5 a4-list-wrap">
-                        <div className="text-amber-300 font-mono text-[7.5px] a4-numeric-wrap">
-                          <strong>Alt:</strong> {ev.secondaryUpcomingDates.join(' • ')}
-                        </div>
-                        <div className="text-emerald-200 text-[7.5px] mt-0.5 leading-snug">
-                          <strong>Mantra:</strong> {ev.mantraAndDhikrBeforeEvent}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ),
-      });
-
-      pages.push({
-        title: `Page 15: Best Upcoming Muhurat Timings in Next 12 Months (Part 2: Events 7–12 • ${reportDateRange.startFormatted} – ${reportDateRange.endFormatted})`,
-        headImg: planetaryTransitsArt,
-        headLabel: '12M Muhurats (Part 2)',
-        content: (
-          <div className="space-y-2 text-xs">
-            <div className="p-2 rounded-xl bg-emerald-950/35 border border-emerald-500/40 text-[9px] text-emerald-100 leading-snug">
-              <strong>Vedic Astrology 12-Month Event Muhurat Calendar (Part 2 — Events 7 to 12):</strong> Complete remaining 6 auspicious event windows with Nakshatra Yoga, Choghadiya, and Rahu Kaal precautions for {activeProfile.name}.
-            </div>
-
-            <div className="a4-table-wrap rounded-xl border border-amber-500/40 bg-slate-950/95">
-              <table className="w-full table-fixed border-collapse text-left text-[8px]">
-                <thead>
-                  <tr className="bg-amber-950/70 text-amber-200 border-b border-amber-500/40">
-                    <th className="w-[20%] py-1.5 px-1.5 font-bold">Life Event &amp; Category</th>
-                    <th className="w-[25%] py-1.5 px-1.5 font-bold">Best Date, Window, Choghadiya &amp; Avoid Rahu</th>
-                    <th className="w-[29%] py-1.5 px-1.5 font-bold">Nakshatra Yoga &amp; Astrological Reason</th>
-                    <th className="w-[26%] py-1.5 px-1.5 font-bold">Backup Dates &amp; Pre-Event Mantra</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800 text-slate-200">
-                  {bestEvents12M.events12M.slice(6, 12).map((ev, idx) => (
-                    <tr key={ev.id} className="align-top">
-                      <td className="py-1.5 px-1.5 font-bold text-amber-200 a4-no-clip">
-                        <div>{idx + 7}. {ev.title}</div>
-                        <div className="text-[7.5px] text-slate-400 font-normal">{ev.category}</div>
-                      </td>
-                      <td className="py-1.5 px-1.5 font-mono a4-numeric-wrap space-y-0.5">
-                        <div className="text-emerald-300 font-bold">{ev.bestUpcomingDate}</div>
-                        <div className="text-sky-300 text-[7.5px]">{ev.bestTimeWindow}</div>
-                        <div className="text-amber-200 text-[7.5px]">{ev.choghadiyaAndHora}</div>
-                        <div className="text-rose-300 text-[7.5px]">Avoid Rahu: {ev.rahuKaalToAvoid}</div>
-                      </td>
-                      <td className="py-1.5 px-1.5 text-slate-200 leading-snug a4-no-clip">
-                        <div className="text-amber-300 font-semibold text-[7.5px] mb-0.5">{ev.nakshatraYoga}</div>
-                        {ev.vedicAstrologyReason}
-                      </td>
-                      <td className="py-1.5 px-1.5 a4-list-wrap">
-                        <div className="text-amber-300 font-mono text-[7.5px] a4-numeric-wrap">
-                          <strong>Alt:</strong> {ev.secondaryUpcomingDates.join(' • ')}
-                        </div>
-                        <div className="text-emerald-200 text-[7.5px] mt-0.5 leading-snug">
-                          <strong>Mantra:</strong> {ev.mantraAndDhikrBeforeEvent}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ),
-      });
-      trackModuleEnd('auditedCalendar12Months', modStart_auditedCalendar12Months);
-    }
-
-    // MODULE 5: All 5 Planetary Transits & Complete 12-Month Shukla Purnima / Krishna Amavasya / Ekadashi
-    if (selectedSections.transitsAndMoon12Months) {
-      const modStart_transitsAndMoon12Months = trackModuleStart();
-      pages.push({
-        title: `Page 16: All 5 Planetary Transits & Complete 12-Month Purnima / Amavasya / Ekadashi (Part 1: Months 1–6)`,
-        headImg: planetaryTransitsArt,
-        headLabel: 'Gochar & Lunar (Months 1–6)',
-        content: (
-          <div className="space-y-2 text-xs">
-            <div className="p-2 rounded-xl bg-slate-900/90 border border-indigo-500/40 space-y-1">
-              <h4 className="font-serif text-[10.5px] font-bold text-amber-200 uppercase">
-                1. All 5 Major Planetary Transits (Navagraha Gochar) for {astro.rashi} ({astro.nakshatra})
-              </h4>
-              <div className="grid grid-cols-3 gap-1.5 a4-print-grid-3 a4-grid-safe">
-                {CELESTIAL_TRANSITS.map((tr, idx) => (
-                  <div key={idx} className="p-1.5 rounded-lg bg-slate-950 border border-indigo-500/30 text-[8px] a4-no-clip">
+      if (numDashaRest.length > 0) {
+        pages.push({
+          title: 'Page 10B (Cont.): 45-Year Vedic Numerology Progressive Maha Dasha Timeline (Part 2: Future Cycles)',
+          headImg: mobileLoShuGridArt,
+          headLabel: '45-Yr Numerology Dasha (Pt 2)',
+          content: (
+            <div className="space-y-2.5 text-xs">
+              <div className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-grid-safe">
+                {numDashaRest.map((md, idx) => (
+                  <div
+                    key={idx}
+                    className="p-2.5 rounded-xl border text-[8.4px] space-y-1 bg-slate-950/95 border-emerald-500/30 text-slate-200 a4-no-clip"
+                  >
                     <div className="a4-flex-safe font-bold text-amber-200">
-                      <span>{tr.planet} in {tr.sign}</span>
-                      <span className="font-mono text-sky-300 a4-badge-wrap">{tr.impactLevel}</span>
+                      <span>
+                        Cycle {idx + numDashaSplitIdx + 1}: Dasha #{md.dashaNumber} ({md.planet} • {md.durationYears}Y)
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded font-mono text-[7.4px] bg-emerald-950 text-emerald-300 border border-emerald-500/40 a4-badge-wrap a4-numeric-wrap">
+                        Harmony {md.harmonyPercent}% • {md.startDate}–{md.endDate}
+                      </span>
                     </div>
-                    <div className="text-[7.5px] font-mono text-slate-400 a4-numeric-wrap">{tr.startDate} ➔ {tr.endDate}</div>
-                    <p className="text-slate-300 leading-tight mt-0.5">{tr.summary}</p>
-                    <div className="text-emerald-300 font-semibold mt-0.5">Remedy: {tr.recommendation}</div>
+                    <p className="leading-snug a4-no-clip">{md.paragraphs.join(' ')}</p>
+                    <div className="text-[7.8px] text-amber-200/95 bg-slate-900/80 px-2 py-1 rounded border border-amber-500/25 a4-no-clip">
+                      <strong className="text-amber-300">Vedic Remedy ({md.harmonyVerdict}):</strong> {md.remedy}
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
+          ),
+        });
+      }
+      trackModuleEnd('advanceMobileAudit', modStart_advanceMobileAudit);
+    }
 
-            <div className="a4-table-wrap rounded-xl border border-amber-500/40 bg-slate-950/95">
-              <div className="a4-flex-safe bg-amber-950/60 px-2.5 py-1 border-b border-amber-500/35">
-                <h4 className="font-serif text-[10px] font-bold text-amber-200 uppercase">
-                  2. Complete 12-Month Shukla Purnima / Krishna Amavasya / Ekadashi &amp; Parallel Astro Remedies (Months 1–6)
-                </h4>
-                <span className="text-[8px] font-mono text-emerald-300 font-bold a4-numeric-wrap">
-                  {reportDateRange.startFormatted} – {reportDateRange.endFormatted}
-                </span>
+    // MODULE 3: 12-Month Monthly Forecast (4 Months Per Full Balanced Page) & 7-Day Weekly Forecast (2 Balanced Pages)
+    if (selectedSections.forecast12Months) {
+      const modStart_forecast12Months = trackModuleStart();
+      for (let mOffset = 0; mOffset < reportDateRange.twelveMonths.length; mOffset += 4) {
+        const chunkMonths = reportDateRange.twelveMonths.slice(mOffset, mOffset + 4);
+        const startM = mOffset + 1;
+        const endM = mOffset + chunkMonths.length;
+        const partNo = Math.floor(mOffset / 4) + 1;
+        pages.push({
+          title: `Page 11.${partNo}: 12-Month Personalized Forecast — Months ${startM} to ${endM} (${reportDateRange.startFormatted} – ${reportDateRange.endFormatted})`,
+          headImg: spiritualReportBanner,
+          headLabel: `12M Forecast (M${startM}–M${endM})`,
+          content: (
+            <div className="space-y-2 text-xs">
+              <div className="p-2 rounded-xl bg-slate-900/90 border border-amber-500/35 text-[8.8px] text-slate-200 leading-snug">
+                <strong className="text-amber-300 uppercase block mb-0.5">
+                  Months {startM} to {endM} Planetary &amp; Pranic Roadmap ({reportDateRange.startFormatted} – {reportDateRange.endFormatted}):
+                </strong>
+                Calculated from Mulank {m} ({mPlanet.planet}) &amp; Bhagyank {b} ({bPlanet.planet}) — includes monthly planetary harmony %, key karmic challenges, auspicious windows, and personalized Vedic remedies.
               </div>
-              <table className="w-full table-fixed border-collapse text-left text-[8px]">
-                <thead>
-                  <tr className="bg-slate-900 text-amber-300 border-b border-amber-500/30">
-                    <th className="w-[16%] py-1 px-1.5 font-bold">Month &amp; Ruler</th>
-                    <th className="w-[26%] py-1 px-1.5 font-bold">Purnima, Amavasya &amp; Ekadashi</th>
-                    <th className="w-[29%] py-1 px-1.5 font-bold">Vedic Astrological Prediction</th>
-                    <th className="w-[29%] py-1 px-1.5 font-bold">Parallel Vedic Remedy</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800 text-slate-200">
-                  {lunar12Months.slice(0, 6).map((mp) => (
-                    <tr key={mp.monthIndex} className="align-top">
-                      <td className="py-1 px-1.5 font-bold text-amber-200 a4-no-clip">
-                        <div>{mp.monthLabel}</div>
-                        <div className="text-[7.2px] font-mono text-sky-300">{mp.rulingPlanet}</div>
-                      </td>
-                      <td className="py-1 px-1.5 font-mono text-[7.5px] a4-numeric-wrap space-y-0.5">
-                        <div className="text-amber-100"><strong>Purnima:</strong> {mp.shuklaPurnima}</div>
-                        <div className="text-rose-200"><strong>Amavasya:</strong> {mp.krishnaAmavasya}</div>
-                        <div className="text-emerald-200"><strong>Ekadashi:</strong> {mp.shuklaEkadashi} • {mp.krishnaEkadashi}</div>
-                      </td>
-                      <td className="py-1 px-1.5 text-slate-200 leading-snug a4-no-clip">
-                        {mp.astrologicalPrediction}
-                      </td>
-                      <td className="py-1 px-1.5 text-emerald-300 leading-snug a4-no-clip">
-                        {mp.parallelRemedy}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-grid-safe items-stretch">
+                {chunkMonths.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="p-2 rounded-xl bg-slate-950/92 border border-amber-500/30 flex flex-col justify-between gap-1 text-[8.4px] a4-no-clip"
+                  >
+                    <div className="space-y-1 a4-no-clip">
+                      <div className="a4-flex-safe border-b border-amber-500/20 pb-0.5">
+                        <span className="font-bold text-amber-200 text-[9.5px] leading-tight">{item.monthLabel}</span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded font-mono text-[7.6px] font-bold a4-badge-wrap a4-numeric-wrap border ${
+                            item.harmonyPercent >= 82
+                              ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-200'
+                              : item.harmonyPercent >= 68
+                              ? 'bg-amber-950/80 border-amber-500/50 text-amber-200'
+                              : 'bg-rose-950/80 border-rose-500/50 text-rose-200'
+                          }`}
+                        >
+                          {item.harmonyPercent}% • {item.harmonyVerdict}
+                        </span>
+                      </div>
+                      <div className="a4-flex-safe text-[8px]">
+                        <span className="text-emerald-300 font-semibold">
+                          PM #{item.personalMonthNum} • {item.rulingPlanet}
+                        </span>
+                        <span className="font-mono text-amber-400 a4-numeric-wrap">{item.periodRange}</span>
+                      </div>
+                      <p className="text-slate-200 leading-snug a4-no-clip">{item.forecastSummary}</p>
+                      <div className="p-1.5 rounded bg-rose-950/35 border border-rose-500/30 text-rose-200 leading-snug a4-no-clip">
+                        <strong className="text-rose-300">Challenges:</strong> {item.challenges}
+                      </div>
+                      <div className="p-1.5 rounded bg-emerald-950/35 border border-emerald-500/30 text-emerald-200 leading-snug a4-no-clip">
+                        <strong className="text-emerald-300">Remedy:</strong> {item.remedy}
+                      </div>
+                    </div>
+                    <div className="pt-1 border-t border-slate-800 a4-flex-safe text-[7.6px] text-sky-300 font-mono a4-numeric-wrap">
+                      <span>{item.moonPhaseDates}</span>
+                      <span className="text-amber-300">Lucky: {item.luckyDays}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {partNo === 2 && (
+                <div className="p-2 rounded-xl bg-emerald-950/25 border border-emerald-500/35 text-[8.4px] text-emerald-200 leading-snug">
+                  <strong>Shukla Purnima &amp; Monthly Sankalpa Remedy (Months 1–8):</strong> On every Purnima window listed above, light a cow-ghee lamp in the North-East corner at sunset, chant <strong className="text-amber-200">"{mPlanet.beejMantra}"</strong> 108 times, and offer white sweets or grain charity.
+                </div>
+              )}
+              {partNo === 3 && (
+                <div className="p-2 rounded-xl bg-amber-950/30 border border-amber-500/35 text-[8.4px] text-amber-100 leading-snug">
+                  <strong>Annual Wealth &amp; Protection Siddha Protocol (Months 9–12):</strong> Keep an energized Bhojpatra or copper <strong className="text-emerald-300">{bPlanet.planet} Yantra</strong> in your locker/wallet and recite <strong className="text-amber-200">"{bPlanet.beejMantra}"</strong> + <strong className="text-emerald-300">"{mPlanet.beejMantra}"</strong> (108x) daily before starting work.
+                </div>
+              )}
             </div>
-          </div>
-        ),
-      });
+          ),
+        });
+      }
 
+      const sevenDayForecastItems = [
+        {
+          day: 'Sunday (Ravivar — Surya / Sun • Color: Ruby Gold)',
+          window: 'Shubh: 08:15 AM – 12:15 PM | Avoid Rahu: 04:30 PM – 06:00 PM',
+          career: 'Peak day for government approvals, executive authority decisions & leadership pitches.',
+          love: 'Honour father/elders; avoid ego clashes in domestic discussions.',
+          vitality: 'Solar plexus & heart vitality; practice 15 mins morning sunlight pranayama.',
+          mantra: 'Om Hram Hreem Hroum Sah Suryaya Namah (108x) • Offer Surya Arghya at Sunrise',
+        },
+        {
+          day: 'Monday (Somvar — Chandra / Moon • Color: Pearl White)',
+          window: 'Shubh: 09:00 AM – 11:45 AM | Avoid Rahu: 07:30 AM – 09:00 AM',
+          career: 'Auspicious for liquid cash flow, public relations, hospitality & creative planning.',
+          love: 'Deep emotional bonding, maternal blessings & domestic tranquility.',
+          vitality: 'Hydration & mental calm; drink water from a silver vessel.',
+          mantra: 'Om Shram Shreem Shroum Sah Chandraya Namah (108x) • Shiva Jalabhishek',
+        },
+        {
+          day: 'Tuesday (Mangalvar — Mangal / Mars • Color: Coral Red)',
+          window: 'Shubh: 10:30 AM – 01:30 PM | Avoid Rahu: 03:00 PM – 04:30 PM',
+          career: 'Ideal for land/property inspection, engineering, debt recovery & bold execution.',
+          love: 'Channel passion constructively; avoid impulsive speech with spouse.',
+          vitality: 'High muscular stamina & blood circulation; avoid spicy food at night.',
+          mantra: 'Om Kram Kreem Kroum Sah Bhaumaya Namah (108x) • Recite Hanuman Chalisa',
+        },
+        {
+          day: 'Wednesday (Budhvar — Budh / Mercury • Color: Emerald Green)',
+          window: 'Shubh: 09:15 AM – 12:00 PM | Avoid Rahu: 12:00 PM – 01:30 PM',
+          career: 'Best day for commercial contracts, banking, accounting, IT/software & trade.',
+          love: 'Clear, joyful communication & resolving misunderstandings.',
+          vitality: 'Nervous system & throat chakra balance; walk barefoot on green grass.',
+          mantra: 'Om Bram Breem Broum Sah Budhaya Namah (108x) • Offer Durva to Lord Ganesha',
+        },
+        {
+          day: 'Thursday (Guruvar — Brihaspati / Jupiter • Color: Saffron Yellow)',
+          window: 'Shubh: 07:30 AM – 11:30 AM | Avoid Rahu: 01:30 PM – 03:00 PM',
+          career: 'Supreme Siddha day for gold/wealth investments, education, advisory & expansion.',
+          love: 'Auspicious for marriage talks, family rituals & mentor blessings.',
+          vitality: 'Liver & metabolic harmony; apply Kesar/Haldi tilak on forehead.',
+          mantra: 'Om Gram Greem Groum Sah Gurave Namah (108x) • Chana Dal & Yellow Cloth Daan',
+        },
+        {
+          day: 'Friday (Shukravar — Shukra / Venus • Color: Diamond White/Pink)',
+          window: 'Shubh: 08:30 AM – 10:30 AM | Avoid Rahu: 10:30 AM – 12:00 PM',
+          career: 'Favorable for vehicle purchase, jewelry, fashion, media & luxury commerce.',
+          love: 'Peak romantic harmony, spouse gifts & relationship healing.',
+          vitality: 'Reproductive & hormonal balance; use natural rose/sandalwood attar.',
+          mantra: 'Om Dram Dreem Droum Sah Shukraya Namah (108x) • Recite Sri Suktam at Sandhya',
+        },
+        {
+          day: 'Saturday (Shanivar — Shani / Saturn • Color: Royal Navy Blue)',
+          window: 'Shubh: 11:30 AM – 02:30 PM | Avoid Rahu: 09:00 AM – 10:30 AM',
+          career: 'Dedicated to machinery, long-term real estate, audits, staff welfare & discipline.',
+          love: 'Practice patience, loyalty & karmic forgiveness within the family.',
+          vitality: 'Joint, bone & grounding care; light sesame oil lamp under Peepal tree.',
+          mantra: 'Om Pram Preem Proum Sah Shanaischaraya Namah (108x) • Til Oil Deepdaan at Sunset',
+        },
+      ];
+
+      [
+        { label: 'Part 1: Sunday to Wednesday', slice: sevenDayForecastItems.slice(0, 4) },
+        { label: 'Part 2: Thursday to Saturday', slice: sevenDayForecastItems.slice(4, 7) },
+      ].forEach((grp, gIdx) => {
+        pages.push({
+          title: `Page 13.${gIdx + 1}: 7-Day Weekly Per-Day Forecast (${grp.label}) with Vedic Mantra Chants`,
+          headImg: spiritualReportBanner,
+          headLabel: `7-Day Forecast (${gIdx + 1}/2)`,
+          content: (
+            <div className="space-y-2 text-xs">
+              <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[9.5px] text-amber-100">
+                <strong>7-Day Per-Day Planetary Rhythm — {grp.label} ({reportDateRange.startFormatted} – {reportDateRange.endFormatted}):</strong> Complete Career/Wealth, Love/Family, and Health/Vitality guidance with auspicious Muhurat windows and Vedic Planetary Beej Mantras.
+              </div>
+              <div className="space-y-2">
+                {grp.slice.map((d, idx) => (
+                  <div key={idx} className="p-2.5 rounded-xl bg-slate-950/95 border border-amber-500/30 text-[8.8px] space-y-1 a4-no-clip">
+                    <div className="a4-flex-safe font-bold text-amber-200 border-b border-amber-500/20 pb-0.5">
+                      <span>{d.day}</span>
+                      <span className="font-mono text-emerald-300 text-[8.2px] a4-numeric-wrap">{d.window}</span>
+                    </div>
+                    <div className="text-slate-200 a4-no-clip">
+                      <strong>Career:</strong> {d.career} | <strong>Love:</strong> {d.love} | <strong>Vitality:</strong> {d.vitality}
+                    </div>
+                    <div className="text-amber-300 font-mono text-[8.4px] a4-no-clip">🕉️ {d.mantra}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ),
+        });
+      });
+      trackModuleEnd('forecast12Months', modStart_forecast12Months);
+    }
+
+    // MODULE 4: Audited Life Path Calendar — Best Upcoming Muhurat Timings in Next 12 Months (Balanced 5–6 Events Per Full Page)
+    if (selectedSections.auditedCalendar12Months) {
+      const modStart_auditedCalendar12Months = trackModuleStart();
+      const eventChunks = chunkBalanced(bestEvents12M.events12M, 6);
+      let runningEvOffset = 0;
+      eventChunks.forEach((evChunk, chunkIdx) => {
+        const evOffset = runningEvOffset;
+        runningEvOffset += evChunk.length;
+        const evPart = chunkIdx + 1;
+        const evStartNo = evOffset + 1;
+        const evEndNo = evOffset + evChunk.length;
+        pages.push({
+          title: `Page 14.${evPart}: Best Upcoming Muhurat Timings in Next 12 Months (Part ${evPart}: Events ${evStartNo}–${evEndNo})`,
+          headImg: planetaryTransitsArt,
+          headLabel: `12M Muhurats (Pt ${evPart})`,
+          content: (
+            <div className="space-y-2 text-xs">
+              <div className="p-2 rounded-xl bg-emerald-950/35 border border-emerald-500/40 text-[8.8px] text-emerald-100 leading-snug">
+                <strong>Vedic Astrology 12-Month Event Muhurat Calendar (Part {evPart} — Events {evStartNo} to {evEndNo}):</strong> Calculated from <strong>{reportDateRange.startFormatted}</strong> through <strong>{reportDateRange.endFormatted}</strong> for {activeProfile.name}'s Janma Rashi (<strong>{astro.rashi}</strong>), Nakshatra (<strong>{astro.nakshatra}</strong>), Mulank {m}, and Bhagyank {b}.
+              </div>
+
+              <div className="a4-table-wrap rounded-xl border border-amber-500/40 bg-slate-950/95">
+                <table className="w-full table-fixed border-collapse text-left text-[8.2px]">
+                  <thead>
+                    <tr className="bg-amber-950/70 text-amber-200 border-b border-amber-500/40">
+                      <th className="w-[20%] py-1.5 px-1.5 font-bold">Life Event &amp; Category</th>
+                      <th className="w-[25%] py-1.5 px-1.5 font-bold">Best Date, Window, Choghadiya &amp; Avoid Rahu</th>
+                      <th className="w-[29%] py-1.5 px-1.5 font-bold">Nakshatra Yoga &amp; Astrological Reason</th>
+                      <th className="w-[26%] py-1.5 px-1.5 font-bold">Backup Dates &amp; Pre-Event Mantra</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800 text-slate-200">
+                    {evChunk.map((ev, idx) => (
+                      <tr key={ev.id} className="align-top">
+                        <td className="py-1.5 px-1.5 font-bold text-amber-200 a4-no-clip">
+                          <div>{evOffset + idx + 1}. {ev.title}</div>
+                          <div className="text-[7.5px] text-slate-400 font-normal">{ev.category}</div>
+                        </td>
+                        <td className="py-1.5 px-1.5 font-mono a4-numeric-wrap space-y-0.5">
+                          <div className="text-emerald-300 font-bold">{ev.bestUpcomingDate}</div>
+                          <div className="text-sky-300 text-[7.5px]">{ev.bestTimeWindow}</div>
+                          <div className="text-amber-200 text-[7.5px]">{ev.choghadiyaAndHora}</div>
+                          <div className="text-rose-300 text-[7.5px]">Avoid Rahu: {ev.rahuKaalToAvoid}</div>
+                        </td>
+                        <td className="py-1.5 px-1.5 text-slate-200 leading-snug a4-no-clip">
+                          <div className="text-amber-300 font-semibold text-[7.5px] mb-0.5">{ev.nakshatraYoga}</div>
+                          {ev.vedicAstrologyReason}
+                        </td>
+                        <td className="py-1.5 px-1.5 a4-list-wrap">
+                          <div className="text-amber-300 font-mono text-[7.5px] a4-numeric-wrap">
+                            <strong>Alt:</strong> {ev.secondaryUpcomingDates.join(' • ')}
+                          </div>
+                          <div className="text-emerald-200 text-[7.5px] mt-0.5 leading-snug">
+                            <strong>Mantra:</strong> {ev.mantraAndDhikrBeforeEvent}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ),
+        });
+      });
+      trackModuleEnd('auditedCalendar12Months', modStart_auditedCalendar12Months);
+    }
+
+    // MODULE 5: All 5 Planetary Transits (Dedicated Page) & Complete 12-Month Lunar Phases (4 Months Per Spacious Page)
+    if (selectedSections.transitsAndMoon12Months) {
+      const modStart_transitsAndMoon12Months = trackModuleStart();
       pages.push({
-        title: `Page 17: Complete 12-Month Shukla Purnima / Krishna Amavasya / Ekadashi & Parallel Astro Remedies (Part 2: Months 7–12)`,
+        title: `Page 16A: All 5 Major Planetary Transits (Navagraha Gochar) for ${astro.rashi} (${astro.nakshatra})`,
         headImg: planetaryTransitsArt,
-        headLabel: 'Lunar Phases (Months 7–12)',
+        headLabel: 'Navagraha Gochar Transits',
         content: (
-          <div className="space-y-2 text-xs">
-            <div className="a4-table-wrap rounded-xl border border-amber-500/40 bg-slate-950/95">
-              <div className="a4-flex-safe bg-amber-950/60 px-2.5 py-1.5 border-b border-amber-500/35">
-                <h4 className="font-serif text-[10.5px] font-bold text-amber-200 uppercase">
-                  Complete 12-Month Shukla Purnima / Krishna Amavasya / Ekadashi &amp; Parallel Astro Remedies (Months 7–12)
-                </h4>
-                <span className="text-[8.5px] font-mono text-emerald-300 font-bold a4-numeric-wrap">
-                  {reportDateRange.startFormatted} – {reportDateRange.endFormatted}
-                </span>
-              </div>
-              <table className="w-full table-fixed border-collapse text-left text-[8.2px]">
-                <thead>
-                  <tr className="bg-slate-900 text-amber-300 border-b border-amber-500/30">
-                    <th className="w-[16%] py-1 px-1.5 font-bold">Month &amp; Ruler</th>
-                    <th className="w-[26%] py-1 px-1.5 font-bold">Purnima, Amavasya &amp; Ekadashi</th>
-                    <th className="w-[29%] py-1 px-1.5 font-bold">Vedic Astrological Prediction</th>
-                    <th className="w-[29%] py-1 px-1.5 font-bold">Parallel Vedic Remedy</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800 text-slate-200">
-                  {lunar12Months.slice(6, 12).map((mp) => (
-                    <tr key={mp.monthIndex} className="align-top">
-                      <td className="py-1.5 px-1.5 font-bold text-amber-200 a4-no-clip">
-                        <div>{mp.monthLabel}</div>
-                        <div className="text-[7.5px] font-mono text-sky-300 mt-0.5">{mp.rulingPlanet}</div>
-                      </td>
-                      <td className="py-1.5 px-1.5 font-mono text-[7.8px] a4-numeric-wrap space-y-0.5">
-                        <div className="text-amber-100"><strong>Purnima:</strong> {mp.shuklaPurnima}</div>
-                        <div className="text-rose-200"><strong>Amavasya:</strong> {mp.krishnaAmavasya}</div>
-                        <div className="text-emerald-200"><strong>Ekadashi:</strong> {mp.shuklaEkadashi} • {mp.krishnaEkadashi}</div>
-                      </td>
-                      <td className="py-1.5 px-1.5 text-slate-200 leading-snug a4-no-clip">
-                        {mp.astrologicalPrediction}
-                      </td>
-                      <td className="py-1.5 px-1.5 text-emerald-300 leading-snug a4-no-clip">
-                        {mp.parallelRemedy}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 text-[8.8px] a4-print-grid-3">
-              <div className="p-2 rounded-xl bg-slate-900/95 border border-amber-500/35">
-                <strong className="text-amber-300 block">Shukla Purnima Siddhi Vidhi:</strong>
-                <span className="text-slate-200">
-                  Offer raw milk &amp; Akshat Arghya to Chandra Dev at moonrise, light a cow-ghee lamp in North-East, and chant "{mPlanet.beejMantra}" 108x.
-                </span>
-              </div>
-              <div className="p-2 rounded-xl bg-slate-900/95 border border-rose-500/35">
-                <strong className="text-rose-300 block">Krishna Amavasya Pitru Kavach:</strong>
-                <span className="text-slate-200">
-                  Perform Pitru Tarpan at noon, light a sesame oil lamp under a Peepal tree at sunset, and donate black sesame &amp; grains.
-                </span>
-              </div>
-              <div className="p-2 rounded-xl bg-slate-900/95 border border-emerald-500/35">
-                <strong className="text-emerald-300 block">Ekadashi Sri Hari Sankalpa:</strong>
-                <span className="text-slate-200">
-                  Observe Sattvic diet on Shukla &amp; Krishna Ekadashi, offer Tulsi leaves to Lord Vishnu, and recite "Om Namo Bhagavate Vasudevaya" 108x.
-                </span>
+          <div className="space-y-3 text-xs">
+            <div className="p-3 rounded-xl bg-slate-900/90 border border-indigo-500/40 space-y-2.5">
+              <h4 className="font-serif text-[11px] font-bold text-amber-200 uppercase">
+                All 5 Major Planetary Transits (Navagraha Gochar) for {astro.rashi} ({astro.nakshatra})
+              </h4>
+              <div className="grid grid-cols-2 gap-2.5 a4-print-grid-2 a4-grid-safe">
+                {CELESTIAL_TRANSITS.map((tr, idx) => (
+                  <div key={idx} className="p-2.5 rounded-lg bg-slate-950 border border-indigo-500/30 text-[8.6px] space-y-1 a4-no-clip">
+                    <div className="a4-flex-safe font-bold text-amber-200 border-b border-indigo-500/20 pb-0.5">
+                      <span>{tr.planet} in {tr.sign}</span>
+                      <span className="font-mono text-sky-300 a4-badge-wrap">{tr.impactLevel}</span>
+                    </div>
+                    <div className="text-[8px] font-mono text-slate-400 a4-numeric-wrap">{tr.startDate} ➔ {tr.endDate}</div>
+                    <p className="text-slate-200 leading-snug">{tr.summary}</p>
+                    <div className="text-emerald-300 font-semibold">Remedy: {tr.recommendation}</div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
         ),
       });
+
+      for (let lOffset = 0; lOffset < lunar12Months.length; lOffset += 6) {
+        const lunarChunk = lunar12Months.slice(lOffset, lOffset + 6);
+        const lPart = Math.floor(lOffset / 6) + 1;
+        const lStart = lOffset + 1;
+        const lEnd = lOffset + lunarChunk.length;
+        const isLastLunarPart = lOffset + 6 >= lunar12Months.length;
+        pages.push({
+          title: `Page 16.${lPart + 1}: 12-Month Purnima / Amavasya / Ekadashi & Parallel Astro Remedies (Months ${lStart}–${lEnd})`,
+          headImg: planetaryTransitsArt,
+          headLabel: `Lunar Phases (M${lStart}–M${lEnd})`,
+          content: (
+            <div className="space-y-2.5 text-xs">
+              <div className="a4-table-wrap rounded-xl border border-amber-500/40 bg-slate-950/95">
+                <div className="a4-flex-safe bg-amber-950/60 px-2.5 py-1.5 border-b border-amber-500/35">
+                  <h4 className="font-serif text-[10.5px] font-bold text-amber-200 uppercase">
+                    Complete 12-Month Shukla Purnima / Krishna Amavasya / Ekadashi &amp; Remedies (Months {lStart}–{lEnd})
+                  </h4>
+                  <span className="text-[8.5px] font-mono text-emerald-300 font-bold a4-numeric-wrap">
+                    {reportDateRange.startFormatted} – {reportDateRange.endFormatted}
+                  </span>
+                </div>
+                <table className="w-full table-fixed border-collapse text-left text-[8.4px]">
+                  <thead>
+                    <tr className="bg-slate-900 text-amber-300 border-b border-amber-500/30">
+                      <th className="w-[16%] py-1.5 px-1.5 font-bold">Month &amp; Ruler</th>
+                      <th className="w-[26%] py-1.5 px-1.5 font-bold">Purnima, Amavasya &amp; Ekadashi</th>
+                      <th className="w-[29%] py-1.5 px-1.5 font-bold">Vedic Astrological Prediction</th>
+                      <th className="w-[29%] py-1.5 px-1.5 font-bold">Parallel Vedic Remedy</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800 text-slate-200">
+                    {lunarChunk.map((mp) => (
+                      <tr key={mp.monthIndex} className="align-top">
+                        <td className="py-1.5 px-1.5 font-bold text-amber-200 a4-no-clip">
+                          <div>{mp.monthLabel}</div>
+                          <div className="text-[7.5px] font-mono text-sky-300 mt-0.5">{mp.rulingPlanet}</div>
+                        </td>
+                        <td className="py-1.5 px-1.5 font-mono text-[7.8px] a4-numeric-wrap space-y-0.5">
+                          <div className="text-amber-100"><strong>Purnima:</strong> {mp.shuklaPurnima}</div>
+                          <div className="text-rose-200"><strong>Amavasya:</strong> {mp.krishnaAmavasya}</div>
+                          <div className="text-emerald-200"><strong>Ekadashi:</strong> {mp.shuklaEkadashi} • {mp.krishnaEkadashi}</div>
+                        </td>
+                        <td className="py-1.5 px-1.5 text-slate-200 leading-snug a4-no-clip">
+                          {mp.astrologicalPrediction}
+                        </td>
+                        <td className="py-1.5 px-1.5 text-emerald-300 leading-snug a4-no-clip">
+                          {mp.parallelRemedy}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {isLastLunarPart && (
+                <div className="grid grid-cols-3 gap-2 text-[8.8px] a4-print-grid-3">
+                  <div className="p-2 rounded-xl bg-slate-900/95 border border-amber-500/35">
+                    <strong className="text-amber-300 block">Shukla Purnima Siddhi Vidhi:</strong>
+                    <span className="text-slate-200">
+                      Offer raw milk &amp; Akshat Arghya to Chandra Dev at moonrise, light a cow-ghee lamp in North-East, and chant "{mPlanet.beejMantra}" 108x.
+                    </span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-slate-900/95 border border-rose-500/35">
+                    <strong className="text-rose-300 block">Krishna Amavasya Pitru Kavach:</strong>
+                    <span className="text-slate-200">
+                      Perform Pitru Tarpan at noon, light a sesame oil lamp under a Peepal tree at sunset, and donate black sesame &amp; grains.
+                    </span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-slate-900/95 border border-emerald-500/35">
+                    <strong className="text-emerald-300 block">Ekadashi Sri Hari Sankalpa:</strong>
+                    <span className="text-slate-200">
+                      Observe Sattvic diet on Shukla &amp; Krishna Ekadashi, offer Tulsi leaves to Lord Vishnu, and recite "Om Namo Bhagavate Vasudevaya" 108x.
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          ),
+        });
+      }
       trackModuleEnd('transitsAndMoon12Months', modStart_transitsAndMoon12Months);
     }
 
-    // MODULE 6: Daily Vedic Mantras & Complete 9-Planet Navagraha Table
+    // MODULE 6: Daily Vedic Mantras (Page 18A) & Complete 9-Planet Navagraha Table (Page 18B)
     if (selectedSections.dailyMantras) {
       const modStart_dailyMantras = trackModuleStart();
       pages.push({
-        title: 'Page 18: All 4 Daily Time-Phase Vedic Mantras (Mala, Mudra, Meaning) & 9-Planet Navagraha Reference',
+        title: 'Page 18A: All 4 Daily Time-Phase Vedic Mantras (Mala, Mudra, Sound Frequency & Meaning)',
         headImg: chakraHealingArt,
         headLabel: 'Daily Vedic Mantras',
         content: (
-          <div className="space-y-2 text-xs">
-            <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2">
+          <div className="space-y-3 text-xs">
+            <div className="grid grid-cols-2 gap-2.5 a4-print-grid-2 a4-grid-safe">
               {[
                 {
                   slot: `1. Brahma Muhurat / Sunrise (05:30–07:30 AM) — Mulank ${m} (${mPlanet.planet})`,
@@ -4283,49 +4589,58 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               ].map((mCard, idx) => (
                 <div
                   key={idx}
-                  className="p-2 rounded-xl bg-slate-950 border border-amber-500/35 text-[8.3px] flex flex-col justify-between gap-1 h-full text-left"
+                  className="p-2.5 rounded-xl bg-slate-950 border border-amber-500/35 text-[8.8px] flex flex-col justify-between gap-1.5 h-full text-left"
                 >
-                  <div className="space-y-1">
-                    <div className="text-[8.3px] uppercase text-amber-300 font-bold leading-snug border-b border-amber-500/25 pb-1">
+                  <div className="space-y-1.5">
+                    <div className="text-[8.6px] uppercase text-amber-300 font-bold leading-snug border-b border-amber-500/25 pb-1">
                       {mCard.slot}
                     </div>
-                    <div className="text-amber-100 font-serif text-[9.5px] leading-snug">{mCard.sanskrit}</div>
-                    <div className="font-serif font-bold text-emerald-300 text-[9.2px] leading-snug">{mCard.mantra}</div>
-                    <div className="text-sky-300 font-mono text-[7.8px] leading-snug">{mCard.malaMudra}</div>
-                    <p className="text-slate-300 leading-snug">{mCard.meaning}</p>
+                    <div className="text-amber-100 font-serif text-[10px] leading-snug">{mCard.sanskrit}</div>
+                    <div className="font-serif font-bold text-emerald-300 text-[9.5px] leading-snug">{mCard.mantra}</div>
+                    <div className="text-sky-300 font-mono text-[8.2px] leading-snug">{mCard.malaMudra}</div>
+                    <p className="text-slate-200 leading-snug">{mCard.meaning}</p>
                   </div>
                   <div className="mt-auto pt-1 border-t border-purple-500/30 a4-flex-safe">
-                    <span className="text-[7.2px] uppercase tracking-wider text-purple-300 font-bold">
+                    <span className="text-[7.6px] uppercase tracking-wider text-purple-300 font-bold">
                       Sound Frequency (Hz)
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-purple-950 border border-purple-500/50 text-purple-100 font-mono text-[7.5px] font-bold a4-badge-wrap a4-numeric-wrap">
+                    <span className="px-1.5 py-0.5 rounded bg-purple-950 border border-purple-500/50 text-purple-100 font-mono text-[8px] font-bold a4-badge-wrap a4-numeric-wrap">
                       🔊 {mCard.soundHz}
                     </span>
                   </div>
                 </div>
               ))}
             </div>
+          </div>
+        ),
+      });
 
-            <div className="p-2 rounded-xl bg-slate-900/90 border border-amber-500/35 space-y-1 a4-no-clip">
-              <h4 className="font-serif text-[10.5px] font-bold text-amber-200">
+      pages.push({
+        title: 'Page 18B: Complete 9-Planet (Navagraha) Vedic Beej Mantra, Sound Hz, Deity & Gemstone Table',
+        headImg: chakraHealingArt,
+        headLabel: '9-Planet Navagraha Table',
+        content: (
+          <div className="space-y-3 text-xs">
+            <div className="p-3 rounded-xl bg-slate-900/90 border border-amber-500/35 space-y-2 a4-no-clip">
+              <h4 className="font-serif text-[11px] font-bold text-amber-200">
                 Complete 9-Planet (Navagraha) Vedic Beej Mantra, Sound Frequency (Hz), Deity, Gemstone &amp; Lucky Day Table
               </h4>
-              <div className="grid grid-cols-3 gap-1.5 a4-print-grid-3 a4-grid-safe items-stretch">
+              <div className="grid grid-cols-3 gap-2 a4-print-grid-3 a4-grid-safe items-stretch">
                 {Object.values(PLANETARY_PROFILES).map((p) => (
                   <div
                     key={p.number}
-                    className="p-1.5 rounded-lg bg-slate-950 border border-amber-500/25 text-[7.9px] flex flex-col justify-between gap-1 h-full a4-no-clip"
+                    className="p-2 rounded-lg bg-slate-950 border border-amber-500/25 text-[8.4px] flex flex-col justify-between gap-1 h-full a4-no-clip"
                   >
-                    <div className="space-y-0.5 a4-no-clip">
+                    <div className="space-y-1 a4-no-clip">
                       <div className="font-bold text-amber-200 leading-snug">
                         #{p.number} {p.planet} ({p.sanskritName}) • {p.deity}
                       </div>
                       <div className="text-emerald-300 font-serif leading-snug">{p.beejMantra}</div>
-                      <div className="text-slate-300 leading-snug a4-list-wrap">
+                      <div className="text-slate-200 leading-snug a4-list-wrap">
                         Stone: {p.gemstone} • Days: {p.luckyDays.join(', ')} • Color: {p.luckyColor}
                       </div>
                     </div>
-                    <div className="mt-auto pt-0.5 border-t border-purple-500/25 text-purple-200 font-mono text-[7.3px] font-semibold a4-numeric-wrap">
+                    <div className="mt-auto pt-1 border-t border-purple-500/25 text-purple-200 font-mono text-[7.8px] font-semibold a4-numeric-wrap">
                       🔊 {p.soundFrequencyHz || '432 Hz'}
                     </div>
                   </div>
@@ -4400,36 +4715,42 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 ))}
               </div>
             </div>
+          </div>
+        ),
+      });
 
-            <div className="space-y-1">
-              <h5 className="font-serif text-[10px] font-bold text-emerald-300 uppercase">
+      pages.push({
+        title: `Page 18A (Cont.): Prescribed Daily Pranayama Breathing & Hasta Mudra Protocols`,
+        headImg: chakraHealingArt,
+        headLabel: 'Pranayama & Mudras',
+        content: (
+          <div className="space-y-3 text-xs">
+            <div className="space-y-2">
+              <h5 className="font-serif text-[11px] font-bold text-emerald-300 uppercase">
                 2. Prescribed Daily Pranayama Breathing &amp; Hasta Mudra Protocols
               </h5>
-              <div className="grid grid-cols-3 gap-1.5 a4-print-grid-3 a4-grid-safe">
+              <div className="grid grid-cols-1 gap-2.5 a4-list-wrap">
                 {yogaPlan.dailyPranayamas.map((prana, idx) => (
                   <div
                     key={prana.id}
-                    className="p-1.5 rounded-xl bg-slate-950/95 border border-emerald-500/30 text-[8px] space-y-0.5 a4-no-clip"
+                    className="p-2.5 rounded-xl bg-slate-950/95 border border-emerald-500/30 text-[8.8px] space-y-1 a4-no-clip"
                   >
-                    <div className="flex items-center gap-1.5 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <PranayamaIllustration
                         diagramType={prana.diagramType}
-                        className="w-10 h-10 shrink-0"
+                        className="w-12 h-12 shrink-0"
                       />
                       <div className="min-w-0 flex-1 a4-no-clip">
                         <div className="font-bold text-amber-200">
                           {idx + 1}. {prana.sanskritName}
                         </div>
-                        <div className="text-[7.5px] text-emerald-300 font-mono a4-numeric-wrap">
-                          {prana.roundsAndDuration}
+                        <div className="text-[8.2px] text-emerald-300 font-mono a4-numeric-wrap">
+                          {prana.roundsAndDuration} • Ratio: {prana.breathingRatio} • {prana.mudraAndBandha}
                         </div>
                       </div>
                     </div>
-                    <div className="text-sky-200 font-mono text-[7.5px] a4-numeric-wrap">
-                      Ratio: {prana.breathingRatio} • {prana.mudraAndBandha}
-                    </div>
-                    <p className="text-slate-300 leading-tight a4-no-clip">{prana.stepByStepTechnique.join(' ')}</p>
-                    <div className="text-amber-300 font-mono text-[7.5px] a4-no-clip">
+                    <p className="text-slate-200 leading-snug a4-no-clip">{prana.stepByStepTechnique.join(' ')}</p>
+                    <div className="text-amber-300 font-mono text-[8.2px] a4-no-clip">
                       Mantra: {prana.beejMantra}
                     </div>
                   </div>
@@ -4713,244 +5034,180 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         ),
       });
 
-      // PAGE 19B: Complete 1 to 8 Ashtakoot Koota Details (Varna, Vashya, Tara, Yoni, Graha Maitri, Gana, Bhakoot, Nadi) in Width-Wise 2-Column Layout
-      pages.push({
-        title: `Page 19B: Partner Milan — All 8 Ashtakoot Koota Detailed Diagnostics & Remedies (Kootas 1 to 8)`,
-        headImg: chakraHealingArt,
-        headLabel: '1–8 Koota Diagnostics',
-        content: (
-          <div className="space-y-1.5 text-xs">
-            <div className="p-1.5 rounded-xl bg-slate-900/95 border border-amber-500/40 text-[8.4px] text-slate-200 a4-no-clip">
-              <strong className="text-amber-300 uppercase">
-                Complete 1 to 8 Ashtakoot Koota Deep Analysis &amp; Groom/Bride Remedies ({groomProfile.name} &amp; {brideProfile.name}):
-              </strong>{' '}
-              Includes Kootas 1 to 5 (<strong>1. Varna, 2. Vashya, 3. Tara, 4. Yoni, 5. Graha Maitri</strong>) and Kootas 6 to 8 (<strong>6. Gana, 7. Bhakoot, 8. Nadi</strong>) arranged width-wise in 2 columns with Groom, Bride, and Joint remedies.
-            </div>
-            <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe">
-              {partnerMilan.dimensions.map((dim, idx) => {
-                const pct = Math.round((dim.obtainedPoints / Math.max(1, dim.maxPoints)) * 100);
-                return (
-                  <div
-                    key={idx}
-                    className="p-2 rounded-xl bg-slate-950/95 border border-amber-500/35 text-[8px] space-y-0.5 a4-no-clip"
-                  >
-                    <div className="a4-flex-safe font-bold text-amber-200">
-                      <span>
-                        Koota {idx + 1}: {dim.name} ({dim.sanskritName})
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 font-mono text-[7.5px] a4-badge-wrap a4-numeric-wrap">
-                        {dim.obtainedPoints}/{dim.maxPoints} Gunas ({pct}%) • {dim.verdict}
-                      </span>
-                    </div>
-                    <div className="a4-flex-safe text-amber-300/90 font-semibold">
-                      <span>Domain: {dim.description}</span>
-                      {dim.soundFrequencyHz && (
-                        <span className="text-purple-300 font-mono text-[7.5px] a4-numeric-wrap">🔊 {dim.soundFrequencyHz}</span>
-                      )}
-                    </div>
-                    <p className="text-slate-200 leading-snug">{dim.detailedAnalysis}</p>
-                    <div className="text-emerald-300 leading-snug">
-                      <strong>Vedic Koota Remedy:</strong> {dim.remedy}
-                    </div>
-                    <div className="grid grid-cols-2 gap-1 pt-0.5 text-[7.6px] a4-print-grid-2 a4-grid-safe">
-                      <div className="p-1 rounded bg-sky-950/40 border border-sky-500/30 text-sky-200">
-                        <strong className="text-sky-300">Groom ({groomProfile.name}):</strong> {dim.groomRemedy}
+      // PAGE 19B (Split into 2 spacious pages of 4 Kootas each for comfortable handwritten readability)
+      for (let kOffset = 0; kOffset < partnerMilan.dimensions.length; kOffset += 4) {
+        const kChunk = partnerMilan.dimensions.slice(kOffset, kOffset + 4);
+        const kPart = Math.floor(kOffset / 4) + 1;
+        const kTotalParts = Math.ceil(partnerMilan.dimensions.length / 4);
+        pages.push({
+          title: `Page 19B-${kPart}: Partner Milan — Ashtakoot Koota Diagnostics & Remedies (Kootas ${kOffset + 1}–${kOffset + kChunk.length} • Part ${kPart} of ${kTotalParts})`,
+          headImg: chakraHealingArt,
+          headLabel: `Kootas ${kOffset + 1}–${kOffset + kChunk.length}`,
+          content: (
+            <div className="space-y-2.5 text-xs">
+              <div className="p-2.5 rounded-xl bg-slate-900/95 border border-amber-500/40 text-[9.5px] text-slate-200 a4-no-clip">
+                <strong className="text-amber-300 uppercase">
+                  Ashtakoot Koota Deep Analysis &amp; Groom/Bride Remedies ({groomProfile.name} &amp; {brideProfile.name}) — Kootas {kOffset + 1} to {kOffset + kChunk.length}:
+                </strong>{' '}
+                Personalized Groom, Bride &amp; Joint Vedic remedies with sound frequencies.
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 a4-print-grid-2 a4-grid-safe">
+                {kChunk.map((dim, localIdx) => {
+                  const idx = kOffset + localIdx;
+                  const pct = Math.round((dim.obtainedPoints / Math.max(1, dim.maxPoints)) * 100);
+                  return (
+                    <div
+                      key={idx}
+                      className="p-3 rounded-xl bg-slate-950/95 border border-amber-500/35 text-[9.2px] space-y-1.5 a4-no-clip"
+                    >
+                      <div className="a4-flex-safe font-bold text-amber-200">
+                        <span>
+                          Koota {idx + 1}: {dim.name} ({dim.sanskritName})
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 font-mono text-[8.5px] a4-badge-wrap a4-numeric-wrap">
+                          {dim.obtainedPoints}/{dim.maxPoints} Gunas ({pct}%) • {dim.verdict}
+                        </span>
                       </div>
-                      <div className="p-1 rounded bg-rose-950/40 border border-rose-500/30 text-rose-200">
-                        <strong className="text-rose-300">Bride ({brideProfile.name}):</strong> {dim.brideRemedy}
+                      <div className="a4-flex-safe text-amber-300/90 font-semibold">
+                        <span>Domain: {dim.description}</span>
+                        {dim.soundFrequencyHz && (
+                          <span className="text-purple-300 font-mono text-[8.5px] a4-numeric-wrap">🔊 {dim.soundFrequencyHz}</span>
+                        )}
                       </div>
-                    </div>
-                    <div className="p-1 rounded bg-emerald-950/35 border border-emerald-500/30 text-emerald-200 text-[7.6px]">
-                      <strong className="text-emerald-300">Joint Couple Practice:</strong> {dim.bothRemedy}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ),
-      });
-
-      // PAGE 20: 9-Chakra Marital Diagnostics & Remedies (Part 1: Chakras 1 to 5 in Clean Aligned 2-Column Layout)
-      pages.push({
-        title: `Page 20: Partner Milan — 9-Chakra Marital Diagnostics, Aura Scan & Remedies (Part 1: Chakras 1 to 5)`,
-        headImg: chakraHealingArt,
-        headLabel: 'Chakras 1–5 Diagnostics',
-        content: (
-          <div className="space-y-1.5 text-xs">
-            <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe items-stretch">
-              {partnerMilan.chakraChallenges.slice(0, 5).map((ch, idx) => (
-                <div
-                  key={idx}
-                  className="p-2 rounded-xl bg-slate-950/95 border border-amber-500/35 text-[7.8px] leading-snug flex flex-col justify-between gap-1 h-full text-left a4-no-clip"
-                >
-                  <div className="space-y-1 a4-no-clip">
-                    <div className="a4-flex-safe items-start border-b border-amber-500/25 pb-1">
-                      <div className="min-w-0 flex-1">
-                        <div className="font-serif font-bold text-amber-200 text-[8.8px] leading-tight">
-                          {idx + 1}. {ch.chakraName}
+                      <p className="text-slate-200 leading-relaxed">{dim.detailedAnalysis}</p>
+                      <div className="text-emerald-300 leading-relaxed">
+                        <strong>Vedic Koota Remedy:</strong> {dim.remedy}
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 pt-1 text-[8.6px] a4-print-grid-2 a4-grid-safe">
+                        <div className="p-1.5 rounded bg-sky-950/40 border border-sky-500/30 text-sky-200">
+                          <strong className="text-sky-300">Groom ({groomProfile.name}):</strong> {dim.groomRemedy}
                         </div>
-                        <div className="text-[7.2px] text-amber-400/90 font-mono">
-                          {ch.sanskritName} • {ch.element} • Carrier: {ch.affectedPartner}
+                        <div className="p-1.5 rounded bg-rose-950/40 border border-rose-500/30 text-rose-200">
+                          <strong className="text-rose-300">Bride ({brideProfile.name}):</strong> {dim.brideRemedy}
                         </div>
                       </div>
-                      <span
-                        className={`px-1.5 py-0.5 rounded font-mono text-[7.2px] font-bold a4-badge-wrap a4-numeric-wrap border ${
-                          ch.alignmentScore >= 75
-                            ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-200'
-                            : ch.alignmentScore >= 55
-                            ? 'bg-amber-950/80 border-amber-500/50 text-amber-200'
-                            : 'bg-rose-950/80 border-rose-500/50 text-rose-200'
-                        }`}
-                      >
-                        {ch.alignmentScore}% • {ch.status}
-                      </span>
-                    </div>
-
-                    <div className="text-slate-200 leading-snug">
-                      <strong className="text-amber-300">Post-Marriage Challenge:</strong> {ch.postMarriageIssue}
-                    </div>
-                    <div className="text-slate-300 leading-snug">
-                      <strong className="text-sky-300">Diagnosis:</strong> {ch.fortuneReadingDiagnosis}
-                    </div>
-
-                    <div className="space-y-0.5 pt-0.5 border-t border-slate-800">
-                      <div className="text-slate-200">
-                        <strong className="text-sky-300">Groom ({groomProfile.name}):</strong> {ch.groomChallengeDetail}
-                      </div>
-                      <div className="text-slate-200">
-                        <strong className="text-pink-300">Bride ({brideProfile.name}):</strong> {ch.brideChallengeDetail}
+                      <div className="p-1.5 rounded bg-emerald-950/35 border border-emerald-500/30 text-emerald-200 text-[8.6px]">
+                        <strong className="text-emerald-300">Joint Couple Practice:</strong> {dim.bothRemedy}
                       </div>
                     </div>
-
-                    <div className="p-1.5 rounded-lg bg-slate-900/90 border border-emerald-500/25 space-y-0.5">
-                      <div className="text-sky-200">
-                        <strong>Groom Remedy:</strong> {ch.groomRemedy}
-                      </div>
-                      <div className="text-pink-200">
-                        <strong>Bride Remedy:</strong> {ch.brideRemedy}
-                      </div>
-                      <div className="text-emerald-300">
-                        <strong>Joint Remedy:</strong> {ch.bothRemedy}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-auto pt-1 border-t border-amber-500/25 grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono text-[7.1px] text-amber-200 a4-grid-safe">
-                    <div className="a4-numeric-wrap">
-                      <strong className="text-purple-300">Sound:</strong> 🔊 {ch.soundFrequencyHz || '528 Hz'}
-                    </div>
-                    <div>
-                      <strong className="text-sky-300">Crystal:</strong> {ch.healingCrystal}
-                    </div>
-                    <div className="col-span-2">
-                      <strong className="text-emerald-300">Mantra:</strong> {ch.beejMantra}
-                    </div>
-                    <div className="col-span-2 text-amber-300/95">
-                      <strong>Aura Scan:</strong> {ch.auraScanRemedy}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ),
-      });
-
-      // PAGE 21: 9-Chakra Marital Diagnostics & Remedies (Part 2: Chakras 6 to 9 + Couple Vastu Shield in Clean Aligned 2-Column Layout)
-      pages.push({
-        title: `Page 21: Partner Milan — 9-Chakra Marital Diagnostics, Aura Scan & Remedies (Part 2: Chakras 6 to 9)`,
-        headImg: chakraHealingArt,
-        headLabel: 'Chakras 6–9 Diagnostics',
-        content: (
-          <div className="space-y-1.5 text-xs">
-            <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe items-stretch">
-              {partnerMilan.chakraChallenges.slice(5, 9).map((ch, idx) => (
-                <div
-                  key={idx}
-                  className="p-2 rounded-xl bg-slate-950/95 border border-amber-500/35 text-[7.8px] leading-snug flex flex-col justify-between gap-1 h-full text-left a4-no-clip"
-                >
-                  <div className="space-y-1 a4-no-clip">
-                    <div className="a4-flex-safe items-start border-b border-amber-500/25 pb-1">
-                      <div className="min-w-0 flex-1">
-                        <div className="font-serif font-bold text-amber-200 text-[8.8px] leading-tight">
-                          {idx + 6}. {ch.chakraName}
-                        </div>
-                        <div className="text-[7.2px] text-amber-400/90 font-mono">
-                          {ch.sanskritName} • {ch.element} • Carrier: {ch.affectedPartner}
-                        </div>
-                      </div>
-                      <span
-                        className={`px-1.5 py-0.5 rounded font-mono text-[7.2px] font-bold a4-badge-wrap a4-numeric-wrap border ${
-                          ch.alignmentScore >= 75
-                            ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-200'
-                            : ch.alignmentScore >= 55
-                            ? 'bg-amber-950/80 border-amber-500/50 text-amber-200'
-                            : 'bg-rose-950/80 border-rose-500/50 text-rose-200'
-                        }`}
-                      >
-                        {ch.alignmentScore}% • {ch.status}
-                      </span>
-                    </div>
-
-                    <div className="text-slate-200 leading-snug">
-                      <strong className="text-amber-300">Post-Marriage Challenge:</strong> {ch.postMarriageIssue}
-                    </div>
-                    <div className="text-slate-300 leading-snug">
-                      <strong className="text-sky-300">Diagnosis:</strong> {ch.fortuneReadingDiagnosis}
-                    </div>
-
-                    <div className="space-y-0.5 pt-0.5 border-t border-slate-800">
-                      <div className="text-slate-200">
-                        <strong className="text-sky-300">Groom ({groomProfile.name}):</strong> {ch.groomChallengeDetail}
-                      </div>
-                      <div className="text-slate-200">
-                        <strong className="text-pink-300">Bride ({brideProfile.name}):</strong> {ch.brideChallengeDetail}
-                      </div>
-                    </div>
-
-                    <div className="p-1.5 rounded-lg bg-slate-900/90 border border-emerald-500/25 space-y-0.5">
-                      <div className="text-sky-200">
-                        <strong>Groom Remedy:</strong> {ch.groomRemedy}
-                      </div>
-                      <div className="text-pink-200">
-                        <strong>Bride Remedy:</strong> {ch.brideRemedy}
-                      </div>
-                      <div className="text-emerald-300">
-                        <strong>Joint Remedy:</strong> {ch.bothRemedy}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-auto pt-1 border-t border-amber-500/25 grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono text-[7.1px] text-amber-200">
-                    <div>
-                      <strong className="text-purple-300">Sound:</strong> 🔊 {ch.soundFrequencyHz || '852 Hz'}
-                    </div>
-                    <div>
-                      <strong className="text-sky-300">Crystal:</strong> {ch.healingCrystal}
-                    </div>
-                    <div className="col-span-2">
-                      <strong className="text-emerald-300">Mantra:</strong> {ch.beejMantra}
-                    </div>
-                    <div className="col-span-2 text-amber-300/95">
-                      <strong>Aura Scan:</strong> {ch.auraScanRemedy}
-                    </div>
-                  </div>
-                </div>
-              ))}
-              <div className="col-span-2 p-2 rounded-xl bg-amber-950/25 border border-amber-500/40 text-[8.2px] text-amber-100 space-y-1 text-left">
-                <strong className="text-amber-300 uppercase block border-b border-amber-500/25 pb-0.5">
-                  10. Master Marital Compatibility Summary &amp; Bedroom Vastu Shield ({groomProfile.name} &amp; {brideProfile.name}):
-                </strong>
-                <p className="leading-snug">{partnerMilan.summary}</p>
-                <p className="text-emerald-300 leading-snug">
-                  <strong>Couple Vastu &amp; Crystal Prescription:</strong> Keep a pair of natural Rose Quartz and Pyrite crystals in the South-West corner of the master bedroom, sleep with heads towards South, and chant your joint Sahasrara Mantra together every Friday evening.
-                </p>
+                  );
+                })}
               </div>
             </div>
-          </div>
-        ),
-      });
+          ),
+        });
+      }
+
+      // PAGES 20–21 (3 Chakras per Full Balanced Page across 3 pages — zero 1-chakra sparse orphan page)
+      for (let cOffset = 0; cOffset < partnerMilan.chakraChallenges.length; cOffset += 3) {
+        const cChunk = partnerMilan.chakraChallenges.slice(cOffset, cOffset + 3);
+        const cPart = Math.floor(cOffset / 3) + 1;
+        const cTotalParts = Math.ceil(partnerMilan.chakraChallenges.length / 3);
+        const isLastChakraPage = cOffset + 3 >= partnerMilan.chakraChallenges.length;
+        const rangeLabel =
+          cChunk.length === 1
+            ? `Chakra ${cOffset + 1}`
+            : `Chakras ${cOffset + 1}–${cOffset + cChunk.length}`;
+
+        pages.push({
+          title: `Page 20-${cPart}: Partner Milan — 9-Chakra Marital Diagnostics, Aura Scan & Remedies (${rangeLabel} • Part ${cPart} of ${cTotalParts})`,
+          headImg: chakraHealingArt,
+          headLabel: `${rangeLabel} Diagnostics`,
+          content: (
+            <div className="space-y-2 text-xs">
+              <div className="space-y-2">
+                {cChunk.map((ch, localIdx) => {
+                  const idx = cOffset + localIdx;
+                  return (
+                    <div
+                      key={idx}
+                      className="p-2.5 rounded-xl bg-slate-950/95 border border-amber-500/40 text-[8.8px] leading-snug flex flex-col justify-between gap-1.5 text-left a4-no-clip"
+                    >
+                      <div className="space-y-1 a4-no-clip">
+                        <div className="a4-flex-safe items-start border-b border-amber-500/30 pb-1">
+                          <div className="min-w-0 flex-1">
+                            <div className="font-serif font-bold text-amber-200 text-[11px] leading-tight">
+                              {idx + 1}. {ch.chakraName}
+                            </div>
+                            <div className="text-[8.2px] text-amber-400/95 font-mono mt-0.5">
+                              {ch.sanskritName} • {ch.element} • Carrier: {ch.affectedPartner}
+                            </div>
+                          </div>
+                          <span
+                            className={`px-2 py-0.5 rounded font-mono text-[8.2px] font-bold a4-badge-wrap a4-numeric-wrap border ${
+                              ch.alignmentScore >= 75
+                                ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-200'
+                                : ch.alignmentScore >= 55
+                                ? 'bg-amber-950/80 border-amber-500/50 text-amber-200'
+                                : 'bg-rose-950/80 border-rose-500/50 text-rose-200'
+                            }`}
+                          >
+                            {ch.alignmentScore}% • {ch.status}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe">
+                          <div className="text-slate-200">
+                            <strong className="text-amber-300">Post-Marriage Challenge:</strong> {ch.postMarriageIssue}
+                          </div>
+                          <div className="text-slate-300">
+                            <strong className="text-sky-300">Diagnosis:</strong> {ch.fortuneReadingDiagnosis}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-800 a4-print-grid-2 a4-grid-safe">
+                          <div className="text-slate-200">
+                            <strong className="text-sky-300">Groom ({groomProfile.name}):</strong> {ch.groomChallengeDetail}
+                          </div>
+                          <div className="text-slate-200">
+                            <strong className="text-pink-300">Bride ({brideProfile.name}):</strong> {ch.brideChallengeDetail}
+                          </div>
+                        </div>
+
+                        <div className="p-2 rounded-lg bg-slate-900/90 border border-emerald-500/30 space-y-0.5">
+                          <div className="text-sky-200">
+                            <strong>Groom Remedy:</strong> {ch.groomRemedy}
+                          </div>
+                          <div className="text-pink-200">
+                            <strong>Bride Remedy:</strong> {ch.brideRemedy}
+                          </div>
+                          <div className="text-emerald-300">
+                            <strong>Joint Remedy:</strong> {ch.bothRemedy}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-1 border-t border-amber-500/25 grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono text-[8.2px] text-amber-200 a4-grid-safe">
+                        <div className="a4-numeric-wrap">
+                          <strong className="text-purple-300">Sound:</strong> 🔊 {ch.soundFrequencyHz || (idx >= 5 ? '852 Hz' : '528 Hz')}
+                        </div>
+                        <div>
+                          <strong className="text-sky-300">Crystal:</strong> {ch.healingCrystal}
+                        </div>
+                        <div className="col-span-2">
+                          <strong className="text-emerald-300">Mantra:</strong> {ch.beejMantra} • <strong className="text-amber-300">Aura Scan:</strong> {ch.auraScanRemedy}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {isLastChakraPage && (
+                  <div className="p-2.5 rounded-xl bg-amber-950/30 border-2 border-amber-500/45 text-[8.8px] text-amber-100 space-y-1 text-left a4-no-clip">
+                    <strong className="text-amber-300 uppercase block border-b border-amber-500/30 pb-0.5 text-[10px]">
+                      10. Master Marital Compatibility Summary &amp; Bedroom Vastu Shield ({groomProfile.name} &amp; {brideProfile.name}):
+                    </strong>
+                    <p className="leading-snug">{partnerMilan.summary}</p>
+                    <p className="text-emerald-300 leading-snug">
+                      <strong>Couple Vastu &amp; Crystal Prescription:</strong> Keep a pair of natural Rose Quartz and Pyrite crystals in the South-West corner of the master bedroom, sleep with heads towards South, and chant your joint Sahasrara Mantra together every Friday evening.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          ),
+        });
+      }
 
       // PAGE 21B: Partner Milan — Relationship Harmony Verdict & Groom's Full Step-by-Step Precious Stone Guide
       pages.push({
@@ -5424,11 +5681,14 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           ),
         });
 
-        // Chunk chakras needing harmony into clean pages of up to 4 chakras each (2x2 grid — zero overflow)
-        for (let cOffset = 0; cOffset < chakrasNeedingHarmony.length; cOffset += 4) {
-          const chunk = chakrasNeedingHarmony.slice(cOffset, cOffset + 4);
-          const partNum = Math.floor(cOffset / 4) + 1;
-          const totalParts = Math.ceil(chakrasNeedingHarmony.length / 4);
+        // Balanced chunking up to 3 chakras per page — eliminates 1-chakra 70%-blank orphan pages
+        const parivarChakraChunks = chunkBalanced(chakrasNeedingHarmony, 3);
+        let parivarChakraCursor = 0;
+        parivarChakraChunks.forEach((chunk, chunkIdx) => {
+          const cOffset = parivarChakraCursor;
+          parivarChakraCursor += chunk.length;
+          const partNum = chunkIdx + 1;
+          const totalParts = parivarChakraChunks.length;
           pages.push({
             title: `Parivar Milan Member #${idx + 1}: ${res.member.name} (${res.member.relation}) — Chakra Harmony Remedies${totalParts > 1 ? ` (Part ${partNum} of ${totalParts})` : ''}`,
             headImg: chakraHealingArt,
@@ -5437,30 +5697,30 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               <div className="space-y-2.5 text-xs">
                 <div className="p-2.5 rounded-xl bg-slate-900/95 border border-amber-500/40 a4-flex-safe a4-no-clip">
                   <div className="min-w-0 flex-1">
-                    <div className="text-[8px] font-mono uppercase text-amber-300 font-bold">
+                    <div className="text-[8.6px] font-mono uppercase text-amber-300 font-bold">
                       PARIVAR MILAN CHAKRA REMEDIES — MEMBER #{idx + 1}: {res.member.name.toUpperCase()} ({res.member.relation.toUpperCase()})
                     </div>
-                    <div className="font-serif text-[10px] font-bold text-amber-100">
+                    <div className="font-serif text-[11.5px] font-bold text-amber-100 mt-0.5">
                       Chakras Needing Harmony &amp; Prescribed Remedies ({chakrasNeedingHarmony.length} of 9 — Showing {cOffset + 1}–{cOffset + chunk.length})
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 font-mono text-[8px] font-bold text-emerald-300 a4-badge-wrap a4-numeric-wrap">
+                  <span className="px-2.5 py-1 rounded bg-emerald-950 border border-emerald-500/40 font-mono text-[9px] font-bold text-emerald-300 a4-badge-wrap a4-numeric-wrap">
                     Harmony: {res.overallHarmonyScore}%
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-grid-safe">
+                <div className="space-y-2">
                   {chunk.map((ch) => (
                     <div
                       key={ch.chakraNumber}
-                      className="p-2.5 rounded-xl bg-slate-950/95 border border-amber-500/35 text-[8.4px] space-y-1.5 leading-snug a4-no-clip"
+                      className="p-2.5 rounded-xl bg-slate-950/95 border border-amber-500/40 text-[9.2px] space-y-1.5 leading-snug a4-no-clip"
                     >
-                      <div className="a4-flex-safe font-bold text-amber-100 border-b border-amber-500/25 pb-1">
+                      <div className="a4-flex-safe font-bold text-amber-100 border-b border-amber-500/30 pb-1 text-[10.8px]">
                         <span>
                           #{ch.chakraNumber} {ch.sanskritName} ({ch.chakraName})
                         </span>
                         <span
-                          className={`font-mono a4-badge-wrap a4-numeric-wrap ${
+                          className={`font-mono text-[9px] a4-badge-wrap a4-numeric-wrap ${
                             ch.status === 'Moderate Blockage' ? 'text-amber-300' : 'text-rose-300'
                           }`}
                         >
@@ -5485,209 +5745,130 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               </div>
             ),
           });
-        }
+        });
       });
 
       trackModuleEnd('parivarMilan', modStart_parivarMilan);
     }
 
-    // MODULE 10: Next 12 Months All-India Festivals (All 16 Festivals with Score %, All 4 Puja Windows, Diya, Aura Cleansing & Mantra)
+    // MODULE 10: Next 12 Months All-India Festivals (6 Festivals per Full Balanced Page + Vastu Blueprint merged when final page has <=4 festivals)
     if (selectedSections.festivals12Months) {
       const modStart_festivals12Months = trackModuleStart();
-      pages.push({
-        title: 'Page 22: Next 12 Months All-India Festivals — Complete 4-Window Puja Muhurats & Remedies (Part 1: 1–6)',
-        headImg: spiritualReportBanner,
-        headLabel: 'Festivals (Part 1)',
-        content: (
-          <div className="space-y-1.5 text-xs">
-            <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe">
-              {festivals.slice(0, 6).map((fest, idx) => (
-                <div key={fest.id} className="p-2 rounded-xl bg-slate-950/95 border border-amber-500/30 text-[8.3px] space-y-0.5 a4-no-clip">
-                  <div className="a4-flex-safe font-bold text-amber-100">
-                    <span>
-                      {idx + 1}. {fest.name} ({fest.hindiName})
-                    </span>
-                    <span className="font-mono text-emerald-300 a4-badge-wrap a4-numeric-wrap">{fest.personalImpactScore}% ({fest.personalVerdictTag})</span>
-                  </div>
-                  <div className="text-sky-300 font-mono a4-numeric-wrap">
-                    {fest.date} ({fest.dayOfWeek}) • {fest.vikramSamvatTithi} • Planet #{fest.governingNumber} ({fest.governingPlanet})
-                  </div>
-                  <p className="text-slate-300 leading-tight">{fest.howFestivalWillBeForClient}</p>
-                  <div className="text-emerald-300 leading-tight a4-numeric-wrap">
-                    <strong>1. Siddha Puja:</strong> {fest.auspiciousBestPoojaTime.window} | <strong>2. Punya Kaal:</strong> {fest.normalGoodPoojaTime.window}
-                  </div>
-                  <div className="text-rose-300 leading-tight a4-numeric-wrap">
-                    <strong>3. Bhadra Caution:</strong> {fest.avoidBhadraPoojaTime.window} | <strong>4. Avoid Rahu:</strong> {fest.badPoojaTime.window}
-                  </div>
-                  <div className="text-amber-200 leading-tight">
-                    <strong>Offerings & Diya:</strong> {fest.personalizedRitualAndAuraRemedy.offerings} • {fest.personalizedRitualAndAuraRemedy.diyaAndDirection}
-                  </div>
-                  <div className="text-sky-200 leading-tight">
-                    <strong>Aura Tip:</strong> {fest.personalizedRitualAndAuraRemedy.auraCleansingTip} | <strong>Mantra:</strong> {fest.personalizedRitualAndAuraRemedy.mantraForClient}
-                  </div>
-                </div>
-              ))}
+
+      const vastuBlueprintCard = (
+        <div className="p-2.5 rounded-xl bg-slate-950/95 border-2 border-amber-500/45 space-y-2 a4-no-clip">
+          <div className="a4-flex-safe border-b border-amber-500/30 pb-1">
+            <h4 className="font-serif text-[11px] font-bold text-amber-200 uppercase">
+              Complete Home &amp; Office Vastu Shastra, Rudraksha &amp; Yantra Blueprint for {activeProfile.name}
+            </h4>
+            <span className="text-[9px] font-mono text-emerald-300 font-bold a4-badge-wrap">
+              Elements: {mPlanet.element} &amp; {bPlanet.element}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-[8.5px] leading-snug a4-print-grid-3 a4-grid-safe">
+            <div className="p-2 rounded-lg bg-slate-900 border border-amber-500/35 space-y-1 a4-no-clip">
+              <strong className="text-amber-300 block uppercase">
+                1. Work Desk, Locker &amp; Sleep Vastu:
+              </strong>
+              <p className="text-slate-100">
+                Face <strong>East, North-East (Ishan Kon), or North</strong> during financial signings &amp; client calls. Keep cash locker in <strong>South-West</strong> opening towards North. Sleep with head towards <strong>South or East</strong> and place energized <strong>Shree Yantra</strong> in North-East.
+              </p>
+            </div>
+
+            <div className="p-2 rounded-lg bg-slate-900 border border-emerald-500/35 space-y-1 a4-no-clip">
+              <strong className="text-emerald-300 block uppercase">
+                2. Ratna, Rudraksha &amp; Crystal Shield:
+              </strong>
+              <p className="text-slate-100">
+                Wear natural <strong>{gemRecommend.lifeStone.primaryGem}</strong> ({mPlanet.planet}) + <strong>{gemRecommend.destinyStone.primaryGem}</strong> ({bPlanet.planet}) alongside authentic Rudraksha after chanting <strong>&ldquo;{bPlanet.beejMantra}&rdquo;</strong> 108x at sunrise.
+              </p>
+              {!isHealerReport && (
+                <p className="text-amber-200 font-semibold">
+                  Genuine authentic remedies: <strong className="text-emerald-300 font-mono">www.tathastulight.com</strong>
+                </p>
+              )}
+            </div>
+
+            <div className="p-2 rounded-lg bg-indigo-950/35 border border-indigo-400/40 space-y-1 a4-no-clip">
+              <strong className="text-indigo-200 block uppercase">
+                3. Weekly Home Aura &amp; Sound Cleansing:
+              </strong>
+              <p className="text-slate-100">
+                Every <strong>{mPlanet.luckyDays[0] || 'Thursday'}</strong> &amp; Purnima, mop with sea-salt water, diffuse loban/camphor in the Brahmasthan, light a cow-ghee diya facing East, and play <strong>528 Hz / Gayatri Mantra</strong> for 15 minutes.
+              </p>
             </div>
           </div>
-        ),
-      });
+        </div>
+      );
 
-      pages.push({
-        title: 'Page 23: Next 12 Months All-India Festivals — Complete 4-Window Puja Muhurats & Remedies (Part 2: 7–12)',
-        headImg: spiritualReportBanner,
-        headLabel: 'Festivals (Part 2)',
-        content: (
-          <div className="space-y-1.5 text-xs">
-            <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe">
-              {festivals.slice(6, 12).map((fest, idx) => (
-                <div key={fest.id} className="p-2 rounded-xl bg-slate-950/95 border border-amber-500/30 text-[8.3px] space-y-0.5 a4-no-clip">
-                  <div className="a4-flex-safe font-bold text-amber-100">
-                    <span>
-                      {idx + 7}. {fest.name} ({fest.hindiName})
-                    </span>
-                    <span className="font-mono text-emerald-300 a4-badge-wrap a4-numeric-wrap">{fest.personalImpactScore}% ({fest.personalVerdictTag})</span>
-                  </div>
-                  <div className="text-sky-300 font-mono a4-numeric-wrap">
-                    {fest.date} ({fest.dayOfWeek}) • {fest.vikramSamvatTithi} • Planet #{fest.governingNumber} ({fest.governingPlanet})
-                  </div>
-                  <p className="text-slate-300 leading-tight">{fest.howFestivalWillBeForClient}</p>
-                  <div className="text-emerald-300 leading-tight a4-numeric-wrap">
-                    <strong>1. Siddha Puja:</strong> {fest.auspiciousBestPoojaTime.window} | <strong>2. Punya Kaal:</strong> {fest.normalGoodPoojaTime.window}
-                  </div>
-                  <div className="text-rose-300 leading-tight a4-numeric-wrap">
-                    <strong>3. Bhadra Caution:</strong> {fest.avoidBhadraPoojaTime.window} | <strong>4. Avoid Rahu:</strong> {fest.badPoojaTime.window}
-                  </div>
-                  <div className="text-amber-200 leading-tight">
-                    <strong>Offerings & Diya:</strong> {fest.personalizedRitualAndAuraRemedy.offerings} • {fest.personalizedRitualAndAuraRemedy.diyaAndDirection}
-                  </div>
-                  <div className="text-sky-200 leading-tight">
-                    <strong>Aura Tip:</strong> {fest.personalizedRitualAndAuraRemedy.auraCleansingTip} | <strong>Mantra:</strong> {fest.personalizedRitualAndAuraRemedy.mantraForClient}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ),
-      });
+      let vastuMergedIntoFestivals = false;
+      for (let fOffset = 0; fOffset < festivals.length; fOffset += 6) {
+        const fChunk = festivals.slice(fOffset, fOffset + 6);
+        const fPart = Math.floor(fOffset / 6) + 1;
+        const fTotalParts = Math.ceil(festivals.length / 6);
+        const isLastFestPage = fOffset + 6 >= festivals.length;
+        const attachVastuHere = isLastFestPage && fChunk.length <= 4;
+        if (attachVastuHere) vastuMergedIntoFestivals = true;
 
-      pages.push({
-        title: 'Page 24: All-India Festivals (Part 3: 13–16) + Complete Vastu Shastra & Rudraksha Blueprint',
-        headImg: vedicNameCareerYantra,
-        headLabel: 'Festivals & Vastu',
-        content: (
-          <div
-            className="space-y-2.5 text-xs a4-text-box-wrap a4-section-no-break"
-            style={{
-              pageBreakInside: 'avoid',
-              breakInside: 'avoid',
-              overflowWrap: 'break-word',
-              whiteSpace: 'normal',
-              wordBreak: 'break-word',
-            }}
-          >
-            <div
-              className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-section-no-break"
-              style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}
-            >
-              {festivals.slice(12).map((fest, idx) => (
-                <div
-                  key={fest.id}
-                  className="p-2.5 rounded-xl bg-slate-950/95 border border-amber-500/35 text-[8.4px] space-y-1 min-w-0 break-words whitespace-normal overflow-hidden a4-section-no-break"
-                  style={{
-                    pageBreakInside: 'avoid',
-                    breakInside: 'avoid',
-                    overflowWrap: 'break-word',
-                    whiteSpace: 'normal',
-                    wordBreak: 'break-word',
-                  }}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-1 font-bold text-amber-100 break-words whitespace-normal">
-                    <span style={{ overflowWrap: 'break-word', whiteSpace: 'normal' }}>
-                      {idx + 13}. {fest.name} ({fest.hindiName})
-                    </span>
-                    <span className="font-mono text-emerald-300" style={{ overflowWrap: 'break-word', whiteSpace: 'normal' }}>
-                      {fest.personalImpactScore}% ({fest.personalVerdictTag})
-                    </span>
-                  </div>
-                  <div className="text-sky-300 font-mono break-words whitespace-normal" style={{ overflowWrap: 'break-word', whiteSpace: 'normal' }}>
-                    {fest.date} ({fest.dayOfWeek}) • {fest.vikramSamvatTithi} • Planet #{fest.governingNumber} ({fest.governingPlanet})
-                  </div>
-                  <p className="text-slate-200 leading-snug break-words whitespace-normal" style={{ overflowWrap: 'break-word', whiteSpace: 'normal' }}>
-                    {fest.howFestivalWillBeForClient}
-                  </p>
-                  <div className="text-emerald-300 leading-snug break-words whitespace-normal" style={{ overflowWrap: 'break-word', whiteSpace: 'normal' }}>
-                    <strong>1. Siddha Puja:</strong> {fest.auspiciousBestPoojaTime.window} | <strong>2. Punya Kaal:</strong> {fest.normalGoodPoojaTime.window}
-                  </div>
-                  <div className="text-rose-300 leading-snug break-words whitespace-normal" style={{ overflowWrap: 'break-word', whiteSpace: 'normal' }}>
-                    <strong>3. Bhadra:</strong> {fest.avoidBhadraPoojaTime.window} | <strong>4. Avoid Rahu:</strong> {fest.badPoojaTime.window}
-                  </div>
-                  <div className="text-amber-200 leading-snug break-words whitespace-normal" style={{ overflowWrap: 'break-word', whiteSpace: 'normal' }}>
-                    <strong>Offerings &amp; Diya:</strong> {fest.personalizedRitualAndAuraRemedy.offerings} • {fest.personalizedRitualAndAuraRemedy.diyaAndDirection}
-                  </div>
-                  <div className="text-sky-200 leading-snug break-words whitespace-normal" style={{ overflowWrap: 'break-word', whiteSpace: 'normal' }}>
-                    <strong>Aura Tip:</strong> {fest.personalizedRitualAndAuraRemedy.auraCleansingTip} | <strong>Mantra:</strong> {fest.personalizedRitualAndAuraRemedy.mantraForClient}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div
-              className="p-3 rounded-xl bg-slate-950/95 border border-amber-500/45 space-y-2 min-w-0 break-words whitespace-normal overflow-hidden a4-section-no-break"
-              style={{
-                pageBreakInside: 'avoid',
-                breakInside: 'avoid',
-                overflowWrap: 'break-word',
-                whiteSpace: 'normal',
-                wordBreak: 'break-word',
-              }}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-1">
-                <h4
-                  className="font-serif text-xs font-bold text-amber-200 uppercase break-words whitespace-normal"
-                  style={{ overflowWrap: 'break-word', whiteSpace: 'normal' }}
-                >
-                  Complete Home &amp; Office Vastu Shastra, Rudraksha &amp; Yantra Blueprint for {activeProfile.name}
-                </h4>
-                <span
-                  className="text-[9.5px] font-mono text-emerald-300 font-bold break-words whitespace-normal"
-                  style={{ overflowWrap: 'break-word', whiteSpace: 'normal' }}
-                >
-                  Elements: {mPlanet.element} &amp; {bPlanet.element}
-                </span>
+        pages.push({
+          title: attachVastuHere
+            ? `Page 22-${fPart}: All-India Festivals (${fOffset + 1}–${fOffset + fChunk.length}) & Complete Home/Office Vastu Blueprint`
+            : `Page 22-${fPart}: Next 12 Months All-India Festivals — 4-Window Puja Muhurats & Remedies (${fOffset + 1}–${fOffset + fChunk.length} • Part ${fPart} of ${fTotalParts})`,
+          headImg: spiritualReportBanner,
+          headLabel: attachVastuHere ? `Festivals & Vastu Blueprint` : `Festivals (${fOffset + 1}–${fOffset + fChunk.length})`,
+          content: (
+            <div className="space-y-2 text-xs">
+              <div className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-grid-safe">
+                {fChunk.map((fest, localIdx) => {
+                  const idx = fOffset + localIdx;
+                  return (
+                    <div
+                      key={fest.id}
+                      className="p-2 rounded-xl bg-slate-950/95 border border-amber-500/35 text-[8.4px] space-y-1 leading-snug a4-no-clip"
+                    >
+                      <div className="a4-flex-safe font-bold text-amber-100 border-b border-amber-500/25 pb-0.5">
+                        <span>
+                          {idx + 1}. {fest.name} ({fest.hindiName})
+                        </span>
+                        <span className="font-mono text-emerald-300 a4-badge-wrap a4-numeric-wrap">
+                          {fest.personalImpactScore}% ({fest.personalVerdictTag})
+                        </span>
+                      </div>
+                      <div className="text-sky-300 font-mono text-[8px] a4-numeric-wrap">
+                        {fest.date} ({fest.dayOfWeek}) • {fest.vikramSamvatTithi} • Planet #{fest.governingNumber} ({fest.governingPlanet})
+                      </div>
+                      <p className="text-slate-200 leading-snug">{fest.howFestivalWillBeForClient}</p>
+                      <div className="text-emerald-300 leading-snug a4-numeric-wrap">
+                        <strong>1. Siddha:</strong> {fest.auspiciousBestPoojaTime.window} | <strong>2. Punya:</strong> {fest.normalGoodPoojaTime.window}
+                      </div>
+                      <div className="text-rose-300 leading-snug a4-numeric-wrap">
+                        <strong>3. Bhadra:</strong> {fest.avoidBhadraPoojaTime.window} | <strong>4. Rahu:</strong> {fest.badPoojaTime.window}
+                      </div>
+                      <div className="text-amber-200 leading-snug">
+                        <strong>Offerings &amp; Diya:</strong> {fest.personalizedRitualAndAuraRemedy.offerings} • {fest.personalizedRitualAndAuraRemedy.diyaAndDirection}
+                      </div>
+                      <div className="text-sky-200 leading-snug">
+                        <strong>Aura Tip:</strong> {fest.personalizedRitualAndAuraRemedy.auraCleansingTip} | <strong>Mantra:</strong> {fest.personalizedRitualAndAuraRemedy.mantraForClient}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-              <div className="grid grid-cols-2 gap-2.5 text-[9px] a4-print-grid-2">
-                <div
-                  className="p-2.5 rounded-lg bg-slate-900 border border-amber-500/30 min-w-0 break-words whitespace-normal overflow-hidden"
-                  style={{ overflowWrap: 'break-word', whiteSpace: 'normal', wordBreak: 'break-word' }}
-                >
-                  <strong className="text-amber-300 block mb-0.5" style={{ overflowWrap: 'break-word', whiteSpace: 'normal' }}>
-                    Work Desk, Locker &amp; Sleep Vastu Directions:
-                  </strong>
-                  <span className="text-slate-200 block leading-snug" style={{ overflowWrap: 'break-word', whiteSpace: 'normal' }}>
-                    Face East, North-East (Ishan Kon), or North during financial signings. Keep cash locker in South-West opening North. Sleep with head towards South or East, and install an energized Shree Yantra in North-East.
-                  </span>
-                </div>
-                <div
-                  className="p-2.5 rounded-lg bg-slate-900 border border-emerald-500/30 min-w-0 break-words whitespace-normal overflow-hidden"
-                  style={{ overflowWrap: 'break-word', whiteSpace: 'normal', wordBreak: 'break-word' }}
-                >
-                  <strong className="text-emerald-300 block mb-0.5" style={{ overflowWrap: 'break-word', whiteSpace: 'normal' }}>
-                    Ratna Gemstone, Rudraksha &amp; Crystal Shield:
-                  </strong>
-                  <span className="text-slate-200 block leading-snug" style={{ overflowWrap: 'break-word', whiteSpace: 'normal' }}>
-                    Wear natural {gemRecommend.lifeStone.primaryGem} ({mPlanet.planet}) + {gemRecommend.destinyStone.primaryGem} ({bPlanet.planet}) and authentic Rudraksha after chanting "{bPlanet.beejMantra}" 108x.
-                    {!isHealerReport && (
-                      <span className="block mt-1 text-amber-200 font-semibold">
-                        Visit <strong className="text-emerald-300 font-mono">www.tathastulight.com</strong> for 100% genuine &amp; authentic Rudraksha, Crystals, Home Cleansing Material, Precious &amp; Semi-Precious Stones.
-                      </span>
-                    )}
-                  </span>
-                </div>
-              </div>
+              {attachVastuHere && vastuBlueprintCard}
             </div>
-          </div>
-        ),
-      });
+          ),
+        });
+      }
+
+      if (!vastuMergedIntoFestivals) {
+        pages.push({
+          title: `Page 24: Complete Home & Office Vastu Shastra, Rudraksha & Yantra Blueprint for ${activeProfile.name}`,
+          headImg: vedicNameCareerYantra,
+          headLabel: 'Vastu & Rudraksha Blueprint',
+          content: <div className="space-y-3 text-xs">{vastuBlueprintCard}</div>,
+        });
+      }
       trackModuleEnd('festivals12Months', modStart_festivals12Months);
     }
 
@@ -5834,22 +6015,14 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
       });
 
       pages.push({
-        title: 'Page 25B: Islamic-Vedic Remedies — Prescribed Quranic Surah, Dua, Sadaqah & Sunnah Remedies (Part 2: #3–#5)',
+        title: 'Page 25B: Islamic-Vedic Remedies — Quranic Surahs (#3–#5) & Complete 7-Day Weekly Dhikr Schedule',
         headImg: islamicNoorArt,
-        headLabel: 'Quranic Surahs (#3–#5)',
+        headLabel: 'Surahs (#3–#5) & 7-Day Dhikr',
         content: (
-          <div className="space-y-2.5 text-xs a4-text-box-wrap a4-section-no-break">
-            <div className="p-2.5 rounded-xl bg-slate-900/95 border border-emerald-500/40">
-              <div className="text-[8px] font-mono uppercase tracking-widest text-emerald-400 font-bold">
-                ISLAMIC-VEDIC QURANIC SURAH &amp; DUA REMEDIES (CONTINUED)
-              </div>
-              <h4 className="font-serif text-[10.5px] font-bold text-amber-100 mt-0.5">
-                Prescribed Quranic Surah, Dua, Sadaqah &amp; Sunnah Stone/Attar Remedies (Part 2: #3–#5 for {activeProfile.name})
-              </h4>
-            </div>
+          <div className="space-y-2 text-xs a4-text-box-wrap a4-section-no-break">
             <div className="overflow-hidden rounded-xl border border-amber-500/35 bg-slate-950/95 a4-no-clip">
-              <div className="grid grid-cols-12 bg-amber-950/60 border-b border-amber-500/35 px-2.5 py-2 text-[8px] font-bold text-amber-200 uppercase a4-grid-safe">
-                <div className="col-span-3 pr-2 min-w-0">Life Area &amp; Challenge</div>
+              <div className="grid grid-cols-12 bg-amber-950/60 border-b border-amber-500/35 px-2 py-1.5 text-[7.8px] font-bold text-amber-200 uppercase a4-grid-safe">
+                <div className="col-span-3 pr-2 min-w-0">Life Area &amp; Challenge (#3–#5)</div>
                 <div className="col-span-4 px-2 border-l border-amber-500/25 min-w-0">Surah / Dua &amp; Transliteration</div>
                 <div className="col-span-2 px-2 border-l border-amber-500/25 min-w-0">Protocol</div>
                 <div className="col-span-3 pl-2 border-l border-amber-500/25 min-w-0">Sadaqah &amp; Stone/Attar</div>
@@ -5858,26 +6031,26 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 {islamicReport.quranicRemedies.slice(2).map((qr, idx) => (
                   <div
                     key={idx + 2}
-                    className="grid grid-cols-12 px-2.5 py-2.5 text-[8.4px] leading-relaxed items-start a4-section-no-break a4-grid-safe"
+                    className="grid grid-cols-12 px-2 py-1.5 text-[8px] leading-snug items-start a4-section-no-break a4-grid-safe"
                   >
                     <div className="col-span-3 pr-2 min-w-0">
                       <div className="font-bold text-amber-200">
                         {idx + 3}. {qr.lifeArea}
                       </div>
-                      <div className="text-rose-200/95 mt-1">
+                      <div className="text-rose-200/95 mt-0.5">
                         <strong>Challenge:</strong> {qr.planetaryChallenge}
                       </div>
                     </div>
-                    <div className="col-span-4 px-2 border-l border-amber-500/20 min-w-0 space-y-1">
+                    <div className="col-span-4 px-2 border-l border-amber-500/20 min-w-0 space-y-0.5">
                       <div className="font-bold text-amber-100">{qr.surahOrDuaName}</div>
-                      <div className="text-amber-200/95 font-serif text-[9px]">{qr.arabicSnippet}</div>
+                      <div className="text-amber-200/95 font-serif text-[8.4px]">{qr.arabicSnippet}</div>
                       <div className="text-sky-200 italic">&ldquo;{qr.transliteration}&rdquo;</div>
                       <div className="text-slate-300">({qr.translationSummary})</div>
                     </div>
                     <div className="col-span-2 px-2 border-l border-amber-500/20 min-w-0 text-emerald-200">
                       {qr.recitationProtocol}
                     </div>
-                    <div className="col-span-3 pl-2 border-l border-amber-500/20 min-w-0 space-y-1">
+                    <div className="col-span-3 pl-2 border-l border-amber-500/20 min-w-0 space-y-0.5">
                       <div className="text-emerald-300">
                         <strong>Sadaqah:</strong> {qr.sadaqahCharityItem}
                       </div>
@@ -5889,17 +6062,41 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 ))}
               </div>
             </div>
+
+            <div className="p-2.5 rounded-xl bg-slate-900/90 border border-emerald-500/40 space-y-1.5 a4-section-no-break">
+              <h5 className="font-serif text-[10.5px] font-bold text-emerald-300 uppercase border-b border-emerald-500/30 pb-1">
+                Complete 7-Day Daily Dhikr, Wazifa &amp; Sadaqah Harmony Schedule ({activeProfile.name})
+              </h5>
+              <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe">
+                {islamicReport.weeklyDhikrSchedule.map((d, idx) => (
+                  <div
+                    key={idx}
+                    className="p-2 rounded-lg bg-slate-950 border border-emerald-500/30 text-[8.2px] leading-snug min-w-0 break-words whitespace-normal space-y-0.5 a4-no-clip"
+                  >
+                    <div className="font-bold text-amber-200">
+                      {d.day} ({d.islamicPlanet}) — <span className="text-emerald-300">{d.primaryDhikr}</span>{' '}
+                      <span className="font-mono text-amber-200">({d.count})</span>
+                    </div>
+                    <div className="text-slate-200">{d.benefit}</div>
+                    <div className="text-sky-300">
+                      <strong>Sadaqah:</strong> {d.sadaqahAction}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         ),
       });
 
+      // PAGE 26B: Complete 1-to-9 Ilm-ul-Adad Asma-ul-Husna Reference Matrix + Official Attestation & QR
       pages.push({
-        title: 'Page 26: 7-Day Weekly Dhikr & Sadaqah Schedule, Complete 1–9 Asma Reference, QR & Healer Seal',
+        title: 'Page 26B: Complete 1–9 Ilm-ul-Adad Asma-ul-Husna Reference Matrix, QR & Healer Seal',
         headImg: islamicNoorArt,
-        headLabel: 'Dhikr, 1–9 Adad & Seal',
+        headLabel: '1–9 Adad Matrix & Seal',
         content: (
           <div
-            className="space-y-2 text-xs a4-text-box-wrap a4-section-no-break"
+            className="space-y-3 text-xs a4-text-box-wrap a4-section-no-break"
             style={{
               pageBreakInside: 'avoid',
               breakInside: 'avoid',
@@ -5909,49 +6106,26 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
             }}
           >
             <div
-              className="p-2.5 rounded-xl bg-slate-900/90 border border-emerald-500/35 space-y-1.5 a4-section-no-break"
+              className="p-3 rounded-xl bg-slate-900/90 border border-amber-500/40 space-y-2 a4-section-no-break"
               style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}
             >
-              <h5 className="font-serif text-[9.5px] font-bold text-emerald-300 uppercase">
-                1. Complete 7-Day Daily Dhikr, Wazifa &amp; Sadaqah Harmony Schedule
-              </h5>
-              <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2">
-                {islamicReport.weeklyDhikrSchedule.map((d, idx) => (
-                  <div
-                    key={idx}
-                    className="p-2 rounded bg-slate-950 border border-emerald-500/25 text-[7.9px] leading-snug min-w-0 break-words whitespace-normal"
-                    style={{ overflowWrap: 'break-word', whiteSpace: 'normal', wordBreak: 'break-word' }}
-                  >
-                    <strong className="text-amber-200">
-                      {d.day} ({d.islamicPlanet}):
-                    </strong>{' '}
-                    <span className="text-emerald-300 font-bold">{d.primaryDhikr}</span> ({d.count}) — {d.benefit} | <strong className="text-sky-300">Sadaqah:</strong> {d.sadaqahAction}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div
-              className="p-2.5 rounded-xl bg-slate-900/90 border border-amber-500/35 space-y-1.5 a4-section-no-break"
-              style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}
-            >
-              <h5 className="font-serif text-[9.5px] font-bold text-amber-200 uppercase">
+              <h5 className="font-serif text-[12px] font-bold text-amber-200 uppercase border-b border-amber-500/30 pb-1">
                 2. Complete 1-to-9 Ilm-ul-Adad Asma-ul-Husna Reference Matrix
               </h5>
-              <div className="grid grid-cols-3 gap-1.5 a4-print-grid-3">
+              <div className="grid grid-cols-3 gap-2 a4-print-grid-3 a4-grid-safe">
                 {islamicReport.allNineAsmaRemedies.map((asma) => (
                   <div
                     key={asma.number}
-                    className="p-2 rounded bg-slate-950 border border-amber-500/25 text-[7.6px] leading-snug min-w-0 break-words whitespace-normal"
+                    className="p-2.5 rounded-xl bg-slate-950 border border-amber-500/30 text-[9px] leading-relaxed min-w-0 break-words whitespace-normal space-y-0.5 a4-no-clip"
                     style={{ overflowWrap: 'break-word', whiteSpace: 'normal', wordBreak: 'break-word' }}
                   >
                     <div className="font-bold text-amber-200 break-words whitespace-normal">
                       Adad #{asma.number} ({asma.planetarySphere.split('(')[0].trim()}) — {asma.arabicName}
                     </div>
-                    <div className="text-emerald-300 break-words whitespace-normal">
+                    <div className="text-emerald-300 font-semibold break-words whitespace-normal">
                       {asma.transliteration} ({asma.meaning}) • {asma.recommendedDailyCount}
                     </div>
-                    <div className="text-slate-300 break-words whitespace-normal">
+                    <div className="text-slate-200 break-words whitespace-normal">
                       {asma.bestPrayerTime} • {asma.spiritualBenefit}
                     </div>
                   </div>
@@ -5960,7 +6134,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
             </div>
 
             <div
-              className="p-2.5 rounded-xl bg-gradient-to-r from-amber-950/70 via-slate-950 to-emerald-950/70 border-2 border-amber-400/60 flex items-center justify-between gap-2.5 min-w-0 break-words whitespace-normal a4-section-no-break"
+              className="p-3 rounded-xl bg-gradient-to-r from-amber-950/70 via-slate-950 to-emerald-950/70 border-2 border-amber-400/60 flex items-center justify-between gap-3 min-w-0 break-words whitespace-normal a4-section-no-break"
               style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}
             >
               {reportQrDataUrl && (
@@ -5970,22 +6144,22 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                     alt="Scan for Mobile PDF Report"
                     className="w-14 h-14 object-contain mx-auto"
                   />
-                  <span className="block text-[6px] font-mono font-black text-slate-950 mt-0.5">
+                  <span className="a4-qr-caption block text-[6px] font-mono font-black text-slate-950 mt-0.5">
                     SCAN LIVE REPORT
                   </span>
                 </div>
               )}
               <div className="min-w-0 flex-1 break-words whitespace-normal">
-                <div className="text-[8px] font-mono uppercase tracking-widest text-amber-400 font-bold">
+                <div className="text-[8.5px] font-mono uppercase tracking-widest text-amber-400 font-bold">
                   OFFICIAL SPIRITUAL DOSSIER ATTESTATION &amp; DYNAMIC QR MOBILE VERIFICATION
                 </div>
-                <div className="font-serif text-[11px] font-black text-amber-100 mt-0.5 break-words whitespace-normal">
+                <div className="font-serif text-[12px] font-black text-amber-100 mt-0.5 break-words whitespace-normal">
                   {healerDisplayName} — {brandTitle}
                 </div>
-                <div className="text-[8.5px] text-emerald-300 font-mono break-words whitespace-normal">
+                <div className="text-[9px] text-emerald-300 font-mono break-words whitespace-normal">
                   📞 {healerDisplayMobile} • ✉️ {healerDisplayEmail} • 📍 {healerDisplayAddress}
                 </div>
-                <div className="text-[8px] text-amber-200/90 mt-0.5 break-words whitespace-normal">
+                <div className="text-[8.5px] text-amber-200/90 mt-0.5 break-words whitespace-normal">
                   Scan QR code with any smartphone camera for instant mobile verification of this personalized spiritual dossier.
                 </div>
               </div>
@@ -6162,8 +6336,8 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
 
     const closingEndIdx = pages.length;
     const actualClosingRange = {
-      startPage: closingStartIdx + 2,
-      endPage: closingEndIdx + 1,
+      startPage: closingStartIdx + 3,
+      endPage: closingEndIdx + 2,
       pageCount: closingEndIdx - closingStartIdx,
     };
 
@@ -6182,41 +6356,41 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
     }
 
     // PAGE 1: DYNAMIC 'INDEX OF MODULES' BUILT FROM EXACT LIVE RENDERED PAGE RANGES (100% EXACT MATCH ACROSS PREVIEW, PRINT & DOWNLOAD PDF)
-    const actualTotalPages = pages.length + 1;
+    const actualTotalPages = pages.length + 2;
     const indexPage = {
       title: `Page 1: Index of Modules & Master Spiritual Dossier Guide (${selectedModuleEntries.length} Active Modules • ${actualTotalPages} Pages)`,
       headImg: spiritualReportBanner,
       headLabel: 'Index of Modules',
       isCover: true,
       content: (
-        <div className="space-y-1.5 text-xs a4-section-no-break a4-no-clip">
-          <div className="p-2 rounded-xl bg-gradient-to-r from-amber-950/80 via-slate-950 to-indigo-950/80 border-2 border-amber-400/60 a4-flex-safe a4-no-clip">
+        <div className="space-y-2 text-xs a4-section-no-break a4-no-clip">
+          <div className="p-2.5 rounded-xl bg-gradient-to-r from-amber-950/80 via-slate-950 to-indigo-950/80 border-2 border-amber-400/60 a4-flex-safe a4-no-clip">
             <div className="min-w-0 flex-1">
-              <span className="text-[7.5px] font-mono uppercase tracking-widest text-amber-300 font-bold block">
+              <span className="text-[8px] font-mono uppercase tracking-widest text-amber-300 font-bold block">
                 MASTER DOSSIER TABLE OF CONTENTS • ACTIVE MODULE DIRECTORY
               </span>
-              <h3 className="font-serif text-[12px] font-black text-amber-100 leading-tight">
+              <h3 className="font-serif text-[13px] font-black text-amber-100 leading-tight">
                 INDEX OF MODULES INCLUDED IN THIS PERSONALIZED REPORT ({selectedModuleEntries.length} ACTIVE MODULES)
               </h3>
-              <p className="text-[8px] text-slate-200 mt-0.5 leading-snug a4-numeric-wrap">
+              <p className="text-[8.5px] text-slate-200 mt-0.5 leading-snug a4-numeric-wrap">
                 Prepared exclusively for <strong className="text-amber-200">{activeProfile.name}</strong> (DOB: {activeProfile.dob} • Place: {activeProfile.pob || 'New Delhi'}) — Every page number below matches this Print Preview &amp; PDF 1:1.
               </p>
             </div>
-            <div className="px-2.5 py-1 rounded-xl bg-slate-950/90 border border-emerald-400/50 text-right a4-badge-wrap a4-numeric-wrap">
-              <div className="text-[7px] font-mono uppercase text-emerald-300 font-bold">
+            <div className="px-3 py-1.5 rounded-xl bg-slate-950/90 border border-emerald-400/50 text-right a4-badge-wrap a4-numeric-wrap">
+              <div className="text-[7.5px] font-mono uppercase text-emerald-300 font-bold">
                 Total Dossier Length
               </div>
-              <div className="font-mono text-xs font-black text-amber-200">
+              <div className="font-mono text-sm font-black text-amber-200">
                 {actualTotalPages} A4 Pages
               </div>
-              <div className="text-[6.8px] font-mono text-sky-300">
+              <div className="text-[7.2px] font-mono text-sky-300">
                 {selectedModuleEntries.length} Selected Module(s)
               </div>
             </div>
           </div>
 
           <div className="overflow-hidden rounded-xl border border-amber-500/45 bg-slate-950/95 a4-no-clip">
-            <div className="grid grid-cols-12 bg-amber-950/70 border-b border-amber-500/40 px-2 py-1 text-[7.4px] font-bold text-amber-200 uppercase a4-grid-safe">
+            <div className="a4-index-table-head grid grid-cols-12 bg-amber-950/70 border-b border-amber-500/40 px-2.5 py-1.5 text-[8px] font-bold text-amber-200 uppercase a4-grid-safe">
               <div className="col-span-3 pr-1.5">Module # &amp; Active Module Name</div>
               <div className="col-span-4 px-1.5 border-l border-amber-500/25">
                 Chapters, Diagnostics &amp; Remedies Included
@@ -6228,19 +6402,19 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 Page No.
               </div>
             </div>
-            <div className="divide-y divide-amber-500/20">
-              <div className="grid grid-cols-12 px-2 py-0.5 text-[7.2px] items-center bg-slate-900/70 leading-tight a4-grid-safe">
+            <div className="a4-index-table-body divide-y divide-amber-500/20">
+              <div className="grid grid-cols-12 px-2.5 py-1 text-[8px] items-center bg-slate-900/70 leading-snug a4-grid-safe">
                 <div className="col-span-3 pr-1.5 font-bold text-amber-200">
                   00. Index of Modules &amp; Executive Charter
                 </div>
                 <div className="col-span-4 px-1.5 border-l border-amber-500/20 text-slate-300">
-                  Master Table of Contents, Active Module Directory &amp; Core Natal/Remedy Quick Reference
+                  Master Table of Contents, Active Module Directory &amp; Dedicated Executive Snapshot Page
                 </div>
                 <div className="col-span-3 px-1.5 border-l border-amber-500/20 text-emerald-300 font-mono a4-numeric-wrap">
                   Mulank {m} ({mPlanet.planet}) | Bhagyank {b} ({bPlanet.planet}) • {astro.rashi}
                 </div>
                 <div className="col-span-2 pl-1.5 border-l border-amber-500/20 text-right font-mono font-bold text-amber-300 a4-numeric-wrap">
-                  Page 1 (1p)
+                  Pages 1–2 (2p)
                 </div>
               </div>
               {selectedModuleEntries.map((entry, idx) => {
@@ -6254,7 +6428,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 return (
                   <div
                     key={entry.key}
-                    className="grid grid-cols-12 px-2 py-0.5 text-[7.2px] items-center leading-tight a4-grid-safe"
+                    className="grid grid-cols-12 px-2.5 py-1 text-[8px] items-center leading-snug a4-grid-safe"
                   >
                     <div className="col-span-3 pr-1.5 font-bold text-amber-100">
                       {String(idx + 1).padStart(2, '0')}. {entry.title}
@@ -6271,7 +6445,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                   </div>
                 );
               })}
-              <div className="grid grid-cols-12 px-2 py-0.5 text-[7.2px] items-center leading-tight bg-amber-950/35 a4-grid-safe">
+              <div className="grid grid-cols-12 px-2.5 py-1 text-[8px] items-center leading-snug bg-amber-950/35 a4-grid-safe">
                 <div className="col-span-3 pr-1.5 font-bold text-amber-200">
                   {String(selectedModuleEntries.length + 1).padStart(2, '0')}. Complete Report Summary, 10-Year Future (With vs. Without Remedies) &amp; Tathastu Blessings
                 </div>
@@ -6287,60 +6461,78 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               </div>
             </div>
           </div>
+        </div>
+      ),
+    };
 
-          <div className="p-2 rounded-xl bg-slate-950/95 border border-amber-500/40 space-y-1 a4-no-clip">
-            <div className="a4-flex-safe border-b border-amber-500/25 pb-0.5">
-              <span className="font-serif text-[8.5px] font-bold text-amber-200 uppercase">
+    // PAGE 2: DEDICATED SPACIOUS EXECUTIVE PERSONALIZED SNAPSHOT & CORE REMEDIES AT A GLANCE
+    const executiveSnapshotPage = {
+      title: `Page 2: Executive Personalized Snapshot & Core Remedies At A Glance (${activeProfile.name})`,
+      headImg: spiritualReportBanner,
+      headLabel: 'Executive Snapshot',
+      isCover: false,
+      content: (
+        <div className="space-y-3 text-xs a4-section-no-break a4-no-clip">
+          <div className="p-3.5 rounded-xl bg-gradient-to-r from-amber-950/70 via-slate-950 to-emerald-950/60 border-2 border-amber-400/55 a4-flex-safe a4-no-clip">
+            <div className="min-w-0 flex-1">
+              <span className="text-[9px] font-mono uppercase tracking-widest text-amber-300 font-bold block">
+                EXECUTIVE CHARTER • QUICK REFERENCE SUMMARY
+              </span>
+              <h3 className="font-serif text-[14px] font-black text-amber-100 leading-tight mt-0.5">
                 EXECUTIVE PERSONALIZED SNAPSHOT &amp; CORE REMEDIES AT A GLANCE ({activeProfile.name.toUpperCase()})
-              </span>
-              <span className="text-[7.2px] font-mono text-emerald-300 a4-numeric-wrap">
-                12-Month Validity: {reportDateRange.startFormatted} – {reportDateRange.endFormatted}
-              </span>
+              </h3>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe text-[7.3px] leading-snug">
-              <div className="p-1.5 rounded-lg bg-slate-900 border border-amber-500/30 space-y-0.5 a4-no-clip">
-                <div className="font-bold text-amber-300 uppercase">
-                  1. Core Numerology &amp; Vedic Natal Pillars
-                </div>
-                <div className="text-slate-200">
-                  <strong>Mulank:</strong> #{m} ({mPlanet.planet}) • <strong>Bhagyank:</strong> #{b} ({bPlanet.planet}) • <strong>Rashi:</strong> {astro.rashi} ({astro.nakshatra}, Pada {astro.pada})
-                </div>
-                <div className="text-emerald-300 font-mono a4-list-wrap a4-numeric-wrap">
-                  Friendly Nos: {mPlanet.friendlyNumbers.join(', ')} • Lucky Days: {mPlanet.luckyDays.join(', ')} • Color: {mPlanet.luckyColor}
-                </div>
+            <span className="px-2.5 py-1 rounded-lg bg-slate-950 border border-emerald-400/50 text-[9.5px] font-mono text-emerald-300 font-bold a4-badge-wrap a4-numeric-wrap">
+              12-Month Validity: {reportDateRange.startFormatted} – {reportDateRange.endFormatted}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 text-[10.5px] leading-relaxed">
+            <div className="p-3.5 rounded-xl bg-slate-900/95 border border-amber-500/35 space-y-1.5 a4-no-clip">
+              <div className="font-bold text-amber-300 uppercase text-[11px]">
+                1. Core Numerology &amp; Vedic Natal Pillars
               </div>
-              <div className="p-1.5 rounded-lg bg-slate-900 border border-amber-500/30 space-y-0.5 a4-no-clip">
-                <div className="font-bold text-amber-300 uppercase">
-                  2. Name &amp; Mobile Frequency Alignment
-                </div>
-                <div className="text-slate-200 a4-numeric-wrap">
-                  <strong>Current:</strong> {activeProfile.name} (#{nameAnalysis.totalChaldeanCompound} → #{nameAnalysis.chaldeanSingle}) • <strong>Best:</strong> {topPerfectChoice?.suggestedName || activeProfile.name} (#{topPerfectChoice?.compoundNumber ?? nameAnalysis.totalChaldeanCompound} → #{topPerfectChoice?.singleDigit ?? nameAnalysis.chaldeanSingle})
-                </div>
-                <div className="text-sky-300 font-mono a4-numeric-wrap">
-                  Mobile: {activeProfile.mobile || '9876543210'} → #{mobileAnalysis.singleDigit} ({mobileAnalysis.verdict}) • Career: {career.perfectBusinesses[0]?.field || career.favorableProfessions[0] || 'Leadership'}
-                </div>
+              <div className="text-slate-100">
+                <strong>Mulank (Driver):</strong> #{m} ({mPlanet.planet}) • <strong>Bhagyank (Conductor):</strong> #{b} ({bPlanet.planet}) • <strong>Vedic Rashi:</strong> {astro.rashi} ({astro.nakshatra}, Pada {astro.pada})
               </div>
-              <div className="p-1.5 rounded-lg bg-slate-900 border border-amber-500/30 space-y-0.5 a4-no-clip">
-                <div className="font-bold text-amber-300 uppercase">
-                  3. Primary 5-Pillar Ratna &amp; Rudraksha Shield
-                </div>
-                <div className="text-slate-200">
-                  <strong>Primary Maharatna:</strong> {gemRecommend.lifeStone.primaryGem} ({gemRecommend.lifeStone.sanskritGem}) in {gemRecommend.lifeStone.metal} on {gemRecommend.lifeStone.finger} ({gemRecommend.lifeStone.wearingDay})
-                </div>
-                <div className="text-emerald-300">
-                  <strong>Destiny Stone:</strong> {gemRecommend.destinyStone.primaryGem} • <strong>Growth Stone:</strong> {nameAndGrowthRatna.personalGrowthStone.ratna.primaryGem}
-                </div>
+              <div className="text-emerald-300 font-mono a4-list-wrap a4-numeric-wrap">
+                Friendly Numbers: {mPlanet.friendlyNumbers.join(', ')} • Lucky Days: {mPlanet.luckyDays.join(', ')} • Lucky Colors: {mPlanet.luckyColor}
               </div>
-              <div className="p-1.5 rounded-lg bg-slate-900 border border-amber-500/30 space-y-0.5 a4-no-clip">
-                <div className="font-bold text-amber-300 uppercase">
-                  4. Daily Beej Mantra, Vastu &amp; Healer Attestation
-                </div>
-                <div className="text-slate-200">
-                  <strong>Daily Mantra:</strong> &ldquo;{bPlanet.beejMantra}&rdquo; (108x Morning) • <strong>Vastu Disha:</strong> East / North-East (Ishan Kon)
-                </div>
-                <div className="text-amber-200 a4-numeric-wrap">
-                  <strong>Authorized Healer:</strong> {healerDisplayName} ({brandTitle}) • 📞 {healerDisplayMobile}
-                </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-900/95 border border-amber-500/35 space-y-1.5 a4-no-clip">
+              <div className="font-bold text-amber-300 uppercase text-[11px]">
+                2. Name Spelling &amp; Mobile Frequency Alignment
+              </div>
+              <div className="text-slate-100 a4-numeric-wrap">
+                <strong>Current Name:</strong> {activeProfile.name} (Compound #{nameAnalysis.totalChaldeanCompound} → Root #{nameAnalysis.chaldeanSingle}) • <strong>Best Tuned Spelling:</strong> {topPerfectChoice?.suggestedName || activeProfile.name} (Compound #{topPerfectChoice?.compoundNumber ?? nameAnalysis.totalChaldeanCompound} → Root #{topPerfectChoice?.singleDigit ?? nameAnalysis.chaldeanSingle})
+              </div>
+              <div className="text-sky-300 font-mono a4-numeric-wrap">
+                Mobile Audit: {activeProfile.mobile || '9876543210'} → Root #{mobileAnalysis.singleDigit} ({mobileAnalysis.verdict}) • Top Career Sector: {career.perfectBusinesses[0]?.field || career.favorableProfessions[0] || 'Leadership'}
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-900/95 border border-amber-500/35 space-y-1.5 a4-no-clip">
+              <div className="font-bold text-amber-300 uppercase text-[11px]">
+                3. Primary 5-Pillar Ratna Gemstone &amp; Rudraksha Shield
+              </div>
+              <div className="text-slate-100">
+                <strong>Primary Maharatna:</strong> {gemRecommend.lifeStone.primaryGem} ({gemRecommend.lifeStone.sanskritGem}) set in {gemRecommend.lifeStone.metal} on {gemRecommend.lifeStone.finger} ({gemRecommend.lifeStone.wearingDay})
+              </div>
+              <div className="text-emerald-300">
+                <strong>Destiny Stone:</strong> {gemRecommend.destinyStone.primaryGem} • <strong>Personal Growth Stone:</strong> {nameAndGrowthRatna.personalGrowthStone.ratna.primaryGem}
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-900/95 border border-amber-500/35 space-y-1.5 a4-no-clip">
+              <div className="font-bold text-amber-300 uppercase text-[11px]">
+                4. Daily Beej Mantra, Vastu Direction &amp; Healer Attestation
+              </div>
+              <div className="text-slate-100">
+                <strong>Daily Power Mantra:</strong> &ldquo;{bPlanet.beejMantra}&rdquo; (Chant 108x Every Morning) • <strong>Prime Vastu Disha:</strong> East / North-East (Ishan Kon)
+              </div>
+              <div className="text-amber-200 a4-numeric-wrap">
+                <strong>Authorized Healer:</strong> {healerDisplayName} ({brandTitle}) • 📞 {healerDisplayMobile}
               </div>
             </div>
           </div>
@@ -6348,7 +6540,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
       ),
     };
 
-    pages.unshift(indexPage);
+    pages.unshift(indexPage, executiveSnapshotPage);
     return pages;
   };
 
@@ -6875,10 +7067,8 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                   className="px-2 py-2 sm:px-4 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-black text-[11px] sm:text-xs flex items-center justify-center gap-1 sm:gap-1.5 shadow-lg cursor-pointer whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                  <span className="truncate">
-                    {isGeneratingPdf && pdfExportProgress
-                      ? `PDF ${pdfExportProgress.current}/${pdfExportProgress.total}`
-                      : 'Download PDF'}
+                  <span ref={pdfProgressLabelRef} className="truncate">
+                    {isGeneratingPdf ? `PDF 0/${totalPageCount}` : 'Download PDF'}
                   </span>
                 </button>
 
@@ -6937,7 +7127,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           document.body
         )}
 
-      {activeProfile && isGeneratingPdf && (
+      {activeProfile && needsOffscreenPdfCapture && (
         <div
           ref={pdfCaptureContainerRef}
           aria-hidden="true"
@@ -6978,7 +7168,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           )}
         </div>
 
-        {activeProfile && (
+        {activeProfile && !isGeneratingPdf && (
           <div className="hidden print:block a4-print-root">
             {renderDiscreteA4PagesStack()}
           </div>
