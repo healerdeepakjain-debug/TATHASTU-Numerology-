@@ -237,10 +237,10 @@ function canvasToJpegUint8Array(canvas: HTMLCanvasElement, quality: number): Pro
   });
 }
 
-// Slim Base64-inlined @font-face CSS (Latin + Devanagari subsets ONLY — ~6x smaller than full multi-script CSS)
-// so html-to-image renders exact handwritten Kalam + Caveat typography rapidly with ZERO CSSStyleSheet SecurityError
+// Slim Base64-inlined @font-face CSS (Latin + Devanagari subsets ONLY)
+// so html-to-image renders razor-sharp Plus Jakarta Sans + Cinzel + Noto Sans Devanagari with ZERO blur
 const HANDWRITTEN_GOOGLE_FONTS_URL =
-  'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Kalam:wght@400;700&display=swap';
+  'https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Noto+Sans+Devanagari:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
 let handwrittenFontEmbedCssPromise: Promise<string> | null = null;
 
 function getHandwrittenPdfFontEmbedCSS(): Promise<string> {
@@ -1438,7 +1438,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
     const missingPages = Math.max(1, Math.ceil(missingCount / 2));
 
     return {
-      nameAndCareer: 12,
+      nameAndCareer: 13,
       advanceMobileAudit: 9 + missingPages,
       forecast12Months: 6,
       auditedCalendar12Months: 3,
@@ -1655,12 +1655,18 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
     const fileName = `TATHASTU_${safeName}_Vedic_Report.pdf`;
 
     const pdfCacheKey = [
+      'crisp-hd-v3',
       activeProfile.id,
       activeProfile.name,
       activeProfile.dob,
       activeProfile.tob,
       activeProfile.pob,
       activeProfile.mobile,
+      brandTitle,
+      healerDisplayName,
+      healerDisplayMobile,
+      healerDisplayEmail,
+      brandLogo.slice(0, 64),
       reportOrientation,
       language,
       totalPageCount,
@@ -1732,14 +1738,14 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         const src = img.currentSrc || img.getAttribute('src') || '';
         if (!src || src.startsWith('data:')) return;
         const rectW = img.clientWidth || img.width || 240;
-        const desiredMaxDim = rectW <= 90 ? 160 : rectW <= 220 ? 320 : 420;
+        const desiredMaxDim = rectW <= 90 ? 220 : rectW <= 220 ? 400 : 560;
         const prev = uniqueAssetTargets.get(src) || 0;
         if (desiredMaxDim > prev) uniqueAssetTargets.set(src, desiredMaxDim);
       });
 
       await Promise.all(
         Array.from(uniqueAssetTargets.entries()).map(([url, maxDim]) =>
-          getCompactAssetDataUrl(url, maxDim, 0.72)
+          getCompactAssetDataUrl(url, maxDim, 0.88)
         )
       );
 
@@ -1789,12 +1795,12 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         drawY = (A4_H_MM - drawH) / 2;
       }
 
-      // Sliding-window worker pool (5 concurrent on mobile, 8 on desktop) + async off-main-thread canvas.toBlob
-      // + in-order jsPDF streaming so zero idle gaps, low RAM, and ZERO React re-renders during capture!
+      // High-definition razor-sharp capture (2.2x desktop / 1.85x mobile + 0.94/0.91 JPEG quality)
+      // with memory-safe worker pool so every character, numeral & table border renders crystal-clear
       const totalPages = pageNodes.length;
-      const capturePixelRatio = isMobileViewport ? 1.1 : 1.18;
-      const jpegQuality = 0.76;
-      const CONCURRENCY = isMobileViewport ? 5 : 8;
+      const capturePixelRatio = isMobileViewport ? 1.85 : 2.2;
+      const jpegQuality = isMobileViewport ? 0.91 : 0.94;
+      const CONCURRENCY = isMobileViewport ? 3 : 5;
 
       const pendingBuffers: Array<Uint8Array | null> = new Array(totalPages).fill(null);
       let nextCaptureIdx = 0;
@@ -1810,7 +1816,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           }
           pdf.setFillColor(6, 9, 22);
           pdf.rect(0, 0, A4_W_MM, A4_H_MM, 'F');
-          pdf.addImage(jpegBytes, 'JPEG', drawX, drawY, drawW, drawH, undefined, 'FAST');
+          pdf.addImage(jpegBytes, 'JPEG', drawX, drawY, drawW, drawH, undefined, 'MEDIUM');
           nextWriteIdx += 1;
         }
       };
@@ -3119,63 +3125,68 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         ),
       });
 
-      // PAGE 3: Complete Career & Business Matrix (Favorable Professions, 4 Perfect, 4 Good, 4 Hostile & All 6 Remedies)
+      // PAGE 3A: Favorable Executive & Professional Roles (Best Jobs) + Supreme Best Business Options
       pages.push({
-        title: 'Page 3: Complete Career & Business Matrix — Perfect, Good & Hostile Sectors + All 6 Aura Remedies',
+        title: `Page 3A: Favorable Executive & Professional Roles & Best Business Options for "${activeProfile.name}"`,
         headImg: vedicNameCareerYantra,
-        headLabel: 'Career & Fortune Remedies',
+        headLabel: 'Executive Roles & Best Business',
         content: (
-          <div className="space-y-2 text-xs">
-            <div className="p-2 rounded-xl bg-slate-900/90 border border-amber-500/35 text-[9px] text-slate-200 a4-no-clip">
-              <strong className="text-amber-200">Top Favorable Career & Profession Streams (Mulank {m} & Bhagyank {b}):</strong>{' '}
-              <span className="text-emerald-300 font-semibold a4-list-wrap">{career.favorableProfessions.join(' • ')}</span>
-              <div className="mt-0.5 text-slate-300 a4-no-clip">
-                <strong>Aura Diagnosis ({career.auraColor} • {career.primaryChakra} / {career.secondaryChakra}):</strong> {career.auraHealthSummary}
+          <div className="space-y-2.5 text-xs">
+            {/* Prominent Dedicated Favorable Executive & Professional Roles (Best Job Options) Section */}
+            <div className="p-2.5 rounded-xl bg-slate-900/95 border border-amber-500/45 space-y-2 a4-no-clip">
+              <div className="a4-flex-safe border-b border-amber-500/25 pb-1">
+                <h5 className="font-serif text-[11px] font-bold text-amber-200 uppercase">
+                  Favorable Executive &amp; Professional Roles (Best Job Options) for &ldquo;{activeProfile.name}&rdquo;
+                </h5>
+                <span className="px-2 py-0.5 rounded bg-amber-950/90 border border-amber-500/45 text-amber-200 font-mono text-[9px] font-bold a4-badge-wrap">
+                  {career.favorableProfessions.length} Top Roles • Mulank {m} &amp; Bhagyank {b}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 a4-print-grid-3 a4-grid-safe">
+                {career.favorableProfessions.map((role, rIdx) => (
+                  <div
+                    key={rIdx}
+                    className="px-2 py-1.5 rounded-lg bg-slate-950 border border-amber-500/30 text-[9.5px] font-semibold text-amber-100 leading-snug a4-no-clip"
+                  >
+                    <span className="text-emerald-400 font-bold mr-1">{rIdx + 1}.</span>
+                    <span>{role}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="pt-1 border-t border-amber-500/20 text-[9px] text-slate-300 a4-no-clip">
+                <strong className="text-emerald-300">Aura &amp; Chakra Career Alignment ({career.auraColor} • {career.primaryChakra} / {career.secondaryChakra}):</strong>{' '}
+                {career.auraHealthSummary}
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5 a4-print-grid-3 a4-grid-safe">
-              <div className="p-2 rounded-xl bg-emerald-950/25 border border-emerald-500/40 space-y-1 a4-list-wrap">
-                <h5 className="font-serif text-[10px] font-bold text-emerald-300 uppercase">
-                  1. Supreme Perfect Businesses (All 4)
+            {/* Supreme Best Business Options (All Expanded Options in Crisp 2-Column Grid) */}
+            <div className="p-2.5 rounded-xl bg-emerald-950/25 border border-emerald-500/45 space-y-2 a4-list-wrap">
+              <div className="a4-flex-safe border-b border-emerald-500/25 pb-1">
+                <h5 className="font-serif text-[11px] font-bold text-emerald-300 uppercase">
+                  Best / Supreme High-Yield Business Options for &ldquo;{activeProfile.name}&rdquo; (All {career.perfectBusinesses.length})
                 </h5>
+                <span className="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/45 text-emerald-300 font-mono text-[9px] font-bold a4-badge-wrap">
+                  Top Priority Enterprises
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe items-stretch">
                 {career.perfectBusinesses.map((item, idx) => (
-                  <div key={idx} className="p-1.5 rounded bg-slate-950/90 border border-emerald-500/25 text-[8.5px] a4-no-clip">
-                    <div className="a4-flex-safe font-bold text-emerald-200">
-                      <span>{item.field}</span>
-                      <span className="font-mono text-emerald-400 a4-numeric-wrap">{item.successRate}%</span>
+                  <div
+                    key={idx}
+                    className="p-2 rounded-lg bg-slate-950/95 border border-emerald-500/30 text-[9px] flex flex-col justify-between gap-1 h-full a4-no-clip"
+                  >
+                    <div>
+                      <div className="a4-flex-safe font-bold text-emerald-200">
+                        <span>{idx + 1}. {item.field}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 font-mono text-emerald-300 a4-badge-wrap a4-numeric-wrap">
+                          {item.successRate}% Match
+                        </span>
+                      </div>
+                      <p className="text-slate-200 leading-snug mt-0.5 a4-no-clip">{item.reason}</p>
                     </div>
-                    <p className="text-slate-300 leading-tight mt-0.5 a4-no-clip">{item.reason}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="p-2 rounded-xl bg-sky-950/25 border border-sky-500/40 space-y-1 a4-list-wrap">
-                <h5 className="font-serif text-[10px] font-bold text-sky-300 uppercase">
-                  2. Good Supportive Businesses (All 4)
-                </h5>
-                {career.goodBusinesses.map((item, idx) => (
-                  <div key={idx} className="p-1.5 rounded bg-slate-950/90 border border-sky-500/25 text-[8.5px] a4-no-clip">
-                    <div className="a4-flex-safe font-bold text-sky-200">
-                      <span>{item.field}</span>
-                      <span className="font-mono text-sky-400 a4-numeric-wrap">{item.successRate}%</span>
+                    <div className="text-[8px] font-mono text-amber-300/90 border-t border-emerald-500/15 pt-0.5">
+                      Planetary Patron: {item.governingPlanet}
                     </div>
-                    <p className="text-slate-300 leading-tight mt-0.5 a4-no-clip">{item.reason}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="p-2 rounded-xl bg-rose-950/25 border border-rose-500/40 space-y-1 a4-list-wrap">
-                <h5 className="font-serif text-[10px] font-bold text-rose-300 uppercase">
-                  3. Hostile Sectors to Avoid (All 4)
-                </h5>
-                {career.veryBadBusinesses.map((item, idx) => (
-                  <div key={idx} className="p-1.5 rounded bg-slate-950/90 border border-rose-500/25 text-[8.5px] a4-no-clip">
-                    <div className="a4-flex-safe font-bold text-rose-200">
-                      <span>{item.field}</span>
-                      <span className="font-mono text-rose-400 a4-badge-wrap">{item.conflictPlanet}</span>
-                    </div>
-                    <p className="text-slate-300 leading-tight mt-0.5 a4-no-clip">{item.dangerReason}</p>
                   </div>
                 ))}
               </div>
@@ -3184,9 +3195,80 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         ),
       });
 
-      // PAGE 3B: All 6 Prescribed Vedic, Spiritual, Pranic, Sound Frequency (Hz) & Fortune Remedies for Career Breakthrough
+      // PAGE 3B: Good Supportive Business Options & Hostile Sectors to Strictly Avoid
       pages.push({
-        title: 'Page 3B: All 6 Prescribed Vedic, Spiritual, Pranic, Sound Frequency (Hz) & Career Aura Remedies',
+        title: `Page 3B: Supportive Business Ventures & Hostile Sectors to Avoid for "${activeProfile.name}"`,
+        headImg: vedicNameCareerYantra,
+        headLabel: 'Supportive & Hostile Sectors',
+        content: (
+          <div className="space-y-2.5 text-xs">
+            <div className="p-2.5 rounded-xl bg-sky-950/25 border border-sky-500/45 space-y-2 a4-list-wrap">
+              <div className="a4-flex-safe border-b border-sky-500/25 pb-1">
+                <h5 className="font-serif text-[11px] font-bold text-sky-300 uppercase">
+                  Good Supportive Businesses, Agencies &amp; Side-Venture Options (All {career.goodBusinesses.length})
+                </h5>
+                <span className="px-2 py-0.5 rounded bg-sky-950 border border-sky-500/45 text-sky-300 font-mono text-[9px] font-bold a4-badge-wrap">
+                  Scalable Growth Sectors
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe items-stretch">
+                {career.goodBusinesses.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="p-2 rounded-lg bg-slate-950/95 border border-sky-500/30 text-[9px] flex flex-col justify-between gap-1 h-full a4-no-clip"
+                  >
+                    <div>
+                      <div className="a4-flex-safe font-bold text-sky-200">
+                        <span>{idx + 1}. {item.field}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-sky-950 border border-sky-500/40 font-mono text-sky-300 a4-badge-wrap a4-numeric-wrap">
+                          {item.successRate}% Match
+                        </span>
+                      </div>
+                      <p className="text-slate-200 leading-snug mt-0.5 a4-no-clip">{item.reason}</p>
+                    </div>
+                    <div className="text-[8px] font-mono text-amber-300/90 border-t border-sky-500/15 pt-0.5">
+                      Governing Synergy: {item.governingPlanet}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="p-2.5 rounded-xl bg-rose-950/25 border border-rose-500/45 space-y-2 a4-list-wrap">
+              <div className="a4-flex-safe border-b border-rose-500/25 pb-1">
+                <h5 className="font-serif text-[11px] font-bold text-rose-300 uppercase">
+                  Dissonant &amp; Hostile Business / Career Sectors to Strictly Avoid (All {career.veryBadBusinesses.length})
+                </h5>
+                <span className="px-2 py-0.5 rounded bg-rose-950 border border-rose-500/45 text-rose-300 font-mono text-[9px] font-bold a4-badge-wrap">
+                  High Planetary Friction
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe items-stretch">
+                {career.veryBadBusinesses.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="p-2 rounded-lg bg-slate-950/95 border border-rose-500/30 text-[9px] flex flex-col justify-between gap-1 h-full a4-no-clip"
+                  >
+                    <div>
+                      <div className="a4-flex-safe font-bold text-rose-200">
+                        <span>{idx + 1}. {item.field}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-950 border border-rose-500/40 font-mono text-rose-300 a4-badge-wrap">
+                          {item.conflictPlanet}
+                        </span>
+                      </div>
+                      <p className="text-slate-200 leading-snug mt-0.5 a4-no-clip">{item.dangerReason}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ),
+      });
+
+      // PAGE 3C: All 6 Prescribed Vedic, Spiritual, Pranic, Sound Frequency (Hz) & Fortune Remedies for Career Breakthrough
+      pages.push({
+        title: 'Page 3C: All 6 Prescribed Vedic, Spiritual, Pranic, Sound Frequency (Hz) & Career Aura Remedies',
         headImg: vedicNameCareerYantra,
         headLabel: '6 Career & Spiritual Remedies',
         content: (
@@ -3684,13 +3766,17 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-2 text-[8.8px] a4-print-grid-2 a4-grid-safe">
                 <div className="p-1.5 rounded bg-emerald-950/30 border border-emerald-500/30 text-slate-200 a4-list-wrap">
-                  <strong className="text-emerald-300 block">Combined Triad Supreme Career Sectors:</strong>
+                  <strong className="text-emerald-300 block">Combined Triad Supreme Business Sectors:</strong>
                   {combinedCareerProfile.perfectBusinesses.map((cb) => `${cb.field} (${cb.successRate}%)`).join(' • ')}
                 </div>
                 <div className="p-1.5 rounded bg-rose-950/30 border border-rose-500/30 text-slate-200 a4-list-wrap">
                   <strong className="text-rose-300 block">Combined Triad Sectors to Avoid:</strong>
                   {combinedCareerProfile.veryBadBusinesses.map((vb) => `${vb.field} (${vb.conflictPlanet})`).join(' • ')}
                 </div>
+              </div>
+              <div className="p-1.5 rounded bg-amber-950/30 border border-amber-500/35 text-[8.8px] text-amber-100 a4-list-wrap">
+                <strong className="text-amber-300">Combined Triad Favorable Executive &amp; Job Roles for &ldquo;{activeProfile.name}&rdquo;:</strong>{' '}
+                {combinedCareerProfile.favorableProfessions.join(' • ')}
               </div>
             </div>
 

@@ -897,8 +897,21 @@ export function calculateCareerAndAuraProfile(
         { field: 'Government Contracts, Civil Administration & Politics', reason: 'Sun (Surya) grants sovereign authority, state favor, and leadership command.', successRate: 96 },
         { field: 'Solar Energy, Power, Gold/Copper Bullion & Luxury Jewellery', reason: 'Direct elemental resonance with Surya’s Agni and Gold vibration.', successRate: 94 },
         { field: 'CEO / Founder of Tech, Pharmaceuticals, or Surgical Healthcare', reason: 'Sun governs vitality, medicine, and top-tier executive decision-making.', successRate: 92 },
+        { field: 'Premium Brand Franchises, Luxury Watches & Optometry / Eye Care', reason: 'Surya rules eyesight, royal aesthetics, and flagship brand leadership.', successRate: 91 },
+        { field: 'Executive Leadership Academy, Corporate Consulting & Public Relations', reason: 'Commands natural boardroom authority and high-value enterprise retainers.', successRate: 90 },
       ],
-      professions: ['IAS/IPS/Civil Services', 'Corporate CEO/Director', 'Cardiologist / Surgeon', 'Renewable Energy Entrepreneur', 'High-Profile Brand Consultant'],
+      professions: [
+        'IAS / IPS / Civil Services Officer',
+        'Corporate CEO / Managing Director',
+        'Cardiologist / Senior Surgeon',
+        'Renewable Energy Entrepreneur',
+        'High-Profile Brand & Strategy Consultant',
+        'Government Policy Advisor / PSU Director',
+        'Hospital / Healthcare Chain Director',
+        'Chief Operations Officer (COO)',
+        'Luxury Retail / Jewellery Business Head',
+        'Executive Leadership Coach & Keynote Speaker',
+      ],
       veryBad: [
         { field: 'Scrap Iron, Used Machinery, Coal Mining & Leather Trade', dangerReason: 'Governed by Saturn (8) — bitter enemy of Sun (1). Causes severe legal battles, labor strikes, and capital blockage.', conflictPlanet: 'Saturn (8)' },
         { field: 'Subordinate Clerical Roles or Silent Back-Office Partnerships', dangerReason: 'Suppresses Solar leadership aura, leading to ego humiliation and career stagnation.', conflictPlanet: 'Saturn / Rahu' },
@@ -910,9 +923,22 @@ export function calculateCareerAndAuraProfile(
       perfect: [
         { field: 'Hospitality, Dairy, Beverages, Mineral Water & Marine Import-Export', reason: 'Moon (Chandra) rules liquids, nourishment, travel across waters, and public care.', successRate: 95 },
         { field: 'Healing, Psychology, Holistic Wellness, Silver & Pearl Jewellery', reason: 'Chandra grants unmatched empathy, emotional healing, and soothing aesthetics.', successRate: 93 },
-        { field: 'Creative Arts, Interior Design, Film Production & Perfumery', reason: 'Imaginative fertility of Moon attracts mass public admiration.', successRate: 90 },
+        { field: 'Creative Arts, Interior Design, Film Production & Perfumery', reason: 'Imaginative fertility of Moon attracts mass public admiration.', successRate: 91 },
+        { field: 'Boutique Cafes, Cloud Kitchens, Organic Food & Bakery Chains', reason: 'Moon blesses nourishment, maternal care, and repeat loyal customer footfall.', successRate: 90 },
+        { field: 'Travel & Tourism Agency, Cruise Logistics & Maternal/Child Care Clinics', reason: 'Fluid movement and nurturing energy thrive in travel and family care sectors.', successRate: 89 },
       ],
-      professions: ['Psychologist / Healer', 'Hotel & Resort Owner', 'Marine / Export Merchant', 'Creative Director / Designer', 'Pediatrician / Care Specialist'],
+      professions: [
+        'Clinical Psychologist / Holistic Healer',
+        'Hotel, Resort & Hospitality Director',
+        'Marine / International Export Merchant',
+        'Creative Director / Interior Designer',
+        'Pediatrician / Maternal Care Specialist',
+        'HR & People Culture Head (CHRO)',
+        'UX / Product Experience Designer',
+        'Wellness Spa & Nutrition Consultant',
+        'Travel & Luxury Concierge Manager',
+        'Public Relations & Brand Storyteller',
+      ],
       veryBad: [
         { field: 'Heavy Iron Smelting, Weapons, Explosives & High-Stress Debt Recovery', dangerReason: 'Harsh Saturn (8) and Rahu (4) vibrations shatter Moon’s delicate mental peace, triggering Vish-Yoga anxiety and financial betrayal.', conflictPlanet: 'Saturn (8) & Rahu (4)' },
         { field: 'Intraday High-Leverage Crypto / Speculative Gambling', dangerReason: 'Emotional fluctuations during waning moon phases cause impulsive losses.', conflictPlanet: 'Rahu (4)' },
@@ -924,9 +950,22 @@ export function calculateCareerAndAuraProfile(
       perfect: [
         { field: 'Education, EdTech, Coaching Institutes, Universities & Publishing', reason: 'Jupiter (Guru) is the supreme cosmic teacher, blessing knowledge enterprises with immense respect.', successRate: 97 },
         { field: 'Banking, Wealth Management, Judiciary, Law Firms & Advisory', reason: 'Brihaspati governs treasury (Dhana Karaka), dharma, and ethical counsel.', successRate: 95 },
-        { field: 'Spiritual Wellness, Temple/Religious Goods, Saffron & Organic Foods', reason: 'Pure Sattvic alignment multiplies generational goodwill and fortune.', successRate: 92 },
+        { field: 'Spiritual Wellness, Temple/Religious Goods, Saffron & Organic Foods', reason: 'Pure Sattvic alignment multiplies generational goodwill and fortune.', successRate: 93 },
+        { field: 'Corporate Training, HR Consulting, Taxation & Mutual Fund Distribution', reason: 'Jupiter expands ethical advisory practices into multi-city institutional networks.', successRate: 91 },
+        { field: 'Ayurveda, Herbal Formulations, Bookstore Chains & NGO / Foundation Leadership', reason: 'Dharmic service and pure natural remedies carry Guru’s lifelong expansion grace.', successRate: 90 },
       ],
-      professions: ['Judge / Senior Advocate', 'Chartered Accountant / Investment Banker', 'University Dean / EdTech Founder', 'Spiritual Mentor / Astrologer', 'Management Strategist'],
+      professions: [
+        'Judge / Senior High Court Advocate',
+        'Chartered Accountant / Investment Banker',
+        'University Dean / EdTech Founder',
+        'Spiritual Mentor / Vedic Astrologer',
+        'Management & Board Strategy Advisor',
+        'Wealth Manager / Certified Financial Planner',
+        'Professor / Academic Research Director',
+        'Corporate Legal Counsel (General Counsel)',
+        'Banking Branch / Regional Head',
+        'Author, Publisher & Motivational Trainer',
+      ],
       veryBad: [
         { field: 'Liquor, Tobacco, Nightclubs, Meat Processing & Casino/Betting', dangerReason: 'Violates Jupiter’s Sattvic Guru Tatva; immediately destroys family peace, reputation, and invites liver/health crises.', conflictPlanet: 'Rahu (4) & Venus (Asura)' },
         { field: 'Unethical Quick-Money Schemes or Illicit Brokerage', dangerReason: 'Triggers Guru Chandal Dosha, wiping out accumulated wealth.', conflictPlanet: 'Rahu (4)' },
@@ -938,9 +977,22 @@ export function calculateCareerAndAuraProfile(
       perfect: [
         { field: 'Software Engineering, AI, Cybersecurity, Aviation & Space Tech', reason: 'Rahu rules sudden futuristic innovations, digital networks, and airwaves.', successRate: 95 },
         { field: 'Digital Media, Viral Marketing, Cinema, Photography & Electronics', reason: 'Rahu commands mass illusion, screens, and rapid global reach.', successRate: 93 },
-        { field: 'Import-Export, Foreign Logistics, Custom Clearance & Diagnostics', reason: 'Thrives in cross-border, unconventional, and complex technical problem-solving.', successRate: 90 },
+        { field: 'Import-Export, Foreign Logistics, Custom Clearance & Diagnostics', reason: 'Thrives in cross-border, unconventional, and complex technical problem-solving.', successRate: 91 },
+        { field: 'SaaS Products, Cloud Automation, EV Tech & Smart Gadgets Distribution', reason: 'Disruptive engineering and scalable digital platforms deliver exponential growth.', successRate: 90 },
+        { field: 'Forensic Analytics, Pathology Labs, Medical Imaging & E-Gaming Studios', reason: 'Precision technology and deep analytical innovation align directly with Rahu.', successRate: 89 },
       ],
-      professions: ['AI / Software Architect', 'Aviation / Telecom Engineer', 'Digital Marketing Mogul', 'Radiologist / Diagnostic Specialist', 'Political Strategist'],
+      professions: [
+        'AI / Cloud Software Architect',
+        'Aviation / Telecom Systems Engineer',
+        'Digital Growth & Performance Marketing Head',
+        'Radiologist / Diagnostic Lab Specialist',
+        'Political & Election Campaign Strategist',
+        'Cybersecurity & Ethical Hacking Lead',
+        'Product Manager (Tech / SaaS)',
+        'Film VFX / Media Production Director',
+        'Foreign Trade & Customs Compliance Officer',
+        'Data Scientist & Quantitative Analyst',
+      ],
       veryBad: [
         { field: 'Traditional Joint-Family Cash Lending without Written Contracts', dangerReason: 'Rahu’s shadow energy causes sudden misunderstandings and unrecoverable bad debts when agreements are informal.', conflictPlanet: 'Moon (2) & Sun (1)' },
         { field: 'Slow-Moving Agricultural Commodities with Thin Margins', dangerReason: 'Causes restlessness and sudden regulatory hurdles.', conflictPlanet: 'Mars (9)' },
@@ -953,8 +1005,21 @@ export function calculateCareerAndAuraProfile(
         { field: 'Stock Market, FinTech, Trading, E-Commerce & Commercial Brokerage', reason: 'Mercury (Budha) is the prince of commerce, speed, calculation, and liquidity.', successRate: 98 },
         { field: 'Telecommunications, IT Consulting, Media, PR & International Trade', reason: 'Budha rules communication networks, negotiation, and multi-channel business.', successRate: 95 },
         { field: 'Chartered Accountancy, Logistics, Chartered Agencies & Retail Chains', reason: 'High cash-flow velocity and universal planetary friendship (Mitra with all).', successRate: 94 },
+        { field: 'D2C Online Brands, Digital Marketing Agency & Franchise Aggregation', reason: 'Fast-moving consumer commerce and omnichannel branding multiply profits rapidly.', successRate: 92 },
+        { field: 'EdTech Sales, Event Management, Corporate Gifting & Travel Tech', reason: 'Versatile networking and sharp communication win repeat B2B contracts effortlessly.', successRate: 91 },
       ],
-      professions: ['FinTech / E-Commerce Founder', 'Stock & Forex Fund Manager', 'International Trade Baron', 'CA / Financial Auditor', 'Media & PR Diplomat'],
+      professions: [
+        'FinTech / E-Commerce Founder',
+        'Stock, Equity & Forex Fund Manager',
+        'International Trade & Export Director',
+        'Chartered Accountant / Financial Auditor',
+        'Media, PR & Corporate Communications Head',
+        'Management Consultant / Business Analyst',
+        'VP of Sales & Revenue Growth',
+        'Digital Marketing & Brand Agency Lead',
+        'Supply Chain & Logistics Strategist',
+        'Company Secretary (CS) & Corporate Advisor',
+      ],
       veryBad: [
         { field: 'Monotonous Heavy Manufacturing with Long 5-Year Lock-In Cycles', dangerReason: 'Mercury thrives on speed and liquidity; locking all capital in illiquid heavy factories drains mental vitality.', conflictPlanet: 'Saturn (8)' },
         { field: 'Isolated Manual Labor with Zero Client Interaction', dangerReason: 'Blocks Budha’s vocal and commercial genius.', conflictPlanet: 'Ketu (7)' },
@@ -967,10 +1032,23 @@ export function calculateCareerAndAuraProfile(
         { field: 'Luxury Fashion, Cosmetics, Diamonds/Jewellery, Perfumes & Lifestyle', reason: 'Venus (Shukra) rules glamour, beauty, opulence, and magnetic attraction.', successRate: 97 },
         { field: 'Five-Star Hotels, Fine Dining, Wedding Planning, Cinema & Music', reason: 'Shukra blesses entertainment, celebration, and high-margin luxury hospitality.', successRate: 95 },
         { field: 'Luxury Automobiles, Interior Architecture & Aesthetic Clinics', reason: 'Attracts affluent clientele and repeat premium referrals effortlessly.', successRate: 93 },
+        { field: 'Designer Apparel Boutique, Home Decor, Furnishing & Art Galleries', reason: 'Refined taste and visual harmony create strong brand loyalty and premium margins.', successRate: 92 },
+        { field: 'Wellness Retreats, Salon & Skincare Chains, Gourmet Confectionery & PR', reason: 'Venusian charm and sensory delight ensure high word-of-mouth growth.', successRate: 91 },
       ],
-      professions: ['Luxury Brand Founder', 'Celebrity Architect / Interior Designer', 'Cosmetic Dermatologist', 'Film / Music Producer', 'Hospitality & Event Mogul'],
+      professions: [
+        'Luxury & Lifestyle Brand Founder',
+        'Celebrity Architect / Interior Designer',
+        'Cosmetic Dermatologist / Aesthetic Doctor',
+        'Film, OTT & Music Producer / Director',
+        'Hospitality, Resort & Luxury Event Mogul',
+        'Fashion Stylist / Apparel Merchandising Head',
+        'Gemologist & Fine Jewellery Designer',
+        'Creative Art Director / Brand Designer',
+        'Public Relations & Influencer Agency Head',
+        'Luxury Real Estate & Penthouse Consultant',
+      ],
       veryBad: [
-        { field: 'Scrap Metal, Coal, Cremation/Mortuary Services & Harsh Chemical Plants', dangerReason: 'Dull,polluted environments extinguish Venus’s Lakshmi grace, leading to cash-flow drought and health decline.', conflictPlanet: 'Saturn / Ketu' },
+        { field: 'Scrap Metal, Coal, Cremation/Mortuary Services & Harsh Chemical Plants', dangerReason: 'Dull, polluted environments extinguish Venus’s Lakshmi grace, leading to cash-flow drought and health decline.', conflictPlanet: 'Saturn / Ketu' },
         { field: 'Aggressive Litigation / Conflict-Heavy Debt Collection', dangerReason: 'Destroys the peace and charm required for Shukra’s prosperity.', conflictPlanet: 'Mars (9)' },
       ],
       auraColor: 'Iridescent Diamond-Pink & Opal Aura',
@@ -980,9 +1058,22 @@ export function calculateCareerAndAuraProfile(
       perfect: [
         { field: 'Occult Sciences, Astrology, Fortune Reading, Aura Healing & Yoga', reason: 'Ketu is the supreme Moksha-karaka, granting clairvoyant intuition and healing siddhi.', successRate: 98 },
         { field: 'Deep R&D, Data Science, Pharmaceuticals, Cybersecurity & Forensics', reason: 'Ketu pierces to the root of hidden mysteries and microscopic research.', successRate: 94 },
-        { field: 'Export of Herbs, Spiritual Tourism, Writing & Niche Consulting', reason: 'Thrives as an independent authority rather than a conventional crowd follower.', successRate: 91 },
+        { field: 'Export of Herbs, Spiritual Tourism, Writing & Niche Consulting', reason: 'Thrives as an independent authority rather than a conventional crowd follower.', successRate: 92 },
+        { field: 'Ayurvedic / Homeopathic Wellness Brand, Meditation Apps & Retreats', reason: 'Holistic inner transformation and authentic natural healing resonate deeply with Ketu.', successRate: 91 },
+        { field: 'Specialized IT Architecture, Patent Advisory & Technical Auditing', reason: 'Deep focus and investigative brilliance yield unmatched specialist fees.', successRate: 90 },
       ],
-      professions: ['Master Astrologer / Energy Healer', 'Research Scientist / Data Architect', 'Forensic / Cybersecurity Expert', 'Philosopher / Author', 'Alternative Medicine Specialist'],
+      professions: [
+        'Master Astrologer / Energy & Aura Healer',
+        'Research Scientist / Principal Data Architect',
+        'Forensic & Cybersecurity Investigator',
+        'Published Author / Spiritual Philosopher',
+        'Alternative Medicine & Ayurveda Specialist',
+        'Clinical Research & Pharma R&D Lead',
+        'Yoga Acharya & Mindfulness Coach',
+        'Independent Strategy & Risk Auditor',
+        'Documentary Filmmaker / Investigative Journalist',
+        'AI Research Engineer / Systems Analyst',
+      ],
       veryBad: [
         { field: 'Noisy Mass-Market Retail or Multi-Partner Political Ventures', dangerReason: 'Ketu detests superficial politics and noisy crowds; blind partnerships lead to sudden betrayal.', conflictPlanet: 'Mars / Mercury' },
         { field: 'High-Debt Real Estate Speculation', dangerReason: 'Ketu is detached from material hoarding; over-leveraging invites sudden write-offs.', conflictPlanet: 'Saturn (8)' },
@@ -995,8 +1086,21 @@ export function calculateCareerAndAuraProfile(
         { field: 'Real Estate, Infrastructure, Construction, Mining, Steel & Manufacturing', reason: 'Saturn (Shani) is the undisputed lord of land (Bhumi), iron, machinery, and monumental scale.', successRate: 96 },
         { field: 'Judiciary, Corporate Law, Insurance, Oil/Gas & Heavy Logistics', reason: 'Shani rewards long-term endurance, compliance, and structured empires.', successRate: 94 },
         { field: 'Agriculture, Warehousing, Mass Employment Enterprises & Finance', reason: 'Generates massive compounding wealth after age 32–36 through karmic justice.', successRate: 92 },
+        { field: 'Commercial Leasing, Cold Storage, Fleet Transport & Industrial Supply', reason: 'Asset-backed recurring cashflows align directly with Saturn’s disciplined durability.', successRate: 91 },
+        { field: 'Audit Firms, Compliance Tech, Pension/Wealth Advisory & Turnaround Consulting', reason: 'Shani grants authoritative mastery over governance, law, and long-term asset preservation.', successRate: 90 },
       ],
-      professions: ['Real Estate / Infrastructure Developer', 'Supreme/High Court Advocate', 'Industrialist / Factory Owner', 'Insurance & Pension Fund Head', 'Mining & Energy Executive'],
+      professions: [
+        'Real Estate / Infrastructure Developer',
+        'Supreme / High Court Advocate & Jurist',
+        'Industrialist / Manufacturing Plant Director',
+        'Insurance, Risk & Pension Fund Head',
+        'Mining, Oil & Heavy Energy Executive',
+        'Chief Financial Officer (CFO) / Statutory Auditor',
+        'Corporate Compliance & Governance Officer',
+        'Supply Chain, Warehousing & Fleet Director',
+        'Private Equity / Asset Reconstruction Manager',
+        'Senior Civil / Mechanical Project Director',
+      ],
       veryBad: [
         { field: 'Get-Rich-Quick Day Trading, Lottery, or Impulsive Short-Term Flips', dangerReason: 'Shani punishes shortcuts severely; speculative gambling results in instant karmic wipeout.', conflictPlanet: 'Rahu / Sun' },
         { field: 'Unethical Labor Exploitation or Tax Evasion', dangerReason: 'Saturn is the Supreme Judge (Dharmaraj); any injustice to workers triggers immediate downfall.', conflictPlanet: 'Sun (1)' },
@@ -1009,8 +1113,21 @@ export function calculateCareerAndAuraProfile(
         { field: 'Defense, Police, Security Agencies, Sports, Fitness & Martial Arts', reason: 'Mars (Mangal) is the celestial commander-in-chief, ruling courage, stamina, and protection.', successRate: 97 },
         { field: 'Real Estate Development, Land Dealing, Civil Engineering & Construction', reason: 'Mangal is Bhumi-Putra (Son of Earth), granting extraordinary profits from land and property.', successRate: 95 },
         { field: 'Surgery, Pharmaceuticals, Fire/Electrical Engineering & High-End Restaurants', reason: 'Masters fire, surgical precision, and high-energy execution.', successRate: 93 },
+        { field: 'Gym Chains, Sports Nutrition, Physiotherapy Clinics & Adventure Tourism', reason: 'Dynamic physical vitality and leadership inspire massive loyal communities.', successRate: 92 },
+        { field: 'Industrial Hardware, Solar/Electrical Contracting & Crisis Management Services', reason: 'Decisive action and fearless execution win high-ticket turnkey contracts.', successRate: 90 },
       ],
-      professions: ['Real Estate / Land Magnate', 'Defense / Police Commander', 'Orthopedic / Trauma Surgeon', 'Sports / Fitness Brand Founder', 'Civil & Structural Engineer'],
+      professions: [
+        'Real Estate & Land Development Magnate',
+        'Defense / Police / Paramilitary Commander',
+        'Orthopedic / Trauma / Dental Surgeon',
+        'Sports & Fitness Brand Founder / Coach',
+        'Civil, Electrical & Structural Engineer',
+        'Emergency Medicine / ICU Specialist',
+        'Corporate Turnaround & Operations Head',
+        'Fire Safety & Industrial Security Director',
+        'Restaurateur / Culinary Operations Head',
+        'Venture Builder & High-Growth Sales Director',
+      ],
       veryBad: [
         { field: 'Slow, Passive, Micro-Managed Clerical Jobs with Indecisive Bosses', dangerReason: 'Frustrates Martian warrior vitality, causing explosive arguments and abrupt resignations.', conflictPlanet: 'Saturn (8) & Rahu (4)' },
         { field: 'Delicate Sentiment-Driven Partnerships with Overly Timid Associates', dangerReason: 'Pace mismatch leads to friction.', conflictPlanet: 'Moon (2)' },
@@ -1022,17 +1139,32 @@ export function calculateCareerAndAuraProfile(
 
   const mData = businessDatabase[mulank] || businessDatabase[1];
   const bData = businessDatabase[bhagyank] || businessDatabase[5];
+  const nData = businessDatabase[namank] || bData;
 
-  // Combine top perfect businesses from Mulank and Bhagyank
+  // Combine top perfect businesses from Mulank, Bhagyank & Namank (6-7 distinct high-yield business options)
   const perfectBusinesses = [
-    ...mData.perfect.map((p) => ({ ...p, governingPlanet: `${mPlanet.planet} (Mulank ${mulank})` })),
+    ...mData.perfect.slice(0, 4).map((p) => ({ ...p, governingPlanet: `${mPlanet.planet} (Mulank ${mulank})` })),
     ...bData.perfect
-      .filter((bp) => !mData.perfect.some((mp) => mp.field === bp.field))
-      .slice(0, 2)
+      .filter((bp) => !mData.perfect.slice(0, 4).some((mp) => mp.field === bp.field))
+      .slice(0, 3)
       .map((p) => ({ ...p, governingPlanet: `${bPlanet.planet} (Bhagyank ${bhagyank})` })),
   ];
+  if (perfectBusinesses.length < 6) {
+    const extraFromNamank = nData.perfect
+      .filter((np) => !perfectBusinesses.some((pb) => pb.field === np.field))
+      .slice(0, 6 - perfectBusinesses.length)
+      .map((p) => ({ ...p, governingPlanet: `${PLANETARY_PROFILES[namank]?.planet || bPlanet.planet} (Namank ${namank})` }));
+    perfectBusinesses.push(...extraFromNamank);
+  }
 
-  const favorableProfessions = Array.from(new Set([...mData.professions, ...bData.professions]));
+  // Combine rich Executive, Corporate, Govt & Specialist Job Roles (12-16 unique options)
+  const favorableProfessions = Array.from(
+    new Set([
+      ...mData.professions,
+      ...bData.professions.slice(0, 6),
+      ...nData.professions.slice(0, 3),
+    ])
+  ).slice(0, 15);
 
   const veryBadBusinesses = [
     ...mData.veryBad,
@@ -1088,28 +1220,40 @@ export function calculateCareerAndAuraProfile(
 
   const goodBusinesses = [
     {
-      field: 'Digital Commerce, Strategic Advisory & Professional Services',
-      reason: `Strong secondary resonance with ${bPlanet.planet} (Bhagyank ${bhagyank}) and Namank ${namank} for scalable service revenue.`,
-      successRate: 88,
+      field: 'Digital Commerce, D2C Online Store & Strategic Consulting',
+      reason: `Strong secondary resonance with ${bPlanet.planet} (Bhagyank ${bhagyank}) and Namank ${namank} for scalable service & online revenue.`,
+      successRate: 89,
       governingPlanet: `${bPlanet.planet} (${bhagyank})`,
     },
     {
-      field: 'Real Estate Consulting, Architecture & Vastu/Interior Solutions',
+      field: 'Real Estate Advisory, Interior Design & Vastu Solutions',
       reason: 'Grounded earthly returns when structured with proper legal documentation and auspicious Muhurat timing.',
-      successRate: 85,
+      successRate: 87,
       governingPlanet: 'Mercury & Venus',
     },
     {
-      field: 'Export-Import, Wellness Products & Specialized Distribution',
-      reason: `Harmonizes with ${mPlanet.planet}'s elemental flow for steady multi-city expansion.`,
-      successRate: 84,
+      field: 'Export-Import, Organic Wellness Products & Regional Distribution',
+      reason: `Harmonizes with ${mPlanet.planet}'s elemental flow for steady multi-city expansion and repeat B2B orders.`,
+      successRate: 86,
       governingPlanet: `${mPlanet.planet} (${mulank})`,
     },
     {
-      field: 'Education, Training Academies & Financial Planning',
-      reason: 'Sattvic knowledge-sharing multiplies long-term goodwill and client retention.',
-      successRate: 82,
+      field: 'Education, Skill-Training Academies & Financial / Tax Advisory',
+      reason: 'Sattvic knowledge-sharing multiplies long-term goodwill, referrals, and stable client retention.',
+      successRate: 85,
       governingPlanet: 'Jupiter (Guru)',
+    },
+    {
+      field: 'Boutique Agency (Branding, Social Media, HR Staffing or Events)',
+      reason: 'Low-overhead, high-margin client service model that scales smoothly through networking and credibility.',
+      successRate: 84,
+      governingPlanet: 'Mercury (Budha)',
+    },
+    {
+      field: 'Franchise Outlets, Healthcare Diagnostics & Specialty Retail',
+      reason: 'Proven operational systems reduce risk while building dependable monthly recurring cash flow.',
+      successRate: 83,
+      governingPlanet: `${mPlanet.planet} & ${bPlanet.planet}`,
     },
   ];
 

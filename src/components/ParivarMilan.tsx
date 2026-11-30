@@ -563,7 +563,7 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                   No Family Members Added Yet
                 </h4>
                 <p className="text-xs sm:text-sm text-slate-300">
-                  Click the <strong className="text-amber-300">+ Add Family Member</strong> button below to open the form for Family Member #1 (Father, Mother, Spouse, Son, Daughter, Brother, Sister, etc.).
+                  Click the <strong className="text-amber-300">+ Add Family Member</strong> button below to open the form for Member #1 (Father, Mother, Spouse, Son, Daughter, Brother, Sister, Business Partner, Others, etc.).
                 </p>
               </div>
               <button
@@ -709,7 +709,11 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                             2. Relation with Client ({profile.name}) *
                           </label>
                           <select
-                            value={member.relation}
+                            value={
+                              member.relation === 'Other Family Member'
+                                ? 'Others'
+                                : member.relation
+                            }
                             onChange={(e) =>
                               handleFieldChange(member.id, {
                                 relation: e.target.value as FamilyRelationType,

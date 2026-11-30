@@ -1464,18 +1464,26 @@ function build18PageMasterDossier(
       ],
     },
 
-    // PAGE 3: Complete Career & Business Suitability (Perfect, Good, Hostile, Professions & All 6 Remedies)
+    // PAGE 3: Complete Career, Executive Roles & Business Suitability (Professions, Supreme, Supportive, Hostile & All 6 Remedies)
     {
       pageNumber: 3,
       moduleKey: 'nameAndCareer',
-      chapterTag: 'CHAPTER 03 • COMPLETE CAREER, BUSINESS & 6-PILLAR AURA REMEDIES',
-      title: 'COMPLETE CAREER, BUSINESS & 6-PILLAR REMEDIES',
-      subtitle: `Ideal Professions, All 4 Supreme Businesses, All 4 Supportive Businesses, All 4 Hostile Sectors & All 6 Remedies`,
+      chapterTag: 'CHAPTER 03 • FAVORABLE EXECUTIVE ROLES, BEST BUSINESSES & 6-PILLAR REMEDIES',
+      title: 'EXECUTIVE ROLES, BEST BUSINESSES & REMEDIES',
+      subtitle: `Favorable Executive & Professional Roles (${career.favorableProfessions.length}), Best Businesses (${career.perfectBusinesses.length}), Supportive Ventures (${career.goodBusinesses.length}) & All 6 Remedies`,
       bannerKey: 'name',
       sections: [
         {
-          heading: `1. IDEAL PROFESSIONS, ALL 4 SUPREME BUSINESSES & ALL 4 SUPPORTIVE BUSINESS SECTORS`,
-          subheading: `Primary Chakra: ${career.primaryChakra} • Aura Field: ${career.auraColor} • Favorable Professions: ${career.favorableProfessions.join(' • ')}`,
+          heading: `1. FAVORABLE EXECUTIVE & PROFESSIONAL ROLES (BEST JOB OPTIONS) FOR "${activeProfile.name.toUpperCase()}"`,
+          subheading: `Primary Chakra: ${career.primaryChakra} • Aura Field: ${career.auraColor} • Synthesized from Mulank ${career.mulank} (${mPlanet.planet}), Bhagyank ${career.bhagyank} (${bPlanet.planet}) & Namank ${namank}`,
+          bullets: [
+            `Top Executive & Corporate / Government / Specialist Roles (${career.favorableProfessions.length} Options): ${career.favorableProfessions.map((r, i) => `${i + 1}. ${r}`).join('  |  ')}`,
+            `Aura & Chakra Alignment: ${career.auraHealthSummary}`,
+          ],
+        },
+        {
+          heading: `2. BEST SUPREME BUSINESSES (${career.perfectBusinesses.length}), SUPPORTIVE VENTURES (${career.goodBusinesses.length}) & HOSTILE SECTORS (${career.veryBadBusinesses.length})`,
+          subheading: `Complete High-Yield Business, Agency, Side-Venture & Caution Matrix for ${activeProfile.name}`,
           table: {
             headers: ['Category & Sector Type', 'Business / Industry Field', 'Match / Planet', 'Astro-Numerological Reason & Execution Advice'],
             colWidths: [38, 46, 34, 76],
@@ -1483,13 +1491,13 @@ function build18PageMasterDossier(
               ...career.perfectBusinesses.map((item) => [
                 'SUPREME PERFECT\n(Top Priority)',
                 item.field,
-                `${item.successRate}% Match\n(${mPlanet.planet}/${bPlanet.planet})`,
+                `${item.successRate}% Match\n(${item.governingPlanet})`,
                 item.reason,
               ]),
               ...career.goodBusinesses.map((item) => [
                 'GOOD SUPPORTIVE\n(Secondary)',
                 item.field,
-                `${item.successRate}% Match\n(Friendly)`,
+                `${item.successRate}% Match\n(${item.governingPlanet})`,
                 item.reason,
               ]),
               ...career.veryBadBusinesses.map((item) => [
@@ -1502,7 +1510,7 @@ function build18PageMasterDossier(
           },
         },
         {
-          heading: '2. COMPLETE 6-PILLAR VEDIC, PRANIC, SOUND FREQUENCY (HZ) & FORTUNE REMEDIES (ALL 6 LIFE DOMAINS)',
+          heading: '3. COMPLETE 6-PILLAR VEDIC, SPIRITUAL, PRANIC, SOUND FREQUENCY (HZ) & FORTUNE REMEDIES',
           subheading: 'Complete Prescriptions with Solfeggio & Planetary Sound Frequencies (Hz) for Career, Business, Health, Relationships, Vastu & Spiritual Protection',
           gridItems: career.fortuneReadingRemedies.map((rem, idx) => ({
             title: `${idx + 1}. [${rem.category.toUpperCase()}] ${rem.title}`,

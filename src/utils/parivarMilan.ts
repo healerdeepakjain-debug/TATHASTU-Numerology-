@@ -27,6 +27,8 @@ export type FamilyRelationType =
   | 'Grandfather'
   | 'Grandmother'
   | 'Uncle / Aunt'
+  | 'Business Partner'
+  | 'Others'
   | 'Other Family Member';
 
 export const FAMILY_RELATION_OPTIONS: FamilyRelationType[] = [
@@ -42,7 +44,8 @@ export const FAMILY_RELATION_OPTIONS: FamilyRelationType[] = [
   'Grandfather',
   'Grandmother',
   'Uncle / Aunt',
-  'Other Family Member',
+  'Business Partner',
+  'Others',
 ];
 
 export interface ParivarMemberRecord {

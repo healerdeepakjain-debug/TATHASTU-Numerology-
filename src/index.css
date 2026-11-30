@@ -909,63 +909,86 @@ body .a4-sheet-page table {
 }
 
 /* ============================================================================
-   EASY-READABLE HANDWRITTEN MANUSCRIPT STYLE FOR ALL A4 REPORT & PDF SHEETS
-   Applies consistently across Print Preview, PDF Download Capture & Print
+   ULTRA-CRISP EDITORIAL TYPOGRAPHY FOR ALL A4 REPORT & PDF SHEETS
+   Replaces soft cursive fonts with razor-sharp Plus Jakarta Sans + Cinzel +
+   Noto Sans Devanagari across Print Preview, HD PDF Capture & Print
    ============================================================================ */
 .a4-sheet-page,
 .a4-pdf-capture-mode .a4-sheet-page {
-  font-family: 'Kalam', 'Segoe Print', 'Bradley Hand', cursive !important;
-  letter-spacing: 0.012em;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-weight: 500;
+  letter-spacing: 0.004em;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
+  font-optical-sizing: auto;
+}
+
+.a4-sheet-page *,
+.a4-pdf-capture-mode .a4-sheet-page * {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+
+.a4-sheet-page h1,
+.a4-sheet-page h2,
+.a4-sheet-page h3 {
+  font-family: 'Cinzel', 'Plus Jakarta Sans', 'Noto Sans Devanagari', Georgia, serif !important;
+  letter-spacing: 0.015em;
+  font-weight: 800;
 }
 
 .a4-sheet-page .font-serif,
-.a4-sheet-page h1,
-.a4-sheet-page h2,
-.a4-sheet-page h3,
 .a4-sheet-page h4,
 .a4-sheet-page h5 {
-  font-family: 'Caveat', 'Kalam', cursive !important;
-  letter-spacing: 0.018em;
-}
-
-.a4-sheet-page .font-mono {
-  font-family: 'Kalam', 'Segoe Print', cursive !important;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  letter-spacing: 0.008em;
   font-weight: 700;
 }
 
-/* Elevate main report body typography to comfortable, effortless handwritten reading size with generous Kalam line spacing */
+.a4-sheet-page .font-mono {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* Crisp, comfortable editorial reading size with sharp line metrics */
 .a4-sheet-page .a4-page-main-content {
-  font-family: 'Kalam', 'Segoe Print', cursive !important;
-  font-size: 13px !important;
-  line-height: 1.45 !important;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 11.8px !important;
+  line-height: 1.42 !important;
+  font-weight: 500;
 }
 
 .a4-sheet-page .a4-page-main-content h2 {
-  font-size: 22px !important;
-  line-height: 1.2 !important;
-  font-weight: 700 !important;
+  font-size: 18px !important;
+  line-height: 1.22 !important;
+  font-weight: 800 !important;
 }
 
 .a4-sheet-page .a4-page-main-content h3 {
-  font-size: 20px !important;
-  line-height: 1.22 !important;
-  font-weight: 700 !important;
+  font-size: 16.2px !important;
+  line-height: 1.24 !important;
+  font-weight: 800 !important;
 }
 
 .a4-sheet-page .a4-page-main-content h4 {
-  font-size: 17.5px !important;
-  line-height: 1.25 !important;
-  font-weight: 700 !important;
+  font-size: 14.2px !important;
+  line-height: 1.26 !important;
+  font-weight: 800 !important;
 }
 
 .a4-sheet-page .a4-page-main-content h5 {
-  font-size: 16px !important;
-  line-height: 1.26 !important;
-  font-weight: 700 !important;
+  font-size: 13px !important;
+  line-height: 1.28 !important;
+  font-weight: 800 !important;
 }
 
-/* Lift micro utility sizes inside report body to easy-readable handwritten scale with non-overlapping line height */
+/* Lift micro utility sizes inside report body to crystal-clear legible editorial scale */
 .a4-sheet-page .a4-page-main-content [class*="text-[6"],
 .a4-sheet-page .a4-page-main-content [class*="text-[7"],
 .a4-sheet-page .a4-page-main-content [class*="text-[8"],
@@ -973,86 +996,88 @@ body .a4-sheet-page table {
 .a4-sheet-page .a4-page-main-content [class*="text-[10"],
 .a4-sheet-page .a4-page-main-content [class*="text-[11"],
 .a4-sheet-page .a4-page-main-content .text-xs {
-  font-size: 12.6px !important;
-  line-height: 1.46 !important;
+  font-size: 11.4px !important;
+  line-height: 1.42 !important;
 }
 
 .a4-sheet-page .a4-page-main-content .leading-tight,
 .a4-sheet-page .a4-page-main-content .leading-snug,
 .a4-sheet-page .a4-page-main-content .leading-none {
-  line-height: 1.44 !important;
+  line-height: 1.4 !important;
 }
 
 .a4-sheet-page .a4-page-main-content p,
 .a4-sheet-page .a4-page-main-content li {
-  font-size: 12.8px !important;
-  line-height: 1.48 !important;
+  font-size: 11.6px !important;
+  line-height: 1.44 !important;
 }
 
 .a4-sheet-page .a4-page-main-content .a4-badge-wrap {
-  font-size: 11.4px !important;
-  line-height: 1.35 !important;
+  font-size: 10.6px !important;
+  line-height: 1.32 !important;
+  font-weight: 700 !important;
 }
 
 .a4-sheet-page .a4-page-main-content table th {
-  font-family: 'Caveat', 'Kalam', cursive !important;
-  font-size: 14.5px !important;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif !important;
+  font-size: 11.8px !important;
   line-height: 1.28 !important;
-  font-weight: 700 !important;
+  font-weight: 800 !important;
 }
 
 .a4-sheet-page .a4-page-main-content table td,
 .a4-sheet-page .a4-page-main-content table td * {
-  font-size: 11.6px !important;
-  line-height: 1.42 !important;
+  font-size: 10.8px !important;
+  line-height: 1.38 !important;
 }
 
 /* Keep Page 1 Index table bold, full-page & effortlessly legible down to the Sankalpa box */
 .a4-sheet-page .a4-page-main-content .a4-index-table-body,
 .a4-sheet-page .a4-page-main-content .a4-index-table-body * {
-  font-size: 12.6px !important;
-  line-height: 1.38 !important;
+  font-size: 11.5px !important;
+  line-height: 1.36 !important;
 }
 
 .a4-sheet-page .a4-page-main-content .a4-index-table-head,
 .a4-sheet-page .a4-page-main-content .a4-index-table-head * {
-  font-family: 'Caveat', 'Kalam', cursive !important;
-  font-size: 15px !important;
-  line-height: 1.24 !important;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif !important;
+  font-size: 12.2px !important;
+  line-height: 1.25 !important;
+  font-weight: 800 !important;
 }
 
-/* Compact handwritten scale for Merged Page 4 (Letter Breakdown + 3-Way Audit + Harmonized Spellings + 41-Day Protocol) */
+/* Compact crisp scale for Merged Page 4 (Letter Breakdown + 3-Way Audit + Harmonized Spellings + 41-Day Protocol) */
 .a4-sheet-page .a4-page-main-content .a4-compact-page4,
 .a4-sheet-page .a4-page-main-content .a4-compact-page4 p,
 .a4-sheet-page .a4-page-main-content .a4-compact-page4 li,
 .a4-sheet-page .a4-page-main-content .a4-compact-page4 [class*="text-["],
 .a4-sheet-page .a4-page-main-content .a4-compact-page4 .text-xs {
-  font-size: 10.6px !important;
-  line-height: 1.3 !important;
+  font-size: 9.8px !important;
+  line-height: 1.28 !important;
 }
 
 .a4-sheet-page .a4-page-main-content .a4-compact-page4 h4,
 .a4-sheet-page .a4-page-main-content .a4-compact-page4 h5 {
-  font-size: 14px !important;
-  line-height: 1.18 !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
 }
 
 .a4-sheet-page .a4-page-main-content .a4-compact-page4 .a4-badge-wrap {
-  font-size: 9.6px !important;
-  line-height: 1.22 !important;
+  font-size: 9px !important;
+  line-height: 1.2 !important;
 }
 
-/* Compact handwritten scale for Single-Page 7-Day Per-Day Planetary Rhythm (Sunday to Saturday on ONE page) */
+/* Compact crisp scale for Single-Page 7-Day Per-Day Planetary Rhythm (Sunday to Saturday on ONE page) */
 .a4-sheet-page .a4-page-main-content .a4-compact-7day,
 .a4-sheet-page .a4-page-main-content .a4-compact-7day p,
 .a4-sheet-page .a4-page-main-content .a4-compact-7day [class*="text-["],
 .a4-sheet-page .a4-page-main-content .a4-compact-7day .text-xs {
-  font-size: 10.8px !important;
+  font-size: 10px !important;
   line-height: 1.28 !important;
 }
 
 .a4-sheet-page .a4-page-main-content .a4-compact-7day .a4-7day-title {
-  font-size: 11.4px !important;
+  font-size: 10.6px !important;
   line-height: 1.22 !important;
 }
 
@@ -1061,18 +1086,18 @@ body .a4-sheet-page table {
 .a4-sheet-page .a4-page-main-content .a4-koota-enlarged p,
 .a4-sheet-page .a4-page-main-content .a4-koota-enlarged [class*="text-["],
 .a4-sheet-page .a4-page-main-content .a4-koota-enlarged .text-xs {
-  font-size: 13.8px !important;
-  line-height: 1.42 !important;
+  font-size: 12.6px !important;
+  line-height: 1.4 !important;
 }
 
 .a4-sheet-page .a4-page-main-content .a4-koota-enlarged .a4-koota-title {
-  font-size: 15px !important;
+  font-size: 13.8px !important;
   line-height: 1.24 !important;
 }
 
 .a4-sheet-page .a4-page-main-content .a4-koota-enlarged .a4-badge-wrap {
-  font-size: 12px !important;
-  line-height: 1.28 !important;
+  font-size: 11px !important;
+  line-height: 1.26 !important;
 }
 
 /* Enlarged, full height x width typography for 4-Page 12-Month All-India Festivals */
@@ -1080,70 +1105,76 @@ body .a4-sheet-page table {
 .a4-sheet-page .a4-page-main-content .a4-festivals-fullpage p,
 .a4-sheet-page .a4-page-main-content .a4-festivals-fullpage [class*="text-["],
 .a4-sheet-page .a4-page-main-content .a4-festivals-fullpage .text-xs {
-  font-size: 13.4px !important;
-  line-height: 1.4 !important;
+  font-size: 12.2px !important;
+  line-height: 1.38 !important;
 }
 
 .a4-sheet-page .a4-page-main-content .a4-festivals-fullpage .a4-fest-title {
-  font-size: 14.6px !important;
+  font-size: 13.4px !important;
   line-height: 1.24 !important;
 }
 
 .a4-sheet-page .a4-page-main-content .a4-festivals-fullpage .a4-badge-wrap {
-  font-size: 11.8px !important;
-  line-height: 1.25 !important;
+  font-size: 10.8px !important;
+  line-height: 1.24 !important;
 }
 
 /* Keep Sacred 3x3 Lo-Shu Grid cells bold & cleanly fitted */
 .a4-sheet-page .a4-page-main-content .a4-loshu-grid-box * {
-  font-size: 11.2px !important;
+  font-size: 10.4px !important;
   line-height: 1.18 !important;
 }
 .a4-sheet-page .a4-page-main-content .a4-loshu-grid-box .a4-loshu-digits {
-  font-size: 16px !important;
+  font-size: 15px !important;
   line-height: 1.1 !important;
+  font-weight: 800 !important;
 }
 
-/* Keep header, bottom Sankalpa directive box & compact footer crisp in handwritten style without bloating height */
+/* Keep header, bottom Sankalpa directive box & compact footer razor-sharp without bloating height */
 .a4-sheet-page .a4-page-header h2 {
-  font-size: 18px !important;
-  line-height: 1.05 !important;
+  font-family: 'Cinzel', 'Plus Jakarta Sans', Georgia, serif !important;
+  font-size: 16.5px !important;
+  line-height: 1.08 !important;
+  font-weight: 800 !important;
 }
 .a4-sheet-page .a4-page-header [class*="text-["] {
-  font-size: 9.8px !important;
-  line-height: 1.15 !important;
+  font-size: 9.2px !important;
+  line-height: 1.18 !important;
 }
 .a4-sheet-page .a4-page-header .a4-header-profile-box [class*="text-["] {
-  font-size: 9.2px !important;
-  line-height: 1.14 !important;
+  font-size: 8.6px !important;
+  line-height: 1.18 !important;
 }
 .a4-sheet-page .a4-page-header .a4-header-profile-box .a4-header-profile-name {
-  font-size: 10.8px !important;
-  line-height: 1.12 !important;
+  font-size: 10.2px !important;
+  line-height: 1.14 !important;
+  font-weight: 800 !important;
 }
 .a4-sheet-page .a4-page-header .a4-header-subtitle {
-  font-size: 12px !important;
-  line-height: 1.2 !important;
+  font-size: 11px !important;
+  line-height: 1.22 !important;
   font-weight: 700 !important;
 }
 .a4-sheet-page .a4-page-header .a4-qr-caption {
-  font-size: 7px !important;
-  line-height: 1 !important;
+  font-size: 6.8px !important;
+  line-height: 1.05 !important;
+  font-weight: 700 !important;
 }
 
 .a4-sheet-page .a4-dynamic-page-spacer [class*="text-["] {
-  font-size: 10.6px !important;
-  line-height: 1.26 !important;
+  font-size: 9.8px !important;
+  line-height: 1.28 !important;
 }
 
 .a4-sheet-page .a4-compact-footer [class*="text-["] {
-  font-size: 9.2px !important;
-  line-height: 1.2 !important;
+  font-size: 8.8px !important;
+  line-height: 1.22 !important;
 }
 .a4-sheet-page .a4-compact-footer .a4-page-num-pill {
-  font-family: 'Caveat', 'Kalam', cursive !important;
-  font-size: 13.5px !important;
-  line-height: 1.1 !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-size: 11px !important;
+  line-height: 1.15 !important;
+  font-weight: 800 !important;
 }
 
 @page {
