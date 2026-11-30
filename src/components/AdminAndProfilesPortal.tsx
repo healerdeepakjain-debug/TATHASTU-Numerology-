@@ -82,6 +82,7 @@ import { HEALTH_CONCERN_OPTIONS } from '../utils/yogaPranayamaData';
 export type AdminPortalViewType =
   | 'welcome'
   | 'saved-profiles'
+  | 'healer-profile'
   | 'new-profile'
   | 'plan-upgrade'
   | 'client-portal'
@@ -453,6 +454,149 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+
+  // Healer Self-Profile & PDF Branding Editor State (Shown in Healer Login -> "My Healer Profile & PDF Details" tab)
+  const [hpName, setHpName] = useState('');
+  const [hpBrandName, setHpBrandName] = useState('');
+  const [hpMobile, setHpMobile] = useState('');
+  const [hpEmail, setHpEmail] = useState('');
+  const [hpAddress, setHpAddress] = useState('');
+  const [hpWebsite, setHpWebsite] = useState('');
+  const [hpInstagram, setHpInstagram] = useState('');
+  const [hpFacebook, setHpFacebook] = useState('');
+  const [hpYoutube, setHpYoutube] = useState('');
+  const [hpLogoUrl, setHpLogoUrl] = useState('');
+  const [hpSaving, setHpSaving] = useState(false);
+  const [hpLogoProcessing, setHpLogoProcessing] = useState(false);
+  const [hpInlineFeedback, setHpInlineFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!currentAccount || currentAccount.role !== 'healer') return;
+    setHpName(currentAccount.name || '');
+    setHpBrandName(currentAccount.healerBrandName || '');
+    setHpMobile(currentAccount.mobile || '');
+    setHpEmail(currentAccount.email || '');
+    setHpAddress(currentAccount.healerAddress || '');
+    setHpWebsite(currentAccount.healerWebsite || '');
+    setHpInstagram(currentAccount.healerInstagram || '');
+    setHpFacebook(currentAccount.healerFacebook || '');
+    setHpYoutube(currentAccount.healerYoutube || '');
+    setHpLogoUrl(currentAccount.healerLogoUrl || '');
+  }, [currentAccount]);
+
+  const compressHealerLogoFile = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read the selected image file.'));
+      reader.onload = () => {
+        const rawUrl = typeof reader.result === 'string' ? reader.result : '';
+        if (!rawUrl) {
+          reject(new Error('Invalid image data.'));
+          return;
+        }
+        const img = new Image();
+        img.onerror = () => reject(new Error('Unsupported image format. Please choose PNG, JPG, or WEBP.'));
+        img.onload = () => {
+          try {
+            const maxDim = 220;
+            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+            const targetW = Math.max(1, Math.round((img.width || maxDim) * scale));
+            const targetH = Math.max(1, Math.round((img.height || maxDim) * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(rawUrl.slice(0, 95000));
+              return;
+            }
+            ctx.clearRect(0, 0, targetW, targetH);
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+
+            // Prefer PNG to preserve transparent backgrounds when compact enough for Firestore
+            const pngUrl = canvas.toDataURL('image/png');
+            if (pngUrl.length <= 88000) {
+              resolve(pngUrl);
+              return;
+            }
+            // Fallback to JPEG with white canvas backing so large photos stay well under Firestore limit
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, targetW, targetH);
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+            let jpegUrl = canvas.toDataURL('image/jpeg', 0.84);
+            if (jpegUrl.length > 88000) {
+              jpegUrl = canvas.toDataURL('image/jpeg', 0.65);
+            }
+            resolve(jpegUrl);
+          } catch {
+            reject(new Error('Failed to process logo image.'));
+          }
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
+  const handleSaveHealerProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentAccount || currentAccount.role !== 'healer') return;
+
+    const cleanName = hpName.trim();
+    const cleanEmail = hpEmail.trim().toLowerCase();
+    const cleanMobile = hpMobile.replace(/\D/g, '').slice(-10);
+
+    if (!cleanName) {
+      const msg = 'Please enter your Healer Full Name.';
+      setHpInlineFeedback({ type: 'error', text: msg });
+      setStatusFeedback({ type: 'error', text: msg });
+      return;
+    }
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      const msg = 'Please enter a valid Email Address.';
+      setHpInlineFeedback({ type: 'error', text: msg });
+      setStatusFeedback({ type: 'error', text: msg });
+      return;
+    }
+    if (cleanMobile.length !== 10) {
+      const msg = 'Please enter a valid 10-digit Mobile / WhatsApp Number.';
+      setHpInlineFeedback({ type: 'error', text: msg });
+      setStatusFeedback({ type: 'error', text: msg });
+      return;
+    }
+
+    setHpSaving(true);
+    setHpInlineFeedback(null);
+    try {
+      const res = await adminUpdateAccount({
+        ...currentAccount,
+        name: cleanName,
+        email: cleanEmail,
+        mobile: cleanMobile,
+        healerBrandName: hpBrandName.trim(),
+        healerAddress: hpAddress.trim(),
+        healerWebsite: hpWebsite.trim(),
+        healerInstagram: hpInstagram.trim(),
+        healerFacebook: hpFacebook.trim(),
+        healerYoutube: hpYoutube.trim(),
+        healerLogoUrl: hpLogoUrl.trim(),
+      });
+      if (!res.ok) {
+        const errMsg = res.error || 'Could not save Healer Profile details.';
+        setHpInlineFeedback({ type: 'error', text: errMsg });
+        setStatusFeedback({ type: 'error', text: errMsg });
+      } else {
+        const okMsg =
+          'Healer Profile & PDF Branding saved! Your updated Name, Brand, Logo, Contact, Address & Social links will now appear automatically on all Client Report PDFs, Print Previews & Watermarks.';
+        setHpInlineFeedback({ type: 'success', text: okMsg });
+        setStatusFeedback({ type: 'success', text: okMsg });
+      }
+    } finally {
+      setHpSaving(false);
+    }
+  };
 
   if (!currentAccount) return null;
 
@@ -1090,6 +1234,8 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 truncate">
               {activeView === 'saved-profiles'
                 ? 'Saved Profiles'
+                : activeView === 'healer-profile'
+                ? 'My Healer Profile & PDF Details'
                 : activeView === 'new-profile'
                 ? 'New Profile'
                 : activeView === 'client-portal'
@@ -1108,7 +1254,7 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
             - On desktop (md:grid): always accessible for instant switching */}
         <div
           className={`${activeView !== 'welcome' ? 'hidden md:grid' : 'grid'} grid-cols-1 sm:grid-cols-2 ${
-            isAdmin ? 'lg:grid-cols-5' : 'lg:grid-cols-2'
+            isAdmin ? 'lg:grid-cols-5' : isHealer ? 'lg:grid-cols-3' : 'lg:grid-cols-2'
           } gap-2.5`}
         >
           <button
@@ -1155,6 +1301,31 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
               </div>
             </div>
           </button>
+
+          {isHealer && (
+            <button
+              type="button"
+              onClick={() => {
+                setHpInlineFeedback(null);
+                setActiveView('healer-profile');
+              }}
+              className={`p-3.5 rounded-2xl border text-left transition-all flex items-center gap-3 cursor-pointer ${
+                activeView === 'healer-profile'
+                  ? 'bg-gradient-to-r from-emerald-500/25 to-slate-900 border-emerald-400 shadow-lg'
+                  : 'bg-slate-950/90 border-emerald-500/30 hover:border-emerald-400/60'
+              }`}
+            >
+              <Edit3 className="w-5 h-5 text-emerald-400 shrink-0" />
+              <div>
+                <div className="font-serif font-bold text-xs sm:text-sm text-amber-100">
+                  My Healer Profile &amp; PDF Branding
+                </div>
+                <div className="text-[10px] text-emerald-300/80">
+                  Edit Name, Brand, Logo, Contact, Address &amp; Socials for PDF
+                </div>
+              </div>
+            </button>
+          )}
 
           {isAdmin && (
             <button
@@ -1284,30 +1455,55 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHpInlineFeedback(null);
+                    setActiveView('healer-profile');
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer shadow"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Edit Profile &amp; PDF Details</span>
+                </button>
                 <label className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
-                  <span>Upload Healer Logo</span>
+                  <span>{hpLogoProcessing ? 'Processing...' : 'Upload Healer Logo'}</span>
                   <input
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={(e) => {
+                    onChange={async (e) => {
                       const file = e.target.files?.[0];
+                      e.target.value = '';
                       if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = async () => {
-                        if (typeof reader.result === 'string') {
-                          await adminUpdateAccount({
-                            ...currentAccount,
-                            healerLogoUrl: reader.result,
-                          });
+                      setHpLogoProcessing(true);
+                      try {
+                        const compressedUrl = await compressHealerLogoFile(file);
+                        const res = await adminUpdateAccount({
+                          ...currentAccount,
+                          healerLogoUrl: compressedUrl,
+                        });
+                        if (res.ok) {
+                          setHpLogoUrl(compressedUrl);
                           setStatusFeedback({
                             type: 'success',
                             text: 'Your Healer Brand Logo & Report Watermark has been updated!',
                           });
+                        } else {
+                          setStatusFeedback({
+                            type: 'error',
+                            text: res.error || 'Could not save Healer Logo.',
+                          });
                         }
-                      };
-                      reader.readAsDataURL(file);
+                      } catch (err) {
+                        setStatusFeedback({
+                          type: 'error',
+                          text: err instanceof Error ? err.message : 'Could not process logo image.',
+                        });
+                      } finally {
+                        setHpLogoProcessing(false);
+                      }
                     }}
                   />
                 </label>
@@ -1490,6 +1686,363 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
                   </div>
                 );
               })}
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          VIEW 1B: MY HEALER PROFILE & PDF BRANDING (HEALER SELF-EDIT TAB)
+         ===================================================================== */}
+      {activeView === 'healer-profile' && isHealer && (
+        <div className="space-y-6">
+          <div className="rounded-3xl bg-slate-900/95 border-2 border-emerald-500/40 p-5 sm:p-8 shadow-2xl space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-500/20 pb-4">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 block">
+                  WHITE-LABEL HEALER IDENTITY • SYNCED WITH ALL CLIENT REPORT PDFs
+                </span>
+                <h3 className="font-serif text-xl font-black text-amber-100">
+                  My Healer Profile &amp; Report PDF Branding
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Enter or edit all details you want printed on your Client PDF Reports (Header, Footer, Center Watermark, Attestation Seal &amp; WhatsApp Share).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveView('saved-profiles')}
+                className="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-amber-500/35 text-amber-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+              >
+                <FolderOpen className="w-3.5 h-3.5 text-amber-400" />
+                <span>Back to Saved Profiles</span>
+              </button>
+            </div>
+
+            {hpInlineFeedback && (
+              <div
+                className={`p-3.5 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-3 ${
+                  hpInlineFeedback.type === 'success'
+                    ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-200'
+                    : 'bg-rose-950/80 border-rose-500/50 text-rose-200'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  {hpInlineFeedback.type === 'success' ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                  )}
+                  <span>{hpInlineFeedback.text}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHpInlineFeedback(null)}
+                  className="text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveHealerProfile} className="space-y-6">
+              {/* Brand Logo & PDF Center Watermark Card */}
+              <div className="rounded-2xl bg-slate-950/90 border border-emerald-500/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="w-20 h-20 rounded-2xl border-2 border-emerald-400/70 bg-slate-900 overflow-hidden flex items-center justify-center shrink-0 shadow-lg">
+                    <img
+                      src={hpLogoUrl || TATHASTU_LOGO_PATH}
+                      alt={hpBrandName || hpName || 'Healer Brand Logo'}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-xs font-bold text-emerald-300 uppercase tracking-wider">
+                      Healer Brand Logo &amp; PDF Watermark
+                    </div>
+                    <p className="text-[11px] text-slate-300 max-w-md">
+                      Upload your center logo (PNG, JPG or WEBP). It automatically appears in the top-left of every PDF page header and as a soft watermark in the page background.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{hpLogoProcessing ? 'Processing Logo...' : 'Upload Logo'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        setHpLogoProcessing(true);
+                        setHpInlineFeedback(null);
+                        try {
+                          const compressedUrl = await compressHealerLogoFile(file);
+                          setHpLogoUrl(compressedUrl);
+                          setHpInlineFeedback({
+                            type: 'success',
+                            text: 'Logo loaded in preview! Click "Save Healer Profile & Update All PDFs" below to save it permanently.',
+                          });
+                        } catch (err) {
+                          setHpInlineFeedback({
+                            type: 'error',
+                            text: err instanceof Error ? err.message : 'Could not process the selected logo image.',
+                          });
+                        } finally {
+                          setHpLogoProcessing(false);
+                        }
+                      }}
+                    />
+                  </label>
+                  {hpLogoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setHpLogoUrl('')}
+                      className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-rose-500/40 text-rose-200 font-bold text-xs cursor-pointer"
+                    >
+                      Reset Default Logo
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Section 1: Identity & Contact Details */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-amber-300 border-b border-amber-500/20 pb-2">
+                  1. Healer Name, Brand &amp; Contact Information (Shown on PDF Header &amp; Footer)
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-[11px] font-bold text-amber-300 block mb-1">
+                      Healer Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={120}
+                      value={hpName}
+                      onChange={(e) => setHpName(e.target.value)}
+                      placeholder="e.g., Healer Deepak Jain"
+                      className="w-full bg-slate-950 border border-amber-500/35 focus:border-emerald-400 outline-none rounded-xl px-3.5 py-2.5 text-xs text-amber-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-emerald-300 block mb-1">
+                      Brand / Spiritual Center Name (PDF Title Banner)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={140}
+                      value={hpBrandName}
+                      onChange={(e) => setHpBrandName(e.target.value)}
+                      placeholder="e.g., TATHASTU Divine Healing Center"
+                      className="w-full bg-slate-950 border border-emerald-500/35 focus:border-emerald-400 outline-none rounded-xl px-3.5 py-2.5 text-xs text-emerald-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-amber-300 block mb-1">
+                      Mobile / WhatsApp Number (10 Digits) *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      maxLength={15}
+                      value={hpMobile}
+                      onChange={(e) => setHpMobile(e.target.value)}
+                      placeholder="10-digit mobile number"
+                      className="w-full bg-slate-950 border border-amber-500/35 focus:border-emerald-400 outline-none rounded-xl px-3.5 py-2.5 text-xs text-amber-100 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-amber-300 block mb-1">
+                      Email Address *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      maxLength={160}
+                      value={hpEmail}
+                      onChange={(e) => setHpEmail(e.target.value)}
+                      placeholder="yourname@example.com"
+                      className="w-full bg-slate-950 border border-amber-500/35 focus:border-emerald-400 outline-none rounded-xl px-3.5 py-2.5 text-xs text-amber-100"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="text-[11px] font-bold text-emerald-300 block mb-1">
+                      Clinic / Spiritual Center Full Address (Shown in PDF Footer &amp; Seal)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={300}
+                      value={hpAddress}
+                      onChange={(e) => setHpAddress(e.target.value)}
+                      placeholder="e.g., Shop No. 12, Civil Lines, Jaipur, Rajasthan — 302006"
+                      className="w-full bg-slate-950 border border-emerald-500/35 focus:border-emerald-400 outline-none rounded-xl px-3.5 py-2.5 text-xs text-emerald-100"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 2: Website & Social Media Handles */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-amber-300 border-b border-amber-500/20 pb-2">
+                  2. Website &amp; Social Media Links (Shown in Report PDF Footer)
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-[11px] font-bold text-sky-300 block mb-1">
+                      Website URL
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={240}
+                      value={hpWebsite}
+                      onChange={(e) => setHpWebsite(e.target.value)}
+                      placeholder="e.g., www.yourhealingcenter.com"
+                      className="w-full bg-slate-950 border border-sky-500/35 focus:border-emerald-400 outline-none rounded-xl px-3.5 py-2.5 text-xs text-sky-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-pink-300 block mb-1">
+                      Instagram Handle / Link
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={140}
+                      value={hpInstagram}
+                      onChange={(e) => setHpInstagram(e.target.value)}
+                      placeholder="e.g., @your_instagram_handle"
+                      className="w-full bg-slate-950 border border-pink-500/35 focus:border-emerald-400 outline-none rounded-xl px-3.5 py-2.5 text-xs text-pink-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-blue-300 block mb-1">
+                      Facebook Page
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={140}
+                      value={hpFacebook}
+                      onChange={(e) => setHpFacebook(e.target.value)}
+                      placeholder="e.g., fb.com/yourcenterpage"
+                      className="w-full bg-slate-950 border border-blue-500/35 focus:border-emerald-400 outline-none rounded-xl px-3.5 py-2.5 text-xs text-blue-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-rose-300 block mb-1">
+                      YouTube Channel
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={140}
+                      value={hpYoutube}
+                      onChange={(e) => setHpYoutube(e.target.value)}
+                      placeholder="e.g., youtube.com/@yourchannel"
+                      className="w-full bg-slate-950 border border-rose-500/35 focus:border-emerald-400 outline-none rounded-xl px-3.5 py-2.5 text-xs text-rose-100"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Live PDF Header & Footer Preview */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-amber-400" />
+                    Live Report PDF Header &amp; Footer Preview
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    Exact details printed on every Client Report PDF page
+                  </span>
+                </div>
+                <div className="rounded-2xl border-2 border-amber-500/40 bg-slate-950 overflow-hidden shadow-inner">
+                  {/* Simulated PDF Header */}
+                  <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 p-3.5 border-b border-amber-500/40 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={hpLogoUrl || TATHASTU_LOGO_PATH}
+                        alt="PDF Header Logo"
+                        className="w-11 h-11 rounded-xl object-cover border border-amber-400/70 bg-slate-900 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-serif font-black text-sm text-amber-200 truncate">
+                          {hpBrandName.trim() || hpName.trim() || 'Your Brand Name'}
+                        </div>
+                        <div className="text-[11px] text-amber-100/90 truncate">
+                          Healer Name: <strong>{hpName.trim() || 'Your Name'}</strong> • 📞{' '}
+                          {hpMobile.trim() ? (hpMobile.trim().startsWith('+91') ? hpMobile.trim() : `+91 ${hpMobile.replace(/\D/g, '').slice(-10)}`) : '+91 XXXXXXXXXX'}{' '}
+                          • ✉️ {hpEmail.trim() || 'email@example.com'}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right text-[10px] text-emerald-300 font-semibold">
+                      <div>Healer: {hpName.trim() || 'Your Name'}</div>
+                      <div className="text-amber-300/80">Client Report PDF Header</div>
+                    </div>
+                  </div>
+                  {/* Simulated PDF Footer */}
+                  <div className="bg-slate-900/90 p-3 text-[11px] text-slate-200 space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-semibold text-amber-200">
+                        Healer: {hpName.trim() || 'Your Name'} —{' '}
+                        <span className="text-emerald-300">
+                          {hpBrandName.trim() || hpName.trim() || 'Your Brand'}
+                        </span>
+                      </div>
+                      <div className="font-mono text-[10px] text-slate-300">
+                        📞 {hpMobile.trim() ? (hpMobile.trim().startsWith('+91') ? hpMobile.trim() : `+91 ${hpMobile.replace(/\D/g, '').slice(-10)}`) : '+91 XXXXXXXXXX'} • ✉️ {hpEmail.trim() || 'email@example.com'}
+                      </div>
+                    </div>
+                    <div className="text-[10px] text-slate-300">
+                      📍 {hpAddress.trim() || 'Vedic, Chaldean & Pranic Energy Healing Center'}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-amber-300/90 font-mono pt-0.5">
+                      <span>🌐 {hpWebsite.trim() || 'www.tathastulight.com'}</span>
+                      <span>📸 {hpInstagram.trim() || `@${(hpName.trim() || 'healer').toLowerCase().replace(/\s+/g, '')}`}</span>
+                      <span>📘 {hpFacebook.trim() || `fb.com/${(hpName.trim() || 'healer').toLowerCase().replace(/\s+/g, '')}`}</span>
+                      <span>▶️ {hpYoutube.trim() || `youtube.com/@${(hpName.trim() || 'healer').toLowerCase().replace(/\s+/g, '')}`}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-emerald-500/20">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHpName(currentAccount.name || '');
+                    setHpBrandName(currentAccount.healerBrandName || '');
+                    setHpMobile(currentAccount.mobile || '');
+                    setHpEmail(currentAccount.email || '');
+                    setHpAddress(currentAccount.healerAddress || '');
+                    setHpWebsite(currentAccount.healerWebsite || '');
+                    setHpInstagram(currentAccount.healerInstagram || '');
+                    setHpFacebook(currentAccount.healerFacebook || '');
+                    setHpYoutube(currentAccount.healerYoutube || '');
+                    setHpLogoUrl(currentAccount.healerLogoUrl || '');
+                    setHpInlineFeedback(null);
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs cursor-pointer"
+                >
+                  Reset Unsaved Changes
+                </button>
+                <button
+                  type="submit"
+                  disabled={hpSaving || hpLogoProcessing}
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-500 hover:from-emerald-400 hover:to-amber-400 disabled:opacity-60 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-2 cursor-pointer shadow-xl"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>
+                    {hpSaving
+                      ? 'Saving Healer Profile...'
+                      : 'Save Healer Profile & Update All PDFs'}
+                  </span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

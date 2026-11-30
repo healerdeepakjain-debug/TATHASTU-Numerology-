@@ -108,7 +108,7 @@ service cloud.firestore {
       data.subscriptionExpiry is string && data.subscriptionExpiry.size() <= 40 &&
       data.createdAtIso is string && data.createdAtIso.size() <= 40 &&
       (!('healerBrandName' in data) || (data.healerBrandName is string && data.healerBrandName.size() <= 140)) &&
-      (!('healerLogoUrl' in data) || (data.healerLogoUrl is string && data.healerLogoUrl.size() <= 2048)) &&
+      (!('healerLogoUrl' in data) || (data.healerLogoUrl is string && data.healerLogoUrl.size() <= 100000)) &&
       (!('healerInstagram' in data) || (data.healerInstagram is string && data.healerInstagram.size() <= 140)) &&
       (!('healerFacebook' in data) || (data.healerFacebook is string && data.healerFacebook.size() <= 140)) &&
       (!('healerYoutube' in data) || (data.healerYoutube is string && data.healerYoutube.size() <= 140)) &&
@@ -394,8 +394,11 @@ service cloud.firestore {
             incoming().role == existing().role &&
             incoming().createdAtIso == existing().createdAtIso &&
             (
-              // Action 1: Branding, Notification Preferences or Password Update
+              // Action 1: Profile Details, Branding, Notification Preferences or Password Update
               incoming().diff(existing()).affectedKeys().hasOnly([
+                'name',
+                'email',
+                'mobile',
                 'passwordHash',
                 'notificationPrefsJson',
                 'healerBrandName',

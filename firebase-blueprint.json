@@ -74,7 +74,7 @@
         },
         "healerLogoUrl": {
           "type": "string",
-          "maxLength": 2048
+          "maxLength": 100000
         },
         "healerInstagram": {
           "type": "string",

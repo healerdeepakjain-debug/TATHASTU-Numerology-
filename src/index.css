@@ -635,6 +635,10 @@ body .a4-sheet-page table {
 }
 
 .a4-badge-wrap {
+  display: inline-block !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  align-self: center !important;
   max-width: 100% !important;
   min-width: 0 !important;
   flex-shrink: 1 !important;
@@ -642,6 +646,21 @@ body .a4-sheet-page table {
   overflow-wrap: anywhere !important;
   word-break: break-word !important;
   line-height: 1.25;
+}
+
+.a4-sheet-page .a4-page-main-content span.a4-badge-wrap[class*="rounded"],
+.a4-sheet-page .a4-page-main-content span.a4-badge-wrap[class*="bg-"],
+.a4-sheet-page .a4-page-main-content span.a4-badge-wrap[class*="border"],
+.a4-sheet-page .a4-page-main-content span[class*="rounded"][class*="bg-"] {
+  display: inline-block !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  align-self: center !important;
+  padding-top: 3px !important;
+  padding-bottom: 2px !important;
+  padding-left: 7px !important;
+  padding-right: 7px !important;
+  line-height: 1.24 !important;
 }
 
 .a4-grid-safe {
@@ -730,31 +749,34 @@ body .a4-sheet-page table {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-height: 0;
-  gap: 5px;
+  gap: 6px;
 }
 
-/* Auto-fill vertical height alignment when a page has spare vertical room (eliminates blank bottom gaps) */
+/* Auto-fill vertical height alignment when a page has spare vertical room:
+   - flex-shrink is ALWAYS 0 (1 0 auto) so upper boxes NEVER collapse or overlap onto the Sankalpa box.
+   - Upper cards & grids expand smoothly right down to connect with KEY SPIRITUAL DIRECTIVE & PRESCRIBED SANKALPA & REMEDY BOX. */
 .a4-autofit-inner.a4-fill-stretch {
   display: flex !important;
   flex-direction: column !important;
-  justify-content: space-between !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
 }
 
 .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content {
-  flex: 1 1 auto !important;
+  flex: 1 0 auto !important;
   display: flex !important;
   flex-direction: column !important;
-  justify-content: space-between !important;
+  justify-content: flex-start !important;
 }
 
 .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div {
-  flex: 1 1 auto !important;
+  flex: 1 0 auto !important;
   display: flex !important;
   flex-direction: column !important;
-  justify-content: space-between !important;
-  gap: 10px !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
 }
 
 .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > * {
@@ -765,18 +787,38 @@ body .a4-sheet-page table {
 .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > .grid,
 .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > div > .grid {
   display: grid !important;
-  flex: 1 1 auto !important;
+  flex: 1 0 auto !important;
   align-content: stretch !important;
   align-items: stretch !important;
 }
 
-.a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > div:not(.grid):last-child {
-  flex: 1 1 auto;
+.a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > div:not(.grid):not(.a4-flex-safe):not(.flex):last-child {
+  flex: 1 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+}
+
+.a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > .a4-index-table-card {
+  flex: 1 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > .a4-index-table-card > .a4-index-table-body {
+  flex: 1 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+}
+
+.a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > .a4-index-table-card > .a4-index-table-body > div {
+  flex: 1 0 auto !important;
 }
 
 .a4-autofit-inner.a4-fill-stretch > .a4-dynamic-page-spacer {
   flex: 0 0 auto !important;
-  margin-top: 10px !important;
+  margin-top: 0 !important;
 }
 
 /* Inline run wrapper keeps highlighted phrases as ONE inline unit inside flex/grid parents */
@@ -965,18 +1007,91 @@ body .a4-sheet-page table {
   line-height: 1.42 !important;
 }
 
-/* Keep Page 1 Index table crisp, handwritten & comfortably legible on one clean A4 page */
+/* Keep Page 1 Index table bold, full-page & effortlessly legible down to the Sankalpa box */
 .a4-sheet-page .a4-page-main-content .a4-index-table-body,
 .a4-sheet-page .a4-page-main-content .a4-index-table-body * {
-  font-size: 11.2px !important;
-  line-height: 1.32 !important;
+  font-size: 12.6px !important;
+  line-height: 1.38 !important;
 }
 
 .a4-sheet-page .a4-page-main-content .a4-index-table-head,
 .a4-sheet-page .a4-page-main-content .a4-index-table-head * {
   font-family: 'Caveat', 'Kalam', cursive !important;
+  font-size: 15px !important;
+  line-height: 1.24 !important;
+}
+
+/* Compact handwritten scale for Merged Page 4 (Letter Breakdown + 3-Way Audit + Harmonized Spellings + 41-Day Protocol) */
+.a4-sheet-page .a4-page-main-content .a4-compact-page4,
+.a4-sheet-page .a4-page-main-content .a4-compact-page4 p,
+.a4-sheet-page .a4-page-main-content .a4-compact-page4 li,
+.a4-sheet-page .a4-page-main-content .a4-compact-page4 [class*="text-["],
+.a4-sheet-page .a4-page-main-content .a4-compact-page4 .text-xs {
+  font-size: 10.6px !important;
+  line-height: 1.3 !important;
+}
+
+.a4-sheet-page .a4-page-main-content .a4-compact-page4 h4,
+.a4-sheet-page .a4-page-main-content .a4-compact-page4 h5 {
+  font-size: 14px !important;
+  line-height: 1.18 !important;
+}
+
+.a4-sheet-page .a4-page-main-content .a4-compact-page4 .a4-badge-wrap {
+  font-size: 9.6px !important;
+  line-height: 1.22 !important;
+}
+
+/* Compact handwritten scale for Single-Page 7-Day Per-Day Planetary Rhythm (Sunday to Saturday on ONE page) */
+.a4-sheet-page .a4-page-main-content .a4-compact-7day,
+.a4-sheet-page .a4-page-main-content .a4-compact-7day p,
+.a4-sheet-page .a4-page-main-content .a4-compact-7day [class*="text-["],
+.a4-sheet-page .a4-page-main-content .a4-compact-7day .text-xs {
+  font-size: 10.8px !important;
+  line-height: 1.28 !important;
+}
+
+.a4-sheet-page .a4-page-main-content .a4-compact-7day .a4-7day-title {
+  font-size: 11.4px !important;
+  line-height: 1.22 !important;
+}
+
+/* Enlarged, edge-to-edge full-fill typography for Ashtakoot Koota Deep Analysis & Groom/Bride Remedies (Page 35-36) */
+.a4-sheet-page .a4-page-main-content .a4-koota-enlarged,
+.a4-sheet-page .a4-page-main-content .a4-koota-enlarged p,
+.a4-sheet-page .a4-page-main-content .a4-koota-enlarged [class*="text-["],
+.a4-sheet-page .a4-page-main-content .a4-koota-enlarged .text-xs {
   font-size: 13.8px !important;
-  line-height: 1.2 !important;
+  line-height: 1.42 !important;
+}
+
+.a4-sheet-page .a4-page-main-content .a4-koota-enlarged .a4-koota-title {
+  font-size: 15px !important;
+  line-height: 1.24 !important;
+}
+
+.a4-sheet-page .a4-page-main-content .a4-koota-enlarged .a4-badge-wrap {
+  font-size: 12px !important;
+  line-height: 1.28 !important;
+}
+
+/* Enlarged, full height x width typography for 4-Page 12-Month All-India Festivals */
+.a4-sheet-page .a4-page-main-content .a4-festivals-fullpage,
+.a4-sheet-page .a4-page-main-content .a4-festivals-fullpage p,
+.a4-sheet-page .a4-page-main-content .a4-festivals-fullpage [class*="text-["],
+.a4-sheet-page .a4-page-main-content .a4-festivals-fullpage .text-xs {
+  font-size: 13.4px !important;
+  line-height: 1.4 !important;
+}
+
+.a4-sheet-page .a4-page-main-content .a4-festivals-fullpage .a4-fest-title {
+  font-size: 14.6px !important;
+  line-height: 1.24 !important;
+}
+
+.a4-sheet-page .a4-page-main-content .a4-festivals-fullpage .a4-badge-wrap {
+  font-size: 11.8px !important;
+  line-height: 1.25 !important;
 }
 
 /* Keep Sacred 3x3 Lo-Shu Grid cells bold & cleanly fitted */
@@ -991,15 +1106,28 @@ body .a4-sheet-page table {
 
 /* Keep header, bottom Sankalpa directive box & compact footer crisp in handwritten style without bloating height */
 .a4-sheet-page .a4-page-header h2 {
-  font-size: 19px !important;
-  line-height: 1.08 !important;
+  font-size: 18px !important;
+  line-height: 1.05 !important;
 }
 .a4-sheet-page .a4-page-header [class*="text-["] {
-  font-size: 10.2px !important;
+  font-size: 9.8px !important;
+  line-height: 1.15 !important;
+}
+.a4-sheet-page .a4-page-header .a4-header-profile-box [class*="text-["] {
+  font-size: 9.2px !important;
+  line-height: 1.14 !important;
+}
+.a4-sheet-page .a4-page-header .a4-header-profile-box .a4-header-profile-name {
+  font-size: 10.8px !important;
+  line-height: 1.12 !important;
+}
+.a4-sheet-page .a4-page-header .a4-header-subtitle {
+  font-size: 12px !important;
   line-height: 1.2 !important;
+  font-weight: 700 !important;
 }
 .a4-sheet-page .a4-page-header .a4-qr-caption {
-  font-size: 7.5px !important;
+  font-size: 7px !important;
   line-height: 1 !important;
 }
 
@@ -1173,35 +1301,36 @@ body .a4-sheet-page table {
   }
 
   .a4-page-body-fill > div:first-child {
-    flex: 1 1 auto !important;
-    gap: 5px !important;
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    gap: 6px !important;
   }
 
   .a4-dynamic-page-spacer {
-    flex: 1 1 auto !important;
-    margin-top: auto !important;
-    justify-content: flex-end !important;
+    flex: 0 0 auto !important;
+    margin-top: 6px !important;
   }
 
   .a4-autofit-inner.a4-fill-stretch {
     display: flex !important;
     flex-direction: column !important;
-    justify-content: space-between !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
   }
 
   .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content {
-    flex: 1 1 auto !important;
+    flex: 1 0 auto !important;
     display: flex !important;
     flex-direction: column !important;
-    justify-content: space-between !important;
+    justify-content: flex-start !important;
   }
 
   .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div {
-    flex: 1 1 auto !important;
+    flex: 1 0 auto !important;
     display: flex !important;
     flex-direction: column !important;
-    justify-content: space-between !important;
-    gap: 10px !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
   }
 
   .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > * {
@@ -1212,18 +1341,38 @@ body .a4-sheet-page table {
   .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > .grid,
   .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > div > .grid {
     display: grid !important;
-    flex: 1 1 auto !important;
+    flex: 1 0 auto !important;
     align-content: stretch !important;
     align-items: stretch !important;
   }
 
-  .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > div:not(.grid):last-child {
-    flex: 1 1 auto !important;
+  .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > div:not(.grid):not(.a4-flex-safe):not(.flex):last-child {
+    flex: 1 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+
+  .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > .a4-index-table-card {
+    flex: 1 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > .a4-index-table-card > .a4-index-table-body {
+    flex: 1 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+
+  .a4-autofit-inner.a4-fill-stretch > .a4-page-main-content > div > .a4-index-table-card > .a4-index-table-body > div {
+    flex: 1 0 auto !important;
   }
 
   .a4-autofit-inner.a4-fill-stretch > .a4-dynamic-page-spacer {
     flex: 0 0 auto !important;
-    margin-top: 10px !important;
+    margin-top: 0 !important;
   }
 
   .a4-sheet-page .a4-consistent-box,

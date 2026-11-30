@@ -517,6 +517,7 @@ const A4AutoFitBody: React.FC<{
       const prevMaxWidth = inner.style.maxWidth;
       const prevMinHeight = inner.style.minHeight;
       const prevHeight = inner.style.height;
+      const prevFlex = inner.style.flex;
       const prevSpacerFlex = spacerEl ? spacerEl.style.flex : '';
       const prevSpacerMt = spacerEl ? spacerEl.style.marginTop : '';
 
@@ -524,8 +525,9 @@ const A4AutoFitBody: React.FC<{
       inner.style.transform = 'none';
       inner.style.width = '100%';
       inner.style.maxWidth = 'none';
-      inner.style.minHeight = 'auto';
+      inner.style.minHeight = '0px';
       inner.style.height = 'auto';
+      inner.style.flex = '0 0 auto';
       if (spacerEl) {
         spacerEl.style.flex = '0 0 auto';
         spacerEl.style.marginTop = '6px';
@@ -535,51 +537,80 @@ const A4AutoFitBody: React.FC<{
       let nextScale = 1;
       let nextStretch = false;
 
-      if (naturalH > availH + 1) {
-        nextScale = Math.max(0.72, Math.min(1, (availH - 4) / naturalH));
-        nextStretch = false;
-      } else if (naturalH > 80 && naturalH < availH - 14) {
-        // Smart upscale up to 1.38x so shorter pages fill ~90%-98% of A4 height with crisp, larger handwritten text
-        const approxRatio = Math.sqrt((availH - 6) / Math.max(80, naturalH));
-        let candidate = Math.min(1.38, Math.max(1.02, Math.round(approxRatio * 50) / 50));
-        let bestScale = 1;
-        let bestVisualH = naturalH;
-
-        for (let step = 0; step < 3; step++) {
-          inner.style.width = `${(100 / candidate).toFixed(3)}%`;
-          const measuredVisualH = inner.scrollHeight * candidate;
-          if (measuredVisualH <= availH - 5) {
-            bestScale = candidate;
-            bestVisualH = measuredVisualH;
-            if (measuredVisualH >= availH * 0.92 || candidate >= 1.38) break;
-            const nudge = Math.min(1.38, Math.round((candidate + 0.06) * 50) / 50);
-            if (nudge <= candidate) break;
-            candidate = nudge;
+      if (naturalH > availH - 4) {
+        // Dense page: exact width-verified binary search shrink down to 0.42 so ZERO text clips behind footer or overlaps
+        let lo = 0.42;
+        let hi = 1.0;
+        let bestScale = 0.42;
+        for (let step = 0; step < 7; step++) {
+          const mid = (lo + hi) / 2;
+          inner.style.width = `${(100 / mid).toFixed(3)}%`;
+          const visH = inner.scrollHeight * mid;
+          if (visH <= availH - 5) {
+            bestScale = mid;
+            lo = mid;
           } else {
-            const reduced = Math.max(
-              1.02,
-              Math.round(candidate * Math.sqrt((availH - 8) / measuredVisualH) * 50) / 50
-            );
-            if (reduced >= candidate) {
-              candidate = Math.max(1, Math.round((candidate - 0.04) * 50) / 50);
-            } else {
-              candidate = reduced;
-            }
-            if (candidate <= 1.01) break;
+            hi = mid;
           }
         }
-
-        nextScale = bestScale;
-        nextStretch = availH - bestVisualH > 12;
+        nextScale = Math.floor(bestScale * 1000) / 1000;
+      } else if (naturalH > 80 && naturalH < availH - 10) {
+        // Sparse / medium page: exact width-verified binary search upscale up to 1.75x so text fills the full A4 page
+        let lo = 1.0;
+        let hi = 1.75;
+        let bestScale = 1.0;
+        for (let step = 0; step < 7; step++) {
+          const mid = (lo + hi) / 2;
+          inner.style.width = `${(100 / mid).toFixed(3)}%`;
+          const visH = inner.scrollHeight * mid;
+          if (visH <= availH - 6) {
+            bestScale = mid;
+            lo = mid;
+          } else {
+            hi = mid;
+          }
+        }
+        nextScale = Math.floor(bestScale * 1000) / 1000;
       }
 
-      const nextInnerHeightPx = Math.max(0, Math.floor((availH - 2) / nextScale));
+      // Verify post-scale height and connect upper boxes smoothly down to KEY SPIRITUAL DIRECTIVE & SANKALPA BOX
+      inner.style.width = `${(100 / nextScale).toFixed(3)}%`;
+      const finalUnstretchedVisH = inner.scrollHeight * nextScale;
+      const nextInnerHeightPx = Math.max(0, Math.floor((availH - 3) / nextScale));
+
+      if (availH - finalUnstretchedVisH > 8) {
+        inner.classList.add('a4-fill-stretch');
+        inner.style.minHeight = `${nextInnerHeightPx}px`;
+        if (spacerEl) {
+          spacerEl.style.marginTop = '0px';
+        }
+        const stretchedVisH = inner.scrollHeight * nextScale;
+        if (stretchedVisH <= availH - 1) {
+          nextStretch = true;
+        } else {
+          // Tiny safety nudge if stretch gap added 2-4px
+          const nudged = Math.max(0.42, Math.floor(nextScale * ((availH - 4) / stretchedVisH) * 1000) / 1000);
+          inner.style.width = `${(100 / nudged).toFixed(3)}%`;
+          const nudgedHeightPx = Math.max(0, Math.floor((availH - 3) / nudged));
+          inner.style.minHeight = `${nudgedHeightPx}px`;
+          if (inner.scrollHeight * nudged <= availH - 1) {
+            nextScale = nudged;
+            nextStretch = true;
+          } else {
+            nextStretch = false;
+          }
+        }
+        inner.classList.remove('a4-fill-stretch');
+      }
+
+      const finalInnerHeightPx = Math.max(0, Math.floor((availH - 3) / nextScale));
 
       inner.style.transform = prevTransform;
       inner.style.width = prevWidth;
       inner.style.maxWidth = prevMaxWidth;
       inner.style.minHeight = prevMinHeight;
       inner.style.height = prevHeight;
+      inner.style.flex = prevFlex;
       if (spacerEl) {
         spacerEl.style.flex = prevSpacerFlex;
         spacerEl.style.marginTop = prevSpacerMt;
@@ -587,10 +618,10 @@ const A4AutoFitBody: React.FC<{
       if (hadStretchClass) inner.classList.add('a4-fill-stretch');
 
       setFitState((prev) =>
-        Math.abs(prev.scale - nextScale) > 0.008 ||
+        Math.abs(prev.scale - nextScale) > 0.005 ||
         prev.stretch !== nextStretch ||
-        Math.abs(prev.innerHeightPx - nextInnerHeightPx) > 2
-          ? { scale: nextScale, stretch: nextStretch, innerHeightPx: nextInnerHeightPx }
+        Math.abs(prev.innerHeightPx - finalInnerHeightPx) > 2
+          ? { scale: nextScale, stretch: nextStretch, innerHeightPx: finalInnerHeightPx }
           : prev
       );
     };
@@ -606,16 +637,21 @@ const A4AutoFitBody: React.FC<{
         if (active) recalc();
       });
     }
+    const handleBeforePrint = () => {
+      if (active) recalc();
+    };
+    window.addEventListener('beforeprint', handleBeforePrint);
     return () => {
       active = false;
       if (rafId) cancelAnimationFrame(rafId);
       if (timerId) window.clearTimeout(timerId);
+      window.removeEventListener('beforeprint', handleBeforePrint);
     };
   }, [orientationKey, children]);
 
   const { scale: fitScale, stretch: fillStretch, innerHeightPx } = fitState;
-  const isScaled = Math.abs(fitScale - 1) > 0.008;
-  const explicitHeightVal = innerHeightPx > 40 ? `${innerHeightPx}px` : '100%';
+  const isScaled = Math.abs(fitScale - 1) > 0.005;
+  const explicitMinHeightVal = fillStretch && innerHeightPx > 40 ? `${innerHeightPx}px` : undefined;
 
   return (
     <div
@@ -625,7 +661,7 @@ const A4AutoFitBody: React.FC<{
     >
       <div
         ref={innerRef}
-        className={`a4-autofit-inner flex flex-col flex-1 w-full min-w-0 ${
+        className={`a4-autofit-inner flex flex-col flex-none w-full min-w-0 ${
           fillStretch ? 'a4-fill-stretch' : ''
         }`}
         style={
@@ -635,12 +671,10 @@ const A4AutoFitBody: React.FC<{
                 transformOrigin: 'top left',
                 width: `${(100 / fitScale).toFixed(3)}%`,
                 maxWidth: 'none',
-                minHeight: explicitHeightVal,
-                ...(fillStretch ? { height: explicitHeightVal } : {}),
+                ...(explicitMinHeightVal ? { minHeight: explicitMinHeightVal } : {}),
               }
             : {
-                minHeight: explicitHeightVal,
-                ...(fillStretch ? { height: explicitHeightVal } : {}),
+                ...(explicitMinHeightVal ? { minHeight: explicitMinHeightVal } : {}),
               }
         }
       >
@@ -2337,8 +2371,8 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
   ) => {
     if (!activeProfile || !multiSectionReportData) return null;
     return (
-      <div className="a4-page-header a4-no-clip relative z-10 pb-1.5 mb-1.5 border-b-2 border-amber-500/45">
-        <div className="a4-flex-safe text-[8.5px] font-serif text-amber-300/90 px-4 pb-1 mb-1.5 border-b border-amber-500/20 leading-tight">
+      <div className="a4-page-header a4-no-clip relative z-10 pb-1 mb-1.5 border-b-2 border-amber-500/45">
+        <div className="a4-flex-safe text-[8.5px] font-serif text-amber-300/90 px-4 pb-0.5 mb-1 border-b border-amber-500/20 leading-tight">
           <span className="a4-no-clip">॥ श्री गणेशाय नमः • ॐ ऐं ह्रीं क्लीं चामुण्डायै विच्चे ॥</span>
           <span className="font-mono uppercase tracking-wider text-amber-400 font-bold text-center flex-1 a4-no-clip">
             {TATHASTU_APP_NAME} • {TATHASTU_BRAND_NAME} ({TATHASTU_TAGLINE})
@@ -2346,13 +2380,13 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           <span className="a4-no-clip">॥ तत् त्वम् असि • तथास्तु ॥</span>
         </div>
 
-        <div className="flex items-center justify-between gap-2.5 min-w-0">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1 pt-0.5">
             <img
               src={brandLogo}
               alt={brandTitle}
               referrerPolicy="no-referrer"
-              className="w-11 h-11 rounded-xl object-cover border-2 border-amber-400 shadow-lg shrink-0"
+              className="w-10 h-10 rounded-xl object-cover border-2 border-amber-400 shadow-lg shrink-0"
             />
             <div className="min-w-0 flex-1 a4-no-clip">
               <div className="text-[8.5px] font-bold uppercase tracking-wider text-amber-400 leading-tight a4-no-clip">
@@ -2361,40 +2395,39 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               <h2 className="font-serif text-base font-black text-amber-100 tracking-wide leading-tight a4-no-clip">
                 {brandTitle}
               </h2>
-              <div className="text-[9px] text-emerald-300 font-bold leading-tight a4-numeric-wrap">
+              <div className="text-[8.8px] text-emerald-300 font-bold leading-tight a4-numeric-wrap">
                 Healer Name: {healerDisplayName} • 📞 {healerDisplayMobile} • ✉️ {healerDisplayEmail}
               </div>
-              <p className="text-[9.5px] text-sky-300 font-semibold leading-tight a4-no-clip">{pageSubtitle}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 bg-slate-950/90 border border-amber-500/40 rounded-xl px-2 py-1.5 min-w-0 max-w-[49%] shrink a4-no-clip">
+          <div className="a4-header-profile-box -mt-0.5 flex items-center gap-1.5 bg-slate-950/90 border border-amber-500/40 rounded-xl px-2 py-1 min-w-0 max-w-[49%] shrink a4-no-clip">
             <div className="relative shrink-0">
               <img
                 src={sectionHeadImage}
                 alt={sectionHeadLabel}
                 referrerPolicy="no-referrer"
-                className="w-14 h-11 rounded-lg object-cover border border-amber-400/60 shadow-md"
+                className="w-12 h-9 rounded-lg object-cover border border-amber-400/60 shadow-md"
               />
             </div>
             <div className="text-right min-w-0 flex-1 a4-no-clip">
-              <div className="text-[11px] font-black text-amber-100 leading-tight a4-no-clip">{activeProfile.name}</div>
-              <div className="text-[9px] font-mono text-amber-300 leading-tight a4-numeric-wrap">
+              <div className="a4-header-profile-name text-[10.5px] font-black text-amber-100 leading-tight a4-no-clip">{activeProfile.name}</div>
+              <div className="text-[8.6px] font-mono text-amber-300 leading-tight a4-numeric-wrap">
                 DOB: {activeProfile.dob} • TOB: {formatTime12HourAmPm(activeProfile.tob || '09:30')}
               </div>
-              <div className="text-[8.5px] font-mono text-emerald-300 leading-tight a4-numeric-wrap">
+              <div className="text-[8.2px] font-mono text-emerald-300 leading-tight a4-numeric-wrap">
                 Mulank {multiSectionReportData.m} ({PLANETARY_PROFILES[multiSectionReportData.m]?.planet}) • Bhagyank {multiSectionReportData.b} ({PLANETARY_PROFILES[multiSectionReportData.b]?.planet})
               </div>
-              <div className="text-[8px] font-mono text-amber-200 font-bold leading-tight a4-no-clip">
+              <div className="text-[7.8px] font-mono text-amber-200 font-bold leading-tight a4-no-clip">
                 Healer: {healerDisplayName}
               </div>
             </div>
             {reportQrDataUrl && (
-              <div className="bg-amber-100 p-1 rounded-lg border border-amber-400 shrink-0 text-center">
+              <div className="bg-amber-100 p-0.5 rounded-lg border border-amber-400 shrink-0 text-center">
                 <img
                   src={reportQrDataUrl}
                   alt="Scan QR for Mobile PDF Report"
-                  className="w-10 h-10 object-contain mx-auto"
+                  className="w-9 h-9 object-contain mx-auto"
                 />
                 <span className="a4-qr-caption block text-[6px] font-mono font-black text-slate-950 leading-none mt-0.5">
                   SCAN QR PDF
@@ -2402,6 +2435,10 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               </div>
             )}
           </div>
+        </div>
+
+        <div className="a4-header-subtitle mt-1 pt-0.5 border-t border-amber-500/25 text-[11.8px] text-sky-300 font-bold leading-tight text-left w-full a4-no-clip">
+          {pageSubtitle}
         </div>
 
         {isCoverPage && (
@@ -2882,30 +2919,30 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         ),
       });
 
-      // PAGE 3 (Code Page 2): Letter-by-Letter Chaldean Breakdown, 3-Way Profit/Loss Comparison (Real Name, Name A, Name B), All Spellings & 41-Day Protocol
+      // PAGE 4 (Merged Code Page 2 + 2B): Letter-by-Letter Chaldean Breakdown, 3-Way Profit/Loss Comparison, Harmonized Name Spellings & 41-Day Protocol on ONE Compact Page
       pages.push({
-        title: 'Page 2: Letter-by-Letter Chaldean Breakdown, Real Name vs Name A & B Profit/Loss Analysis & Harmonized Spellings',
+        title: 'Page 2: Letter-by-Letter Chaldean Breakdown, 3-Way Name Profit/Loss Audit, Harmonized Spellings & 41-Day Remedies',
         headImg: vedicNameCareerYantra,
-        headLabel: 'Name Profit/Loss & Harmony',
+        headLabel: 'Name Audit & 41-Day Vidhi',
         content: (
-          <div className="space-y-2.5 text-xs">
-            <div className="p-2.5 rounded-xl bg-slate-900/90 border border-amber-500/35 overflow-hidden">
-              <h4 className="font-serif text-[11.5px] font-bold text-amber-200 mb-1">
+          <div className="space-y-1.5 text-xs a4-compact-page4">
+            <div className="p-2 rounded-xl bg-slate-900/90 border border-amber-500/35 overflow-hidden">
+              <h4 className="font-serif text-[11px] font-bold text-amber-200 mb-0.5">
                 Letter-by-Letter Chaldean &amp; Pythagorean Sound Breakdown for "{activeProfile.name}" (Compound {nameAnalysis.totalChaldeanCompound} — {nameAnalysis.compoundInfo.title})
               </h4>
-              <p className="text-[9.4px] text-slate-200 mb-2 leading-snug">
+              <p className="text-[8.8px] text-slate-200 mb-1.5 leading-snug">
                 {nameAnalysis.compoundInfo.description} | <strong>Mulank Relationship:</strong> {nameAnalysis.mulankRelation} • <strong>Bhagyank Relationship:</strong> {nameAnalysis.bhagyankRelation}
               </p>
               <div className="grid grid-cols-10 gap-1 w-full a4-grid-safe">
                 {nameAnalysis.letters.map((item, idx) => (
                   <div
                     key={idx}
-                    className="px-1 py-1 rounded bg-slate-950 border border-amber-500/35 text-center font-mono text-[8.5px] a4-no-clip"
+                    className="px-0.5 py-0.5 rounded bg-slate-950 border border-amber-500/35 text-center font-mono text-[8px] a4-no-clip"
                   >
-                    <span className="text-amber-200 font-black text-[10.5px] block leading-tight">
+                    <span className="text-amber-200 font-black text-[9.5px] block leading-tight">
                       {item.char}
                     </span>
-                    <span className="text-emerald-300 text-[7.5px] block leading-tight a4-numeric-cell">
+                    <span className="text-emerald-300 text-[7px] block leading-tight a4-numeric-cell">
                       C:{item.chaldeanVal}|P:{item.pythagoreanVal}
                     </span>
                   </div>
@@ -2967,23 +3004,23 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               ];
 
               return (
-                <div className="p-2.5 rounded-xl bg-slate-900/95 border-2 border-emerald-500/45 space-y-2 text-[8.8px] a4-no-clip">
-                  <div className="a4-flex-safe border-b border-emerald-500/25 pb-1">
-                    <span className="font-serif text-[10.8px] font-bold text-amber-200 uppercase a4-no-clip">
+                <div className="p-2 rounded-xl bg-slate-900/95 border-2 border-emerald-500/45 space-y-1.5 text-[8.4px] a4-no-clip">
+                  <div className="a4-flex-safe border-b border-emerald-500/25 pb-0.5">
+                    <span className="font-serif text-[10px] font-bold text-amber-200 uppercase a4-no-clip">
                       ★ 3-Way Name Profit &amp; Loss Audit: Real Name vs Selected Name A &amp; Selected Name B (Active: "{activeProfile.name}")
                     </span>
                     <span className="font-mono text-emerald-300 font-bold a4-badge-wrap">
                       Complete Profit (Laabh) &amp; Loss (Haani) Breakdown
                     </span>
                   </div>
-                  <div className="grid grid-cols-3 gap-2 a4-print-grid-3 a4-grid-safe items-stretch">
+                  <div className="grid grid-cols-3 gap-1.5 a4-print-grid-3 a4-grid-safe items-stretch">
                     {threeWayCols.map((col, cIdx) => {
                       const isActive =
                         col.nameStr.toUpperCase() === activeProfile.name.trim().toUpperCase();
                       return (
                         <div
                           key={cIdx}
-                          className={`p-2 rounded-lg border space-y-1.5 flex flex-col justify-between a4-no-clip ${
+                          className={`p-1.5 rounded-lg border space-y-1 flex flex-col justify-between a4-no-clip ${
                             isActive
                               ? 'bg-emerald-950/40 border-emerald-400'
                               : 'bg-slate-950/90 border-amber-500/30'
@@ -2993,20 +3030,20 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                             <div className="a4-flex-safe font-bold text-amber-200">
                               <span>{col.tag}</span>
                               {isActive && (
-                                <span className="px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 text-[7px] font-black a4-badge-wrap">
+                                <span className="px-1 py-0.5 rounded bg-emerald-500 text-slate-950 text-[7px] font-black a4-badge-wrap">
                                   ACTIVE
                                 </span>
                               )}
                             </div>
-                            <div className="font-mono font-black text-[10px] text-white leading-tight a4-numeric-wrap border-b border-amber-500/20 pb-1">
+                            <div className="font-mono font-black text-[9.2px] text-white leading-tight a4-numeric-wrap border-b border-amber-500/20 pb-0.5">
                               {col.nameStr} — {col.res.totalChaldeanCompound}➔{col.res.chaldeanSingle} ({col.res.harmonyScore}%)
                             </div>
-                            <div className="p-1.5 rounded bg-emerald-950/35 border border-emerald-500/30 text-emerald-100 leading-snug a4-no-clip">
-                              <strong className="text-emerald-300">✓ Profit / Benefits (Laabh):</strong>{' '}
+                            <div className="p-1 rounded bg-emerald-950/35 border border-emerald-500/30 text-emerald-100 leading-snug a4-no-clip">
+                              <strong className="text-emerald-300">✓ Profit (Laabh):</strong>{' '}
                               {col.profitText}
                             </div>
-                            <div className="p-1.5 rounded bg-rose-950/35 border border-rose-500/30 text-rose-100 leading-snug a4-no-clip">
-                              <strong className="text-rose-300">⚠ Loss / Drawbacks (Haani):</strong>{' '}
+                            <div className="p-1 rounded bg-rose-950/35 border border-rose-500/30 text-rose-100 leading-snug a4-no-clip">
+                              <strong className="text-rose-300">⚠ Loss (Haani):</strong>{' '}
                               {col.lossText}
                             </div>
                           </div>
@@ -3017,22 +3054,12 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 </div>
               );
             })()}
-          </div>
-        ),
-      });
 
-      // PAGE 2B: Complete Harmonized Name Spelling Suggestions & 41-Day Activation Protocol
-      pages.push({
-        title: 'Page 2B: Harmonized Name Spelling Suggestions & 41-Day Name Vibration Activation Remedies',
-        headImg: vedicNameCareerYantra,
-        headLabel: 'Name Spellings & 41-Day Vidhi',
-        content: (
-          <div className="space-y-3 text-xs">
             {nameAnalysis.isAuspicious &&
             !activeProfile.selectedNameA &&
             !activeProfile.selectedNameB ? (
-              <div className="p-2.5 rounded-xl bg-emerald-950/30 border-2 border-emerald-500/45 space-y-1 text-[9.5px]">
-                <h4 className="font-serif text-[11px] font-bold text-emerald-300 uppercase">
+              <div className="p-2 rounded-xl bg-emerald-950/30 border-2 border-emerald-500/45 space-y-0.5 text-[8.8px]">
+                <h4 className="font-serif text-[10.5px] font-bold text-emerald-300 uppercase">
                   ★ Perfect Name Frequency Result — Current Spelling Already Auspicious
                 </h4>
                 <p className="text-slate-200 leading-snug">
@@ -3041,30 +3068,30 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               </div>
             ) : (
               nameSuggestions.length > 0 && (
-                <div className="p-2.5 rounded-xl bg-slate-900/90 border border-amber-500/35 space-y-1.5 a4-no-clip">
-                  <div className="a4-flex-safe border-b border-amber-500/25 pb-1">
-                    <h4 className="font-serif text-[11px] font-bold text-amber-200 a4-no-clip">
-                      Complete List of Harmonized Name Spelling Suggestions for {activeProfile.name}
+                <div className="p-2 rounded-xl bg-slate-900/90 border border-amber-500/35 space-y-1 a4-no-clip">
+                  <div className="a4-flex-safe border-b border-amber-500/25 pb-0.5">
+                    <h4 className="font-serif text-[10.5px] font-bold text-amber-200 a4-no-clip">
+                      Harmonized Name Spelling Suggestions for {activeProfile.name}
                     </h4>
-                    <span className="text-[9px] font-mono text-emerald-300 a4-numeric-wrap">
+                    <span className="text-[8.5px] font-mono text-emerald-300 a4-numeric-wrap">
                       Friendly Roots: {mPlanet.friendlyNumbers.join(', ')}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe">
+                  <div className="grid grid-cols-2 gap-1 a4-print-grid-2 a4-grid-safe">
                     {nameSuggestions.map((sug, i) => (
                       <div
                         key={i}
                         className="p-1.5 rounded-lg bg-slate-950/95 border border-amber-500/25 a4-flex-safe items-start a4-no-clip"
                       >
                         <div className="min-w-0 flex-1 a4-no-clip">
-                          <div className="font-mono font-black text-[10.5px] text-amber-100 a4-no-clip">
+                          <div className="font-mono font-black text-[9.5px] text-amber-100 a4-no-clip">
                             {i + 1}. {sug.suggestedName}
                           </div>
-                          <div className="text-[8.6px] text-slate-300 leading-snug a4-no-clip">
+                          <div className="text-[8px] text-slate-300 leading-snug a4-no-clip">
                             {sug.changeExplanation} ({sug.planetaryBlessing})
                           </div>
                         </div>
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-mono font-bold text-[8.5px] a4-badge-wrap a4-numeric-wrap">
+                        <span className="px-1 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-mono font-bold text-[8px] a4-badge-wrap a4-numeric-wrap">
                           {sug.compoundNumber}➔{sug.singleDigit} ({sug.harmonyScore}%)
                         </span>
                       </div>
@@ -3074,8 +3101,8 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               )
             )}
 
-            <div className="p-2.5 rounded-xl bg-emerald-950/25 border border-emerald-500/40 space-y-1 text-[9.4px]">
-              <h5 className="font-serif text-[10.8px] font-bold text-emerald-300 uppercase">
+            <div className="p-2 rounded-xl bg-emerald-950/25 border border-emerald-500/40 space-y-0.5 text-[8.6px]">
+              <h5 className="font-serif text-[10px] font-bold text-emerald-300 uppercase">
                 Practical Examples &amp; 41-Day Name Vibration Activation Remedies
               </h5>
               <p className="text-slate-200 leading-snug">
@@ -3157,16 +3184,16 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         ),
       });
 
-      // PAGE 3B: All 6 Prescribed Vedic, Pranic, Sound Frequency (Hz) & Fortune Remedies for Career Breakthrough
+      // PAGE 3B: All 6 Prescribed Vedic, Spiritual, Pranic, Sound Frequency (Hz) & Fortune Remedies for Career Breakthrough
       pages.push({
-        title: 'Page 3B: All 6 Prescribed Vedic, Pranic, Sound Frequency (Hz) & Career Aura Remedies',
+        title: 'Page 3B: All 6 Prescribed Vedic, Spiritual, Pranic, Sound Frequency (Hz) & Career Aura Remedies',
         headImg: vedicNameCareerYantra,
-        headLabel: '6 Career & Aura Remedies',
+        headLabel: '6 Career & Spiritual Remedies',
         content: (
           <div className="space-y-3 text-xs">
             <div className="p-2.5 rounded-xl bg-slate-900/90 border border-amber-500/35 space-y-2 a4-no-clip">
               <h5 className="font-serif text-[10px] font-bold text-amber-200 uppercase">
-                All 6 Prescribed Vedic, Pranic, Sound Frequency (Hz) &amp; Fortune Remedies for Career &amp; Aura Breakthrough
+                All 6 Prescribed Vedic, Spiritual, Pranic, Sound Frequency (Hz) &amp; Fortune Remedies for Career &amp; Aura Breakthrough
               </h5>
               <div className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-grid-safe items-stretch">
                 {career.fortuneReadingRemedies.map((rem, idx) => (
@@ -4327,36 +4354,31 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         },
       ];
 
-      [
-        { label: 'Part 1: Sunday to Wednesday', slice: sevenDayForecastItems.slice(0, 4) },
-        { label: 'Part 2: Thursday to Saturday', slice: sevenDayForecastItems.slice(4, 7) },
-      ].forEach((grp, gIdx) => {
-        pages.push({
-          title: `Page 13.${gIdx + 1}: 7-Day Weekly Per-Day Forecast (${grp.label}) with Vedic Mantra Chants`,
-          headImg: spiritualReportBanner,
-          headLabel: `7-Day Forecast (${gIdx + 1}/2)`,
-          content: (
-            <div className="space-y-2 text-xs">
-              <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[9.5px] text-amber-100">
-                <strong>7-Day Per-Day Planetary Rhythm — {grp.label} ({reportDateRange.startFormatted} – {reportDateRange.endFormatted}):</strong> Complete Career/Wealth, Love/Family, and Health/Vitality guidance with auspicious Muhurat windows and Vedic Planetary Beej Mantras.
-              </div>
-              <div className="space-y-2">
-                {grp.slice.map((d, idx) => (
-                  <div key={idx} className="p-2.5 rounded-xl bg-slate-950/95 border border-amber-500/30 text-[8.8px] space-y-1 a4-no-clip">
-                    <div className="a4-flex-safe font-bold text-amber-200 border-b border-amber-500/20 pb-0.5">
-                      <span>{d.day}</span>
-                      <span className="font-mono text-emerald-300 text-[8.2px] a4-numeric-wrap">{d.window}</span>
-                    </div>
-                    <div className="text-slate-200 a4-no-clip">
-                      <strong>Career:</strong> {d.career} | <strong>Love:</strong> {d.love} | <strong>Vitality:</strong> {d.vitality}
-                    </div>
-                    <div className="text-amber-300 font-mono text-[8.4px] a4-no-clip">🕉️ {d.mantra}</div>
-                  </div>
-                ))}
-              </div>
+      pages.push({
+        title: 'Page 13: Complete 7-Day Weekly Per-Day Planetary Rhythm (Sunday to Saturday) with Vedic Mantra Chants',
+        headImg: spiritualReportBanner,
+        headLabel: '7-Day Planetary Rhythm',
+        content: (
+          <div className="space-y-1.5 text-xs a4-compact-7day">
+            <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[9px] text-amber-100 leading-snug">
+              <strong>7-Day Per-Day Planetary Rhythm — Complete Sunday to Saturday Guide ({reportDateRange.startFormatted} – {reportDateRange.endFormatted}):</strong> Complete Career/Wealth, Love/Family, and Health/Vitality guidance with auspicious Muhurat windows and Vedic Planetary Beej Mantras on one unified sheet.
             </div>
-          ),
-        });
+            <div className="space-y-1.5">
+              {sevenDayForecastItems.map((d, idx) => (
+                <div key={idx} className="p-1.5 rounded-xl bg-slate-950/95 border border-amber-500/30 text-[8.4px] space-y-0.5 a4-no-clip">
+                  <div className="a4-flex-safe a4-7day-title font-bold text-amber-200 border-b border-amber-500/20 pb-0.5">
+                    <span>{idx + 1}. {d.day}</span>
+                    <span className="font-mono text-emerald-300 text-[8px] a4-numeric-wrap">{d.window}</span>
+                  </div>
+                  <div className="text-slate-200 a4-no-clip leading-snug">
+                    <strong>Career:</strong> {d.career} | <strong>Love:</strong> {d.love} | <strong>Vitality:</strong> {d.vitality}
+                  </div>
+                  <div className="text-amber-300 font-mono text-[8px] a4-no-clip leading-snug">🕉️ {d.mantra}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ),
       });
       trackModuleEnd('forecast12Months', modStart_forecast12Months);
     }
@@ -5044,50 +5066,54 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           headImg: chakraHealingArt,
           headLabel: `Kootas ${kOffset + 1}–${kOffset + kChunk.length}`,
           content: (
-            <div className="space-y-2.5 text-xs">
-              <div className="p-2.5 rounded-xl bg-slate-900/95 border border-amber-500/40 text-[9.5px] text-slate-200 a4-no-clip">
+            <div className="space-y-2 text-xs a4-koota-enlarged flex flex-col flex-1">
+              <div className="p-2.5 rounded-xl bg-slate-900/95 border border-amber-500/40 text-[10px] text-slate-200 a4-no-clip">
                 <strong className="text-amber-300 uppercase">
                   Ashtakoot Koota Deep Analysis &amp; Groom/Bride Remedies ({groomProfile.name} &amp; {brideProfile.name}) — Kootas {kOffset + 1} to {kOffset + kChunk.length}:
                 </strong>{' '}
                 Personalized Groom, Bride &amp; Joint Vedic remedies with sound frequencies.
               </div>
-              <div className="grid grid-cols-2 gap-2.5 a4-print-grid-2 a4-grid-safe">
+              <div className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-grid-safe flex-1 items-stretch content-stretch">
                 {kChunk.map((dim, localIdx) => {
                   const idx = kOffset + localIdx;
                   const pct = Math.round((dim.obtainedPoints / Math.max(1, dim.maxPoints)) * 100);
                   return (
                     <div
                       key={idx}
-                      className="p-3 rounded-xl bg-slate-950/95 border border-amber-500/35 text-[9.2px] space-y-1.5 a4-no-clip"
+                      className="p-2.5 rounded-xl bg-slate-950/95 border border-amber-500/40 text-[10px] flex flex-col justify-between gap-1.5 h-full a4-no-clip"
                     >
-                      <div className="a4-flex-safe font-bold text-amber-200">
-                        <span>
-                          Koota {idx + 1}: {dim.name} ({dim.sanskritName})
-                        </span>
-                        <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 font-mono text-[8.5px] a4-badge-wrap a4-numeric-wrap">
-                          {dim.obtainedPoints}/{dim.maxPoints} Gunas ({pct}%) • {dim.verdict}
-                        </span>
-                      </div>
-                      <div className="a4-flex-safe text-amber-300/90 font-semibold">
-                        <span>Domain: {dim.description}</span>
-                        {dim.soundFrequencyHz && (
-                          <span className="text-purple-300 font-mono text-[8.5px] a4-numeric-wrap">🔊 {dim.soundFrequencyHz}</span>
-                        )}
-                      </div>
-                      <p className="text-slate-200 leading-relaxed">{dim.detailedAnalysis}</p>
-                      <div className="text-emerald-300 leading-relaxed">
-                        <strong>Vedic Koota Remedy:</strong> {dim.remedy}
-                      </div>
-                      <div className="grid grid-cols-2 gap-1.5 pt-1 text-[8.6px] a4-print-grid-2 a4-grid-safe">
-                        <div className="p-1.5 rounded bg-sky-950/40 border border-sky-500/30 text-sky-200">
-                          <strong className="text-sky-300">Groom ({groomProfile.name}):</strong> {dim.groomRemedy}
+                      <div className="space-y-1.5">
+                        <div className="a4-flex-safe a4-koota-title font-bold text-amber-200 border-b border-amber-500/25 pb-1">
+                          <span>
+                            Koota {idx + 1}: {dim.name} ({dim.sanskritName})
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 font-mono text-[9px] a4-badge-wrap a4-numeric-wrap">
+                            {dim.obtainedPoints}/{dim.maxPoints} Gunas ({pct}%) • {dim.verdict}
+                          </span>
                         </div>
-                        <div className="p-1.5 rounded bg-rose-950/40 border border-rose-500/30 text-rose-200">
-                          <strong className="text-rose-300">Bride ({brideProfile.name}):</strong> {dim.brideRemedy}
+                        <div className="a4-flex-safe text-amber-300/95 font-semibold">
+                          <span>Domain: {dim.description}</span>
+                          {dim.soundFrequencyHz && (
+                            <span className="text-purple-300 font-mono text-[9px] a4-numeric-wrap">🔊 {dim.soundFrequencyHz}</span>
+                          )}
+                        </div>
+                        <p className="text-slate-200 leading-snug">{dim.detailedAnalysis}</p>
+                        <div className="text-emerald-300 leading-snug">
+                          <strong>Vedic Koota Remedy:</strong> {dim.remedy}
                         </div>
                       </div>
-                      <div className="p-1.5 rounded bg-emerald-950/35 border border-emerald-500/30 text-emerald-200 text-[8.6px]">
-                        <strong className="text-emerald-300">Joint Couple Practice:</strong> {dim.bothRemedy}
+                      <div className="space-y-1.5 mt-auto pt-1 border-t border-amber-500/20">
+                        <div className="grid grid-cols-2 gap-1.5 text-[9.2px] a4-print-grid-2 a4-grid-safe">
+                          <div className="p-1.5 rounded bg-sky-950/40 border border-sky-500/30 text-sky-200">
+                            <strong className="text-sky-300">Groom ({groomProfile.name}):</strong> {dim.groomRemedy}
+                          </div>
+                          <div className="p-1.5 rounded bg-rose-950/40 border border-rose-500/30 text-rose-200">
+                            <strong className="text-rose-300">Bride ({brideProfile.name}):</strong> {dim.brideRemedy}
+                          </div>
+                        </div>
+                        <div className="p-1.5 rounded bg-emerald-950/35 border border-emerald-500/30 text-emerald-200 text-[9.2px]">
+                          <strong className="text-emerald-300">Joint Couple Practice:</strong> {dim.bothRemedy}
+                        </div>
                       </div>
                     </div>
                   );
@@ -5114,27 +5140,27 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           headImg: chakraHealingArt,
           headLabel: `${rangeLabel} Diagnostics`,
           content: (
-            <div className="space-y-2 text-xs">
-              <div className="space-y-2">
+            <div className="space-y-1.5 text-xs">
+              <div className="space-y-1.5">
                 {cChunk.map((ch, localIdx) => {
                   const idx = cOffset + localIdx;
                   return (
                     <div
                       key={idx}
-                      className="p-2.5 rounded-xl bg-slate-950/95 border border-amber-500/40 text-[8.8px] leading-snug flex flex-col justify-between gap-1.5 text-left a4-no-clip"
+                      className="p-2 rounded-xl bg-slate-950/95 border border-amber-500/40 text-[8.6px] leading-snug flex flex-col justify-between gap-1 text-left a4-no-clip"
                     >
                       <div className="space-y-1 a4-no-clip">
-                        <div className="a4-flex-safe items-start border-b border-amber-500/30 pb-1">
+                        <div className="a4-flex-safe items-start border-b border-amber-500/30 pb-0.5">
                           <div className="min-w-0 flex-1">
-                            <div className="font-serif font-bold text-amber-200 text-[11px] leading-tight">
+                            <div className="font-serif font-bold text-amber-200 text-[10.5px] leading-tight">
                               {idx + 1}. {ch.chakraName}
                             </div>
-                            <div className="text-[8.2px] text-amber-400/95 font-mono mt-0.5">
+                            <div className="text-[8px] text-amber-400/95 font-mono mt-0.5">
                               {ch.sanskritName} • {ch.element} • Carrier: {ch.affectedPartner}
                             </div>
                           </div>
                           <span
-                            className={`px-2 py-0.5 rounded font-mono text-[8.2px] font-bold a4-badge-wrap a4-numeric-wrap border ${
+                            className={`px-2 py-0.5 rounded font-mono text-[8px] font-bold a4-badge-wrap a4-numeric-wrap border ${
                               ch.alignmentScore >= 75
                                 ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-200'
                                 : ch.alignmentScore >= 55
@@ -5155,7 +5181,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-800 a4-print-grid-2 a4-grid-safe">
+                        <div className="grid grid-cols-2 gap-1.5 pt-0.5 border-t border-slate-800 a4-print-grid-2 a4-grid-safe">
                           <div className="text-slate-200">
                             <strong className="text-sky-300">Groom ({groomProfile.name}):</strong> {ch.groomChallengeDetail}
                           </div>
@@ -5164,7 +5190,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                           </div>
                         </div>
 
-                        <div className="p-2 rounded-lg bg-slate-900/90 border border-emerald-500/30 space-y-0.5">
+                        <div className="p-1.5 rounded-lg bg-slate-900/90 border border-emerald-500/30 space-y-0.5">
                           <div className="text-sky-200">
                             <strong>Groom Remedy:</strong> {ch.groomRemedy}
                           </div>
@@ -5177,7 +5203,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                         </div>
                       </div>
 
-                      <div className="pt-1 border-t border-amber-500/25 grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono text-[8.2px] text-amber-200 a4-grid-safe">
+                      <div className="pt-0.5 border-t border-amber-500/25 grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono text-[8px] text-amber-200 a4-grid-safe">
                         <div className="a4-numeric-wrap">
                           <strong className="text-purple-300">Sound:</strong> 🔊 {ch.soundFrequencyHz || (idx >= 5 ? '852 Hz' : '528 Hz')}
                         </div>
@@ -5193,8 +5219,8 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 })}
 
                 {isLastChakraPage && (
-                  <div className="p-2.5 rounded-xl bg-amber-950/30 border-2 border-amber-500/45 text-[8.8px] text-amber-100 space-y-1 text-left a4-no-clip">
-                    <strong className="text-amber-300 uppercase block border-b border-amber-500/30 pb-0.5 text-[10px]">
+                  <div className="p-2 rounded-xl bg-amber-950/30 border-2 border-amber-500/45 text-[8.5px] text-amber-100 space-y-1 text-left a4-no-clip">
+                    <strong className="text-amber-300 uppercase block border-b border-amber-500/30 pb-0.5 text-[9.5px]">
                       10. Master Marital Compatibility Summary &amp; Bedroom Vastu Shield ({groomProfile.name} &amp; {brideProfile.name}):
                     </strong>
                     <p className="leading-snug">{partnerMilan.summary}</p>
@@ -5802,73 +5828,89 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         </div>
       );
 
-      let vastuMergedIntoFestivals = false;
-      for (let fOffset = 0; fOffset < festivals.length; fOffset += 6) {
-        const fChunk = festivals.slice(fOffset, fOffset + 6);
-        const fPart = Math.floor(fOffset / 6) + 1;
-        const fTotalParts = Math.ceil(festivals.length / 6);
-        const isLastFestPage = fOffset + 6 >= festivals.length;
-        const attachVastuHere = isLastFestPage && fChunk.length <= 4;
-        if (attachVastuHere) vastuMergedIntoFestivals = true;
+      // Distribute all 12-Month All-India Festivals evenly across 4 full-height, full-width pages (e.g., 5 per page for 20 festivals)
+      // so text size stays large and every sheet fills complete height x width down to the Sankalpa box & footer.
+      const totalFestPages = festivals.length >= 4 ? 4 : Math.max(1, festivals.length);
+      const festPageChunks: typeof festivals[] = [];
+      let fCursor = 0;
+      for (let p = 0; p < totalFestPages; p++) {
+        const remainingItems = festivals.length - fCursor;
+        const remainingPages = totalFestPages - p;
+        const takeCount = Math.ceil(remainingItems / remainingPages);
+        if (takeCount > 0) {
+          festPageChunks.push(festivals.slice(fCursor, fCursor + takeCount));
+          fCursor += takeCount;
+        }
+      }
+
+      let runningFestOffset = 0;
+      festPageChunks.forEach((fChunk, chunkIdx) => {
+        const fOffset = runningFestOffset;
+        runningFestOffset += fChunk.length;
+        const fPart = chunkIdx + 1;
+        const fTotalParts = festPageChunks.length;
+        const hasOddTrailingCard = fChunk.length % 2 === 1;
 
         pages.push({
-          title: attachVastuHere
-            ? `Page 22-${fPart}: All-India Festivals (${fOffset + 1}–${fOffset + fChunk.length}) & Complete Home/Office Vastu Blueprint`
-            : `Page 22-${fPart}: Next 12 Months All-India Festivals — 4-Window Puja Muhurats & Remedies (${fOffset + 1}–${fOffset + fChunk.length} • Part ${fPart} of ${fTotalParts})`,
+          title: `Page 22-${fPart}: Next 12 Months All-India Festivals — 4-Window Puja Muhurats & Remedies (${fOffset + 1}–${fOffset + fChunk.length} • Part ${fPart} of ${fTotalParts})`,
           headImg: spiritualReportBanner,
-          headLabel: attachVastuHere ? `Festivals & Vastu Blueprint` : `Festivals (${fOffset + 1}–${fOffset + fChunk.length})`,
+          headLabel: `Festivals (${fOffset + 1}–${fOffset + fChunk.length}) • ${fPart}/${fTotalParts}`,
           content: (
-            <div className="space-y-2 text-xs">
-              <div className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-grid-safe">
+            <div className="space-y-2 text-xs a4-festivals-fullpage flex flex-col flex-1">
+              <div className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-grid-safe flex-1 items-stretch content-stretch">
                 {fChunk.map((fest, localIdx) => {
                   const idx = fOffset + localIdx;
+                  const isFullSpanLast = hasOddTrailingCard && localIdx === fChunk.length - 1;
                   return (
                     <div
                       key={fest.id}
-                      className="p-2 rounded-xl bg-slate-950/95 border border-amber-500/35 text-[8.4px] space-y-1 leading-snug a4-no-clip"
+                      className={`p-2.5 rounded-xl bg-slate-950/95 border border-amber-500/40 text-[9.4px] flex flex-col justify-between gap-1 leading-snug h-full a4-no-clip ${
+                        isFullSpanLast ? 'col-span-2' : ''
+                      }`}
                     >
-                      <div className="a4-flex-safe font-bold text-amber-100 border-b border-amber-500/25 pb-0.5">
-                        <span>
-                          {idx + 1}. {fest.name} ({fest.hindiName})
-                        </span>
-                        <span className="font-mono text-emerald-300 a4-badge-wrap a4-numeric-wrap">
-                          {fest.personalImpactScore}% ({fest.personalVerdictTag})
-                        </span>
+                      <div className="space-y-1">
+                        <div className="a4-flex-safe a4-fest-title font-bold text-amber-100 border-b border-amber-500/25 pb-0.5">
+                          <span>
+                            {idx + 1}. {fest.name} ({fest.hindiName})
+                          </span>
+                          <span className="font-mono text-emerald-300 a4-badge-wrap a4-numeric-wrap">
+                            {fest.personalImpactScore}% ({fest.personalVerdictTag})
+                          </span>
+                        </div>
+                        <div className="text-sky-300 font-mono text-[8.6px] a4-numeric-wrap">
+                          {fest.date} ({fest.dayOfWeek}) • {fest.vikramSamvatTithi} • Planet #{fest.governingNumber} ({fest.governingPlanet})
+                        </div>
+                        <p className="text-slate-200 leading-snug">{fest.howFestivalWillBeForClient}</p>
                       </div>
-                      <div className="text-sky-300 font-mono text-[8px] a4-numeric-wrap">
-                        {fest.date} ({fest.dayOfWeek}) • {fest.vikramSamvatTithi} • Planet #{fest.governingNumber} ({fest.governingPlanet})
-                      </div>
-                      <p className="text-slate-200 leading-snug">{fest.howFestivalWillBeForClient}</p>
-                      <div className="text-emerald-300 leading-snug a4-numeric-wrap">
-                        <strong>1. Siddha:</strong> {fest.auspiciousBestPoojaTime.window} | <strong>2. Punya:</strong> {fest.normalGoodPoojaTime.window}
-                      </div>
-                      <div className="text-rose-300 leading-snug a4-numeric-wrap">
-                        <strong>3. Bhadra:</strong> {fest.avoidBhadraPoojaTime.window} | <strong>4. Rahu:</strong> {fest.badPoojaTime.window}
-                      </div>
-                      <div className="text-amber-200 leading-snug">
-                        <strong>Offerings &amp; Diya:</strong> {fest.personalizedRitualAndAuraRemedy.offerings} • {fest.personalizedRitualAndAuraRemedy.diyaAndDirection}
-                      </div>
-                      <div className="text-sky-200 leading-snug">
-                        <strong>Aura Tip:</strong> {fest.personalizedRitualAndAuraRemedy.auraCleansingTip} | <strong>Mantra:</strong> {fest.personalizedRitualAndAuraRemedy.mantraForClient}
+                      <div className="space-y-0.5 pt-1 border-t border-amber-500/20">
+                        <div className="text-emerald-300 leading-snug a4-numeric-wrap">
+                          <strong>1. Siddha:</strong> {fest.auspiciousBestPoojaTime.window} | <strong>2. Punya:</strong> {fest.normalGoodPoojaTime.window}
+                        </div>
+                        <div className="text-rose-300 leading-snug a4-numeric-wrap">
+                          <strong>3. Bhadra:</strong> {fest.avoidBhadraPoojaTime.window} | <strong>4. Rahu:</strong> {fest.badPoojaTime.window}
+                        </div>
+                        <div className="text-amber-200 leading-snug">
+                          <strong>Offerings &amp; Diya:</strong> {fest.personalizedRitualAndAuraRemedy.offerings} • {fest.personalizedRitualAndAuraRemedy.diyaAndDirection}
+                        </div>
+                        <div className="text-sky-200 leading-snug">
+                          <strong>Aura Tip:</strong> {fest.personalizedRitualAndAuraRemedy.auraCleansingTip} | <strong>Mantra:</strong> {fest.personalizedRitualAndAuraRemedy.mantraForClient}
+                        </div>
                       </div>
                     </div>
                   );
                 })}
               </div>
-              {attachVastuHere && vastuBlueprintCard}
             </div>
           ),
         });
-      }
+      });
 
-      if (!vastuMergedIntoFestivals) {
-        pages.push({
-          title: `Page 24: Complete Home & Office Vastu Shastra, Rudraksha & Yantra Blueprint for ${activeProfile.name}`,
-          headImg: vedicNameCareerYantra,
-          headLabel: 'Vastu & Rudraksha Blueprint',
-          content: <div className="space-y-3 text-xs">{vastuBlueprintCard}</div>,
-        });
-      }
+      pages.push({
+        title: `Page 24: Complete Home & Office Vastu Shastra, Rudraksha & Yantra Blueprint for ${activeProfile.name}`,
+        headImg: vedicNameCareerYantra,
+        headLabel: 'Vastu & Rudraksha Blueprint',
+        content: <div className="space-y-3 text-xs">{vastuBlueprintCard}</div>,
+      });
       trackModuleEnd('festivals12Months', modStart_festivals12Months);
     }
 
@@ -6389,8 +6431,8 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-amber-500/45 bg-slate-950/95 a4-no-clip">
-            <div className="a4-index-table-head grid grid-cols-12 bg-amber-950/70 border-b border-amber-500/40 px-2.5 py-1.5 text-[8px] font-bold text-amber-200 uppercase a4-grid-safe">
+          <div className="a4-index-table-card overflow-hidden rounded-xl border border-amber-500/45 bg-slate-950/95 a4-no-clip flex flex-col flex-1">
+            <div className="a4-index-table-head grid grid-cols-12 bg-amber-950/70 border-b border-amber-500/40 px-2.5 py-2 text-[8px] font-bold text-amber-200 uppercase a4-grid-safe">
               <div className="col-span-3 pr-1.5">Module # &amp; Active Module Name</div>
               <div className="col-span-4 px-1.5 border-l border-amber-500/25">
                 Chapters, Diagnostics &amp; Remedies Included

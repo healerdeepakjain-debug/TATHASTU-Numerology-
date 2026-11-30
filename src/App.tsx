@@ -998,6 +998,21 @@ function TathastuMainApp() {
                 >
                   {currentAccount?.role === 'admin' ? 'Saved Profiles & Admin Portals' : 'My Saved Profiles'}
                 </button>
+                {currentAccount?.role === 'healer' && (
+                  <>
+                    <span>•</span>
+                    <button
+                      onClick={() => {
+                        clearActiveProfile();
+                        setPortalView('healer-profile');
+                        setActiveTab('profiles-portal');
+                      }}
+                      className="text-emerald-300 hover:text-emerald-200 font-bold hover:underline cursor-pointer"
+                    >
+                      My Healer Profile &amp; PDF Branding
+                    </button>
+                  </>
+                )}
                 <span>•</span>
                 <button
                   onClick={handleLogout}

@@ -1077,6 +1077,13 @@ export function calculateCareerAndAuraProfile(
       prescription: `On ${mPlanet.luckyDays[0]}s, feed green fodder to cows or offer nourishment to the needy, and meditate for 11 minutes with ${bPlanet.soundFrequencyHz || '136.10 Hz Om & 639 Hz'} binaural resonance. Never accept free iron, black leather, or used oil on Saturdays.`,
       frequencyHz: bPlanet.soundFrequencyHz || '136.10 Hz Om & 639 Hz',
     },
+    {
+      title: 'Daily Ishta Devata Sadhana, Guided Dhyana & Spiritual Alignment',
+      category: 'Spiritual Remedy',
+      issueAddressed: `Awakens inner intuition, divine grace, and unbroken mental peace while harmonizing ${mPlanet.planet} (Mulank ${mulank}) with ${bPlanet.planet} (Bhagyank ${bhagyank}).`,
+      prescription: `Every morning at sunrise or Brahma Muhurat, light a pure cow-ghee diya facing East, chant "${bPlanet.beejMantra}" (27x) and Gayatri Mantra (11x) in stillness, and sit for 7 minutes of silent gratitude meditation focusing on your ${mData.primaryChakra} & Crown Chakra.`,
+      frequencyHz: '963 Hz Crown Awakening & 432 Hz Gayatri',
+    },
   ];
 
   const goodBusinesses = [

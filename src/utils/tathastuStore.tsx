@@ -2859,10 +2859,37 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
     }
 
+    const cleanName = (updatedAccount.name || '').trim().slice(0, 120);
+    if (!cleanName) {
+      return { ok: false, error: 'Full Name is required.' };
+    }
+
     const sanitizedAccount: AccountRecord = {
       ...updatedAccount,
-      email: cleanEmail,
-      mobile: cleanMobile,
+      name: cleanName,
+      email: cleanEmail.slice(0, 160),
+      mobile: cleanMobile.slice(0, 24),
+      ...(updatedAccount.healerBrandName !== undefined
+        ? { healerBrandName: updatedAccount.healerBrandName.trim().slice(0, 140) }
+        : {}),
+      ...(updatedAccount.healerLogoUrl !== undefined
+        ? { healerLogoUrl: updatedAccount.healerLogoUrl.trim().slice(0, 100000) }
+        : {}),
+      ...(updatedAccount.healerInstagram !== undefined
+        ? { healerInstagram: updatedAccount.healerInstagram.trim().slice(0, 140) }
+        : {}),
+      ...(updatedAccount.healerFacebook !== undefined
+        ? { healerFacebook: updatedAccount.healerFacebook.trim().slice(0, 140) }
+        : {}),
+      ...(updatedAccount.healerYoutube !== undefined
+        ? { healerYoutube: updatedAccount.healerYoutube.trim().slice(0, 140) }
+        : {}),
+      ...(updatedAccount.healerWebsite !== undefined
+        ? { healerWebsite: updatedAccount.healerWebsite.trim().slice(0, 240) }
+        : {}),
+      ...(updatedAccount.healerAddress !== undefined
+        ? { healerAddress: updatedAccount.healerAddress.trim().slice(0, 300) }
+        : {}),
     };
 
     const nextAccounts = accounts.map((a) =>

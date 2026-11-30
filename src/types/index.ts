@@ -135,7 +135,7 @@ export interface CareerAndAuraProfile {
   }[];
   fortuneReadingRemedies: {
     title: string;
-    category: 'Aura Scan Cleansing' | 'Chakra Activation' | 'Karmic Fortune Remedy' | 'Vastu & Yantra' | 'Rudraksha & Crystal';
+    category: 'Aura Scan Cleansing' | 'Chakra Activation' | 'Karmic Fortune Remedy' | 'Vastu & Yantra' | 'Rudraksha & Crystal' | 'Spiritual Remedy';
     issueAddressed: string;
     prescription: string;
     frequencyHz?: string;
