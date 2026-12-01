@@ -32,6 +32,7 @@ export type FamilyRelationType =
   | 'Grandmother'
   | 'Uncle / Aunt'
   | 'Business Partner'
+  | 'Servant / Staff / Worker'
   | 'Others'
   | 'Other Family Member';
 
@@ -53,6 +54,7 @@ export const FAMILY_RELATION_OPTIONS: FamilyRelationType[] = [
   'Grandmother',
   'Uncle / Aunt',
   'Business Partner',
+  'Servant / Staff / Worker',
   'Others',
 ];
 
@@ -155,9 +157,22 @@ export interface BusinessPartnerMetrics {
   contractAndRoleAdvice: string;
 }
 
+export interface StaffWorkerMetrics {
+  moneyAndHonestyScore: number; // 0 - 100 (cash, valuables, bills, leakage safety)
+  loyaltyAndRetentionScore: number; // 0 - 100 (staying long-term, confidentiality, not quitting suddenly)
+  trustAndReliabilityScore: number; // 0 - 100 (honest work without supervision, zero gossip)
+  disciplineAndWorkEthicsScore: number; // 0 - 100 (punctuality, obeying instructions, respectful boundaries)
+  overallStaffVerdict: string;
+  moneyExplanation: string;
+  loyaltyExplanation: string;
+  trustExplanation: string;
+  managementAndBoundaryAdvice: string;
+}
+
 export interface ParivarMemberHarmonyResult {
   member: ParivarMemberRecord;
   isBusinessPartner: boolean;
+  isStaffOrWorker: boolean;
   clientMulank: number;
   clientBhagyank: number;
   clientNamank: number;
@@ -185,11 +200,16 @@ export interface ParivarMemberHarmonyResult {
     | 'Supremely Harmonious Business Partnership'
     | 'Good Business Partnership'
     | 'Moderate Business Synergy (Needs Clear Terms)'
-    | 'High Business Friction (Contract & Remedy Essential)';
+    | 'High Business Friction (Contract & Remedy Essential)'
+    | 'Supremely Trustworthy & Loyal Staff / Worker'
+    | 'Good & Reliable Staff / Worker'
+    | 'Moderate Staff Synergy (Clear Rules & Checks Needed)'
+    | 'High Staff / Worker Friction (Strict Cash Checks & Remedy Essential)';
   mulankRelation: 'friendly' | 'neutral' | 'inimical';
   bhagyankRelation: 'friendly' | 'neutral' | 'inimical';
   enemyAnalysis: EnemyNumberPlanetAnalysis;
   businessMetrics?: BusinessPartnerMetrics;
+  staffMetrics?: StaffWorkerMetrics;
   executiveSummary: string;
   keyStrengths: string[];
   keyFrictions: string[];
@@ -535,6 +555,18 @@ const NINE_CHAKRAS_BUSINESS_DOMAINS: Record<number, string> = {
   9: 'Long-Term Wealth Destiny, Shared Luck & Sustained Partnership Growth',
 };
 
+const NINE_CHAKRAS_STAFF_DOMAINS: Record<number, string> = {
+  1: 'Job Stability, Staying Long-Term & Not Quitting Suddenly',
+  2: 'Money Honesty, Cash/Valuables Safety, Bills & Zero Leakage',
+  3: 'Daily Behaviour, Polite Attitude & Smooth Household/Workplace Routine',
+  4: 'Obeying Instructions, Punctuality, Discipline & Healthy Boundaries',
+  5: 'Genuine Loyalty, Protecting Confidentiality & Respecting the Employer',
+  6: 'Truthful Reporting, Zero Gossip & Clear Day-to-Day Communication',
+  7: 'Alertness, Careful Handling of Keys/Stock & Safety Standards',
+  8: 'Work Integrity, Clean Habits & Positive Energy Inside Home/Office',
+  9: 'Karmic Service Bond (Seva), Mutual Blessing & Trouble-Free Tenure',
+};
+
 interface RelationLaymanContext {
   bondLabel: string;
   everydayFocus: string;
@@ -543,10 +575,21 @@ interface RelationLaymanContext {
   frictionExample: string;
   harmonyExample: string;
   isBusiness?: boolean;
+  isStaff?: boolean;
 }
 
 function getRelationLaymanContext(relation: FamilyRelationType | string): RelationLaymanContext {
   switch (relation) {
+    case 'Servant / Staff / Worker':
+      return {
+        bondLabel: 'Employer – Servant / Staff / Worker Relationship (Non-Family)',
+        everydayFocus: 'money & cash honesty, long-term loyalty, trustworthiness without supervision, and respectful discipline',
+        clientRoleStyle: 'sets clear daily duties, salary terms, cash controls, and respectful boundaries as the employer',
+        memberRoleStyle: 'as Servant / Staff / Worker, brings their own honesty level, work speed, loyalty, and attitude toward instructions',
+        frictionExample: 'cash/bill mistakes, careless work when unsupervised, gossiping outside, back-answering, or quitting without notice',
+        harmonyExample: 'honest handling of money and valuables, loyal long-term service, punctual work, and zero household or office stress',
+        isStaff: true,
+      };
     case 'Business Partner':
       return {
         bondLabel: 'Business Partnership',
@@ -739,7 +782,7 @@ export function analyzeEnemyNumbersAndPlanets(
   p2Mulank: number,
   p2Bhagyank: number,
   p2Rashi: string,
-  contextType: 'partner' | 'family' | 'business' = 'family',
+  contextType: 'partner' | 'family' | 'business' | 'staff' = 'family',
   p2RelationLabel?: string
 ): EnemyNumberPlanetAnalysis {
   const m1Info = PLANETARY_PROFILES[p1Mulank] || PLANETARY_PROFILES[1];
@@ -764,13 +807,17 @@ export function analyzeEnemyNumbersAndPlanets(
       category: 'Enemy Mulank (Birth Number Clash)',
       pairBadge: `Mulank ${p1Mulank} (${m1Info.planet}) ⚡ Enemy ⚡ Mulank ${p2Mulank} (${m2Info.planet})`,
       laymanImpact:
-        contextType === 'business'
+        contextType === 'staff'
+          ? `${p1Name} and ${otherLabel} have opposite daily temperaments. This staff/worker may argue over instructions, take shortcuts when you are not watching, or feel irritated by strict rules — causing daily stress unless duties and boundaries are clearly fixed.`
+          : contextType === 'business'
           ? `${p1Name} and ${otherLabel} have opposite daily working styles and decision habits. Small disagreements on how to run daily work can quickly turn into ego clashes or trust gaps if roles are not clearly written down.`
           : contextType === 'partner'
           ? `${p1Name} and ${otherLabel} have naturally opposite daily temperaments. Even when love is strong, quick reactions, ego pride, or different daily habits can trigger sudden arguments over small topics.`
           : `${p1Name} and ${otherLabel} think and react very differently in everyday life. Without patience, minor household discussions can feel tense or misunderstood.`,
       simpleRemedy:
-        contextType === 'business'
+        contextType === 'staff'
+          ? `Give calm, written/checklist instructions instead of scolding repeatedly, pay salary strictly on a fixed date, keep Black Tourmaline near the main entrance, and avoid giving unchecked cash or locker access.`
+          : contextType === 'business'
           ? `Divide daily responsibilities clearly in writing (one leads operations/sales, the other leads finance/strategy). Keep a Citrine or Rose Quartz on the office desk and avoid heated business talks on Saturdays/Tuesdays.`
           : `Pause for 5 minutes before replying during disagreements, keep a Rose Quartz crystal in the common room, and chant "Om Namah Shivaya" 11 times on Mondays to cool planetary heat.`,
     });
@@ -781,13 +828,17 @@ export function analyzeEnemyNumbersAndPlanets(
       category: 'Enemy Bhagyank (Destiny Number Clash)',
       pairBadge: `Bhagyank ${p1Bhagyank} (${b1Info.planet}) ⚡ Enemy ⚡ Bhagyank ${p2Bhagyank} (${b2Info.planet})`,
       laymanImpact:
-        contextType === 'business'
+        contextType === 'staff'
+          ? `Your money luck and this staff/worker's destiny number clash. In daily life, this can bring unexpected cash/bill leakage, breakage, stock mismatch, salary advances that don't get settled, or sudden quitting right when you need them most.`
+          : contextType === 'business'
           ? `Your long-term money goals and business growth paths pull in different directions. One partner may prefer bold expansion while the other wants slow safety — causing friction around profit-sharing, reinvestment, or long-term loyalty.`
           : contextType === 'partner'
           ? `Your long-term life goals (money planning, family lifestyle, and future priorities) follow opposite planetary paths. Patience and open financial planning are essential so long-term stress does not build up.`
           : `${p1Name} and ${otherLabel} have contrasting long-term life priorities and money outlooks. Respecting each other’s pace prevents long-running family stress.`,
       simpleRemedy:
-        contextType === 'business'
+        contextType === 'staff'
+          ? `Always check petty-cash bills daily, keep valuables/keys strictly under family control, maintain verified ID records, and avoid large advance loans. Donate food/black sesame on Saturdays to balance Saturn (service planet) energy.`
+          : contextType === 'business'
           ? `Maintain a transparent joint account with monthly written profit/expense reviews and a signed partnership deed. Donate yellow sweets/chana dal on Thursdays for Guru (wisdom) protection.`
           : `Sit together once a month to plan shared finances calmly. Light a pure cow-ghee lamp in the North-East every Thursday and offer yellow flowers or turmeric water to Tulsi.`,
     });
@@ -805,10 +856,15 @@ export function analyzeEnemyNumbersAndPlanets(
       category: 'Cross Mulank–Bhagyank Enemy Clash',
       pairBadge: crossPairs.join('  |  '),
       laymanImpact:
-        contextType === 'business'
+        contextType === 'staff'
+          ? `Hidden friction between daily supervision style and long-term service stability — this worker may seem fine initially, then suddenly demand extra money, spread private household/office talk outside, or take unannounced leave during busy seasons.`
+          : contextType === 'business'
           ? `One partner’s daily working style clashes with the other partner’s long-term luck path — creating sudden misunderstandings during big deals, money crunch, or expansion phases.`
           : `One person’s everyday nature rubs against the other person’s long-term destiny rhythm, which can feel like "wrong timing" or sudden unspoken disappointment during important life events.`,
-      simpleRemedy: `Keep communication crystal clear instead of assuming what the other person means. Offer water to the rising Sun or chant "Om Gam Ganapataye Namah" (21x) before any major joint decision.`,
+      simpleRemedy:
+        contextType === 'staff'
+          ? `Keep clear professional boundaries — never share private family or financial secrets in front of staff, maintain a simple attendance/salary register, and mop the workspace with rock-salt water every Saturday.`
+          : `Keep communication crystal clear instead of assuming what the other person means. Offer water to the rising Sun or chant "Om Gam Ganapataye Namah" (21x) before any major joint decision.`,
     });
   }
 
@@ -817,12 +873,17 @@ export function analyzeEnemyNumbersAndPlanets(
       category: 'Enemy Rashi Planets (Shatru Graha Clash)',
       pairBadge: `${p1Rashi.split(' ')[0]} Lord ${r1.lordLabel} ⚡ Enemy Planet ⚡ ${p2Rashi.split(' ')[0]} Lord ${r2.lordLabel}`,
       laymanImpact:
-        contextType === 'business'
+        contextType === 'staff'
+          ? `In Vedic Astrology, your Moon Sign (Janma Rashi) ruling planets are natural enemies (Shatru Graha). This creates silent mental resentment — even if they say "yes" to your face, they may feel unhappy inside, gossip behind your back, or lose loyalty under stress.`
+          : contextType === 'business'
           ? `In Vedic Astrology, your Moon Sign (Janma Rashi) ruling planets are natural enemies (Shatru Graha). This means your emotional reactions under business pressure, money delays, or client stress are opposite — one may turn impatient while the other becomes guarded or suspicious.`
           : contextType === 'partner'
           ? `In Vedic Astrology, your Moon Sign (Janma Rashi) ruling planets are natural enemies (Shatru Graha). Because the Moon governs the mind and feelings, you may sometimes misread each other’s tone or emotional needs when tired or stressed.`
           : `In Vedic Astrology, ${p1Name}'s Rashi Lord (${r1.lordLabel}) and ${otherLabel}'s Rashi Lord (${r2.lordLabel}) are natural enemy planets (Shatru Graha). This creates opposite emotional reactions during family stress unless handled gently.`,
-      simpleRemedy: `Never discuss sensitive money or emotional topics late at night. Wear or keep a 2-Mukhi / Gauri Shankar Rudraksha, offer raw milk & water to Shivling on Mondays, and play soft 528 Hz / 639 Hz calming music.`,
+      simpleRemedy:
+        contextType === 'staff'
+          ? `Speak firmly yet respectfully (never insult publicly), keep cash/keys supervised, light a sesame-oil lamp near the main entrance on Saturday evenings, and chant "Om Sham Shanicharaya Namah" (11x) for honest, trouble-free staff.`
+          : `Never discuss sensitive money or emotional topics late at night. Wear or keep a 2-Mukhi / Gauri Shankar Rudraksha, offer raw milk & water to Shivling on Mondays, and play soft 528 Hz / 639 Hz calming music.`,
     });
   }
 
@@ -855,6 +916,7 @@ export function calculateParivarVedicAstrologyHarmony(
   mAstro: { rashi: string; sunSign: string; nakshatra: string }
 ): ParivarVedicAstrologyHarmony {
   const isBiz = memberRelation === 'Business Partner';
+  const isStaff = memberRelation === 'Servant / Staff / Worker';
   const findRashiIdx = (r: string) =>
     Math.max(
       0,
@@ -873,37 +935,51 @@ export function calculateParivarVedicAstrologyHarmony(
   let bhakootAxisLabel = '1-7 Samasaptak (Opposite Signs That Balance Each Other)';
   let rashiScore = 78;
   if (dist === 1) {
-    bhakootAxisLabel = isBiz
+    bhakootAxisLabel = isStaff
+      ? '1-1 Same Rashi (Easy Understanding of Daily Routine & Work Style)'
+      : isBiz
       ? '1-1 Same Rashi (Similar Business Thinking & Instincts)'
       : '1-1 Same Rashi (Similar Mindset & Natural Comfort)';
     rashiScore = 88;
   } else if (dist === 5 || dist === 9) {
-    bhakootAxisLabel = isBiz
+    bhakootAxisLabel = isStaff
+      ? '5-9 Trikona (Lucky Service Bond — Loyal, Respectful & Honest Worker)'
+      : isBiz
       ? '5-9 Trikona (Lucky Business Growth, Good Wisdom & Profit Flow)'
       : '5-9 Trikona (Warm Blessings, Good Understanding & Family Luck)';
     rashiScore = 93;
   } else if (dist === 3 || dist === 11) {
-    bhakootAxisLabel = isBiz
+    bhakootAxisLabel = isStaff
+      ? '3-11 Labha-Tritya (Helpful Staff — Smooth Daily Tasks & Long Retention)'
+      : isBiz
       ? '3-11 Labha-Tritya (Strong Teamwork, Deals & Profit Gains)'
       : '3-11 Labha-Tritya (Easy Talks, Cooperation & Mutual Support)';
     rashiScore = 86;
   } else if (dist === 4 || dist === 10) {
-    bhakootAxisLabel = isBiz
+    bhakootAxisLabel = isStaff
+      ? '4-10 Kendra (Duty-Focused Worker — Works Best With Clear Checklist)'
+      : isBiz
       ? '4-10 Kendra (Work-Focused Partnership — Needs Clear Roles)'
       : '4-10 Kendra (Duty-Focused Bond & Shared Responsibility)';
     rashiScore = 80;
   } else if (dist === 7) {
-    bhakootAxisLabel = isBiz
+    bhakootAxisLabel = isStaff
+      ? '1-7 Samasaptak (Active Staff — Good Support When Boundaries Stay Clear)'
+      : isBiz
       ? '1-7 Samasaptak (Classic Business Partnership Axis — Complementary Skills)'
       : '1-7 Samasaptak (Opposite Strengths That Balance Each Other)';
     rashiScore = 84;
   } else if (dist === 2 || dist === 12) {
-    bhakootAxisLabel = isBiz
+    bhakootAxisLabel = isStaff
+      ? '2-12 Dwirdwadash (Cash/Stock Leakage Caution — Check Bills & Keys Strictly)'
+      : isBiz
       ? '2-12 Dwirdwadash (Money Leakage Caution — Strict Written Accounts Needed)'
       : '2-12 Dwirdwadash (Different Spending/Lifestyle Habits — Needs Patience)';
     rashiScore = 62;
   } else {
-    bhakootAxisLabel = isBiz
+    bhakootAxisLabel = isStaff
+      ? '6-8 Shadashtak (High Friction / Sudden Quitting Risk — Strict Supervision & Remedies Essential)'
+      : isBiz
       ? '6-8 Shadashtak (High Difference in Style — Clear Agreement & Remedies Essential)'
       : '6-8 Shadashtak (Opposite Nature — Gentle Remedies Recommended)';
     rashiScore = 56;
@@ -949,11 +1025,17 @@ export function calculateParivarVedicAstrologyHarmony(
       ? `Same ${cEl} Energy (${cAstro.sunSign.split(' ')[0]} & ${mAstro.sunSign.split(' ')[0]}) — Natural Understanding`
       : `Mixed ${cEl} + ${mEl} Energy (${cAstro.sunSign.split(' ')[0]} & ${mAstro.sunSign.split(' ')[0]}) — Different Pace`;
 
-  const vedicSummary = isBiz
+  const vedicSummary = isStaff
+    ? `In simple terms, comparing Employer ${clientName}'s Moon Sign (${cAstro.rashi}) with Servant/Staff/Worker ${memberName}'s Moon Sign (${mAstro.rashi}) shows ${bhakootAxisLabel}. Their ruling planets show "${rashiLordMaitri}" and birth-star (Nakshatra) check shows ${taraBalaName} (${taraBalaFavorability}).`
+    : isBiz
     ? `In simple terms, comparing ${clientName}'s Moon Sign (${cAstro.rashi}) with Business Partner ${memberName}'s Moon Sign (${mAstro.rashi}) shows a ${bhakootAxisLabel}. Their ruling planets show "${rashiLordMaitri}" and birth-star (Nakshatra) check shows ${taraBalaName} (${taraBalaFavorability}).`
     : `In simple terms, comparing ${clientName}'s Moon Sign (${cAstro.rashi}) with ${memberName}'s Moon Sign (${mAstro.rashi}, ${memberRelation}) shows ${bhakootAxisLabel}. Their ruling planets show "${rashiLordMaitri}" and birth-star (Nakshatra) check shows ${taraBalaName} (${taraBalaFavorability}).`;
 
-  const vedicRemedy = isBiz
+  const vedicRemedy = isStaff
+    ? rashiScore >= 78
+      ? `To keep staff loyalty and honest service steady, pay salary on a fixed date without delay, offer tea/sweets on Saturdays (Saturn governs workers & servants), and keep a clean Black Tourmaline near the main entrance.`
+      : `Because the Moon Signs / ruling planets show caution, keep cash, keys, and bills strictly audited, never share personal family/business secrets around staff, light a mustard/sesame-oil lamp near the main entrance on Saturdays, and chant "Om Sham Shanicharaya Namah" (27x) for loyal, trouble-free staff.`
+    : isBiz
     ? rashiScore >= 78
       ? `To keep business luck and partner trust strong, keep a clean energized Shree Yantra or Citrine crystal in the North-East of the office and chant "Om Gam Ganapataye Namah" (21x) every Wednesday morning before financial meetings.`
       : `Because the Moon Signs / ruling planets have some friction, always keep partnership money terms in writing, avoid signing deals during Rahu Kaal, light a cow-ghee lamp at the office temple on Thursdays, and chant "Om Namah Shivaya" (27x) to keep partner trust smooth.`
@@ -988,6 +1070,7 @@ export function calculateParivarGemstoneAndRudraksha(
   chakraDiagnostics: NineChakraParivarDiagnostic[]
 ): ParivarGemstoneAndRudraksha {
   const isBiz = memberRelation === 'Business Partner';
+  const isStaff = memberRelation === 'Servant / Staff / Worker';
   const findRashiLord = (r: string) => {
     const idx = Math.max(
       0,
@@ -1023,7 +1106,11 @@ export function calculateParivarGemstoneAndRudraksha(
     (a, b) => a.alignmentScore - b.alignmentScore
   )[0];
 
-  const familyUnityRudraksha = isBiz
+  const familyUnityRudraksha = isStaff
+    ? lowestChakra && lowestChakra.alignmentScore < 72
+      ? `7-Mukhi (Saturn/Staff Honesty & Cash Protection) & 8-Mukhi (Obstacle Shield) Rudraksha + ${lowestChakra.rudrakshaMukhi}`
+      : '7-Mukhi (Honest Staff & Cash Safety) & 5-Mukhi (Calm Discipline) Rudraksha for Employer–Staff Harmony'
+    : isBiz
     ? lowestChakra && lowestChakra.alignmentScore < 72
       ? `7-Mukhi (Mahalakshmi Wealth) & 8-Mukhi (Ganesha Obstacle-Removal) Rudraksha + ${lowestChakra.rudrakshaMukhi}`
       : '7-Mukhi (Wealth Flow) & 5-Mukhi (Calm Wisdom) Rudraksha for Business Trust & Profit'
@@ -1044,10 +1131,16 @@ export function calculateParivarGemstoneAndRudraksha(
     familyUnityRudraksha,
     rudrakshaWearingMethod:
       'Wash gently with Gangajal & raw cow milk on a Monday morning, apply a tiny pinch of sandalwood, and wear on a red silk thread or keep cleanly on the office/home altar.',
-    rudrakshaMantra: isBiz
+    rudrakshaMantra: isStaff
+      ? 'Om Sham Shanicharaya Namah (27x) + Om Namah Shivaya (108x)'
+      : isBiz
       ? 'Om Namah Shivaya (108x) + Om Gam Ganapataye Namah (27x)'
       : 'Om Namah Shivaya (108x) + Om Gauri Shankaraya Namah (27x)',
-    whyRecommended: isBiz
+    whyRecommended: isStaff
+      ? `Chosen for Employer ${clientName} (${cRashi}) regarding Servant/Staff/Worker ${memberName} (${mRashi}) to protect money/cash safety, build honest loyalty, and calm friction around ${
+          lowestChakra ? `${lowestChakra.chakraName} (${lowestChakra.alignmentScore}%)` : 'daily work'
+        }.`
+      : isBiz
       ? `Chosen for ${clientName} (${cRashi}) & Business Partner ${memberName} (${mRashi}) to strengthen money trust, calm ego differences around ${
           lowestChakra ? `${lowestChakra.chakraName} (${lowestChakra.alignmentScore}%)` : 'daily work'
         }, and protect long-term business profits.`
@@ -1155,6 +1248,99 @@ function computeBusinessPartnerMetrics(
   };
 }
 
+function computeStaffWorkerMetrics(
+  clientName: string,
+  staffName: string,
+  cMulank: number,
+  cBhagyank: number,
+  mMulank: number,
+  mBhagyank: number,
+  mulankRel: 'friendly' | 'neutral' | 'inimical',
+  bhagyankRel: 'friendly' | 'neutral' | 'inimical',
+  namankRel: 'friendly' | 'neutral' | 'inimical',
+  vedicScore: number,
+  chakras: NineChakraParivarDiagnostic[],
+  enemyAnalysis: EnemyNumberPlanetAnalysis
+): StaffWorkerMetrics {
+  const byNum = (n: number) => chakras.find((c) => c.chakraNumber === n)?.alignmentScore ?? 72;
+
+  const enemyPenalty = enemyAnalysis.clashCount * 6;
+  const bhagyankBonus = bhagyankRel === 'friendly' ? 10 : bhagyankRel === 'inimical' ? -13 : 0;
+  const mulankBonus = mulankRel === 'friendly' ? 10 : mulankRel === 'inimical' ? -12 : 0;
+  const namankBonus = namankRel === 'friendly' ? 6 : namankRel === 'inimical' ? -8 : 0;
+
+  const clamp = (v: number) => Math.max(36, Math.min(96, Math.round(v)));
+
+  const moneyAndHonestyScore = clamp(
+    byNum(2) * 0.55 + vedicScore * 0.35 + bhagyankBonus + 8 - enemyPenalty * 0.65
+  );
+  const loyaltyAndRetentionScore = clamp(
+    byNum(5) * 0.55 + byNum(1) * 0.35 + mulankBonus + 8 - enemyPenalty * 0.7
+  );
+  const trustAndReliabilityScore = clamp(
+    byNum(6) * 0.5 + byNum(7) * 0.4 + namankBonus + 8 - enemyPenalty * 0.6
+  );
+  const disciplineAndWorkEthicsScore = clamp(
+    byNum(4) * 0.5 + byNum(8) * 0.4 + (bhagyankBonus + mulankBonus) * 0.3 + 8
+  );
+
+  const avgStaff = Math.round(
+    moneyAndHonestyScore * 0.32 +
+      loyaltyAndRetentionScore * 0.28 +
+      trustAndReliabilityScore * 0.24 +
+      disciplineAndWorkEthicsScore * 0.16
+  );
+
+  const overallStaffVerdict =
+    avgStaff >= 80
+      ? 'Supremely Honest, Loyal & Safe Staff / Worker'
+      : avgStaff >= 70
+      ? 'Good & Reliable Staff / Worker (Keep Standard Checks)'
+      : avgStaff >= 60
+      ? 'Moderate Staff Synergy — Clear Rules, Bill Checks & Supervision Needed'
+      : 'High Caution / Friction — Strict Cash Control, ID Verification & Remedies Essential';
+
+  const moneyExplanation =
+    moneyAndHonestyScore >= 76
+      ? `Money, Cash & Valuables Honesty (${moneyAndHonestyScore}%): Strong honesty alignment between Employer ${clientName} (Bhagyank ${cBhagyank}) and ${staffName} (Bhagyank ${mBhagyank}). Low risk of petty theft, padded bills, or cash carelessness — safe for routine bazaar/office errands with normal bill checks.`
+      : moneyAndHonestyScore >= 62
+      ? `Money, Cash & Valuables Honesty (${moneyAndHonestyScore}%): Mostly workable, but carelessness or small billing/stock leakage can happen if left unchecked. Always ask for daily receipts, keep cash/jewellery locked, and avoid giving large unsecured salary advances.`
+      : `Money, Cash & Valuables Honesty (${moneyAndHonestyScore}%): High money-caution zone! Contrasting/enemy destiny numbers can trigger hidden bill padding, cash shortage, stock pilferage, or unpaid salary advances. Never hand over cash drawers, ATM cards, locker keys, or unchecked purchase money.`;
+
+  const loyaltyExplanation =
+    loyaltyAndRetentionScore >= 76
+      ? `Loyalty & Long-Term Retention (${loyaltyAndRetentionScore}%): Very loyal service vibration. When treated with fair salary and basic respect, ${staffName} tends to stay long-term, protect ${clientName}'s home/workplace privacy, and remain dependable during urgent times.`
+      : loyaltyAndRetentionScore >= 62
+      ? `Loyalty & Long-Term Retention (${loyaltyAndRetentionScore}%): Steady loyalty as long as salary date, weekly off, and respectful tone are consistent. However, outside offers or sudden personal pressure could still tempt them — avoid over-depending on one person alone.`
+      : `Loyalty & Long-Term Retention (${loyaltyAndRetentionScore}%): Retention & confidentiality caution! This worker may quit abruptly during peak season, ask for sudden hikes, or share internal household/business talk with outsiders. Keep backup staff options ready and never discuss family or financial secrets in their hearing.`;
+
+  const trustExplanation =
+    trustAndReliabilityScore >= 76
+      ? `Trust & Working Honestly Without Supervision (${trustAndReliabilityScore}%): Dependable nature. ${staffName} generally completes routine tasks sincerely even when ${clientName} is busy or away, and communicates honestly when mistakes happen.`
+      : trustAndReliabilityScore >= 62
+      ? `Trust & Working Honestly Without Supervision (${trustAndReliabilityScore}%): Good work when supervised, though shortcuts, phone distraction, or hiding minor mistakes may occur if nobody checks. Keep a simple daily task checklist and polite spot-checks.`
+      : `Trust & Working Honestly Without Supervision (${trustAndReliabilityScore}%): Low unsupervised trust score (Mulank ${cMulank} vs ${mMulank}). Risk of excuses, blaming others, careless handling of keys/equipment, or gossiping. Use CCTV in work/common areas, clear written rules, and regular supervision.`;
+
+  const mPlanet = PLANETARY_PROFILES[mMulank]?.planet || 'Saturn';
+  const managementAndBoundaryAdvice = `Simple Management Rule for ${clientName}: Because ${staffName} has Mulank ${mMulank} (${mPlanet}), assign ${
+    [1, 3, 8, 9].includes(mMulank)
+      ? 'structured physical/operational duties with clear daily targets and zero ambiguity'
+      : 'routine support, cleaning, delivery, or assisted tasks with polite step-by-step checklists'
+  }. Always keep verified ID/police verification on file, pay salary on a fixed date, keep keys & valuables with family only, and maintain firm yet dignified employer–staff boundaries (never treat staff as family insiders for secrets).`;
+
+  return {
+    moneyAndHonestyScore,
+    loyaltyAndRetentionScore,
+    trustAndReliabilityScore,
+    disciplineAndWorkEthicsScore,
+    overallStaffVerdict,
+    moneyExplanation,
+    loyaltyExplanation,
+    trustExplanation,
+    managementAndBoundaryAdvice,
+  };
+}
+
 export function calculateParivarMilanReport(
   clientProfile: {
     name: string;
@@ -1183,6 +1369,7 @@ export function calculateParivarMilanReport(
 
   const memberResults: ParivarMemberHarmonyResult[] = validMembers.map((member) => {
     const isBusinessPartner = member.relation === 'Business Partner';
+    const isStaffOrWorker = member.relation === 'Servant / Staff / Worker';
     const relCtx = getRelationLaymanContext(member.relation);
 
     const mMulank = calculateMulank(member.dob);
@@ -1211,13 +1398,21 @@ export function calculateParivarMilanReport(
       mMulank,
       mBhagyank,
       mAstro.rashi,
-      isBusinessPartner ? 'business' : member.relation === 'Spouse / Partner' ? 'partner' : 'family',
+      isStaffOrWorker
+        ? 'staff'
+        : isBusinessPartner
+        ? 'business'
+        : member.relation === 'Spouse / Partner'
+        ? 'partner'
+        : 'family',
       member.relation
     );
 
     const nineChakraDiagnostics: NineChakraParivarDiagnostic[] = NINE_CHAKRAS_MASTER_LIST.map(
       (bp) => {
-        const domainText = isBusinessPartner
+        const domainText = isStaffOrWorker
+          ? NINE_CHAKRAS_STAFF_DOMAINS[bp.chakraNumber] || bp.familyDomain
+          : isBusinessPartner
           ? NINE_CHAKRAS_BUSINESS_DOMAINS[bp.chakraNumber] || bp.familyDomain
           : bp.familyDomain;
 
@@ -1256,18 +1451,45 @@ export function calculateParivarMilanReport(
         const cTraitsSimple = cPlanet.traits.slice(0, 2).join(' & ').toLowerCase();
         const mTraitsSimple = mPlanet.traits.slice(0, 2).join(' & ').toLowerCase();
 
-        const clientPatternDetail = isBusinessPartner
+        const clientPatternDetail = isStaffOrWorker
+          ? `As Employer (Mulank ${cMulank} ${cPlanet.planet}, Bhagyank ${cBhagyank} ${cbPlanet.planet}), ${clientProfile.name} ${relCtx.clientRoleStyle}. In ${domainText.toLowerCase()}, ${clientProfile.name} expects ${cTraitsSimple}.`
+          : isBusinessPartner
           ? `With Mulank ${cMulank} (${cPlanet.planet}) and Bhagyank ${cBhagyank} (${cbPlanet.planet}), ${clientProfile.name} ${relCtx.clientRoleStyle}. In ${domainText.toLowerCase()}, ${clientProfile.name} naturally relies on ${cTraitsSimple}.`
           : `In this ${relCtx.bondLabel}, ${clientProfile.name} (Mulank ${cMulank} ${cPlanet.planet}, Bhagyank ${cBhagyank} ${cbPlanet.planet}) ${relCtx.clientRoleStyle} and handles ${domainText.toLowerCase()} with ${cTraitsSimple}.`;
 
-        const memberPatternDetail = isBusinessPartner
+        const memberPatternDetail = isStaffOrWorker
+          ? `${member.name} (Servant / Staff / Worker • Mulank ${mMulank} ${mPlanet.planet}, Bhagyank ${mBhagyank} ${mbPlanet.planet}) ${relCtx.memberRoleStyle}. In ${domainText.toLowerCase()}, they act through ${mTraitsSimple}.`
+          : isBusinessPartner
           ? `${member.name} (Business Partner • Mulank ${mMulank} ${mPlanet.planet}, Bhagyank ${mBhagyank} ${mbPlanet.planet}) ${relCtx.memberRoleStyle}. In ${domainText.toLowerCase()}, they act through ${mTraitsSimple}.`
           : `As ${clientProfile.name}'s ${member.relation}, ${member.name} (Mulank ${mMulank} ${mPlanet.planet}, Bhagyank ${mBhagyank} ${mbPlanet.planet}) ${relCtx.memberRoleStyle} and responds in ${domainText.toLowerCase()} with ${mTraitsSimple}.`;
 
         let mutualFamilyIssue = '';
         let astrologicalDiagnosis = '';
 
-        if (isBusinessPartner) {
+        if (isStaffOrWorker) {
+          if (bp.chakraNumber === 2) {
+            mutualFamilyIssue =
+              status === 'Harmonious'
+                ? `Safe Money & Cash Honesty: ${member.name} shows clean financial alignment with ${clientProfile.name}, lowering risk of cash leakage, padded bills, or carelessness with valuables.`
+                : `Money & Cash-Safety Caution: Contrasting money vibrations mean ${clientProfile.name} must verify daily bills, keep cash/keys locked, and avoid giving large salary advances to ${member.name}.`;
+          } else if (bp.chakraNumber === 5) {
+            mutualFamilyIssue =
+              status === 'Harmonious'
+                ? `Genuine Loyalty & Privacy Respect: ${member.name} naturally respects ${clientProfile.name}'s home/office rules, protects confidentiality, and stays loyal.`
+                : `Loyalty & Confidentiality Caution: Unclear boundaries or hidden resentment can lead to gossiping outside or abrupt quitting. Keep private family/business matters away from staff.`;
+          } else if (bp.chakraNumber === 4 || bp.chakraNumber === 6) {
+            mutualFamilyIssue =
+              status === 'Harmonious'
+                ? `Clear Instructions & Reliable Trust: ${member.name} listens respectfully, reports truthfully, and completes daily tasks reliably without repeated chasing.`
+                : `Supervision & Trust Friction: ${relCtx.frictionExample}. Use clear daily checklists, calm instructions, and regular spot-checks.`;
+          } else {
+            mutualFamilyIssue =
+              status === 'Harmonious'
+                ? `Smooth Staff Synergy in ${domainText.toLowerCase()}: ${relCtx.harmonyExample}.`
+                : `Staff / Worker Caution in ${domainText.toLowerCase()}: ${cPlanet.planet} (Mulank ${cMulank}) and ${mPlanet.planet} (Mulank ${mMulank}) have different temperaments, which can cause ${relCtx.frictionExample}.`;
+          }
+          astrologicalDiagnosis = `In simple terms, ${bp.chakraName} (${bp.sanskritName}) checks ${domainText.toLowerCase()} using ${PLANETARY_PROFILES[bp.governingNumber]?.planet || 'planetary'} energy between Employer (${cAstro.rashi.split(' ')[0]}) and Staff/Worker (${mAstro.rashi.split(' ')[0]}) — ${score}% alignment.`;
+        } else if (isBusinessPartner) {
           if (bp.chakraNumber === 2) {
             mutualFamilyIssue =
               status === 'Harmonious'
@@ -1314,19 +1536,27 @@ export function calculateParivarMilanReport(
           }
         }
 
-        const auraScanRemedy = isBusinessPartner
+        const auraScanRemedy = isStaffOrWorker
+          ? `Keep ${bp.healingCrystal} near the main entrance or staff work area, keep/wear ${bp.rudrakshaMukhi} for protection, and cleanse the workspace with soft ${bp.soundFrequencyHz} sound or rock-salt mopping on Saturdays.`
+          : isBusinessPartner
           ? `Keep ${bp.healingCrystal} on the office desk or meeting room, keep/wear ${bp.rudrakshaMukhi}, and play soft ${bp.soundFrequencyHz} sound frequency for 10 minutes before opening the office.`
           : `Keep ${bp.healingCrystal} in the common family room, wear/keep ${bp.rudrakshaMukhi}, and play calming ${bp.soundFrequencyHz} music for 10 minutes at home to refresh the aura.`;
 
-        const clientRemedy = isBusinessPartner
+        const clientRemedy = isStaffOrWorker
+          ? `Chant "${cPlanet.beejMantra}" (27x) and "Om Sham Shanicharaya Namah" (11x) on Saturdays; give clear written/checklist duties to ${member.name}, pay salary on time, and keep cash/valuables strictly verified.`
+          : isBusinessPartner
           ? `Chant "${cPlanet.beejMantra}" (27x) in the morning, keep ${bp.healingCrystal.split('&')[0].trim()} on your work desk, and review partnership goals calmly every week with ${member.name}.`
           : `Chant "${cPlanet.beejMantra}" (27x) and "${bp.beejMantra}" (11x) in the morning; hold ${bp.healingCrystal.split('&')[0].trim()} for 5 minutes while wishing peace and goodwill for ${member.name} (${member.relation}).`;
 
-        const memberRemedy = isBusinessPartner
+        const memberRemedy = isStaffOrWorker
+          ? `For smoother daily work, ${member.name} (Staff/Worker) benefits from wearing clean ${mPlanet.luckyColor} accents on ${mPlanet.luckyDays[0] || 'Saturday'}, following a fixed daily checklist, and maintaining polite discipline.`
+          : isBusinessPartner
           ? `Business Partner ${member.name} benefits from wearing ${mPlanet.luckyColor} accents on ${mPlanet.luckyDays[0] || 'Thursday'} and keeping ${bp.healingCrystal.split('&')[0].trim()} or ${bp.rudrakshaMukhi} at their workstation.`
           : `${member.name} (${member.relation}) benefits from wearing ${mPlanet.luckyColor} shades on ${mPlanet.luckyDays[0] || 'Thursday'} and keeping ${bp.healingCrystal.split('&')[0].trim()} or ${bp.rudrakshaMukhi} near their bedside or desk.`;
 
-        const jointFamilyRemedy = isBusinessPartner
+        const jointFamilyRemedy = isStaffOrWorker
+          ? `Home / Workplace Staff Vastu Remedy: Keep ${bp.healingCrystal} near the ${bp.chakraNumber <= 3 ? 'Main Entrance / North-West (Staff Stability)' : bp.chakraNumber <= 6 ? 'Cash/Store Area (Honesty & Safety)' : 'North-East (Clean Energy)'}, mop floors with a pinch of rock salt on Saturdays, verify ID & bills routinely, and maintain respectful boundaries.`
+          : isBusinessPartner
           ? `Office Vastu Remedy: Place ${bp.healingCrystal} in the ${bp.chakraNumber <= 3 ? 'South-West (Stability & Cash Vault)' : bp.chakraNumber <= 6 ? 'North-East (Clear Mind & Trust)' : 'Center (Brahmasthan)'} of the workplace, keep accounts transparent, and start big meetings with a calm 2-minute alignment.`
           : `Joint Home Remedy: Keep ${bp.healingCrystal} in the ${bp.chakraNumber <= 3 ? 'South-West' : bp.chakraNumber <= 6 ? 'North-East' : 'Center (Brahmasthan)'} of the home, light a pure cow-ghee lamp on Purnima, and spend 10 calm minutes together without phones while playing ${bp.soundFrequencyHz}.`;
 
@@ -1386,7 +1616,32 @@ export function calculateParivarMilanReport(
         )
       : undefined;
 
-    const finalHarmonyScore = businessMetrics
+    const staffMetrics = isStaffOrWorker
+      ? computeStaffWorkerMetrics(
+          clientProfile.name,
+          member.name,
+          cMulank,
+          cBhagyank,
+          mMulank,
+          mBhagyank,
+          mulankRel,
+          bhagyankRel,
+          namankRel,
+          vedicAstrologyHarmony.rashiHarmonyScore,
+          nineChakraDiagnostics,
+          enemyAnalysis
+        )
+      : undefined;
+
+    const finalHarmonyScore = staffMetrics
+      ? Math.round(
+          avgChakraScore * 0.4 +
+            staffMetrics.moneyAndHonestyScore * 0.25 +
+            staffMetrics.loyaltyAndRetentionScore * 0.2 +
+            staffMetrics.trustAndReliabilityScore * 0.1 +
+            staffMetrics.disciplineAndWorkEthicsScore * 0.05
+        )
+      : businessMetrics
       ? Math.round(
           avgChakraScore * 0.4 +
             businessMetrics.moneyAndProfitTrustScore * 0.2 +
@@ -1396,7 +1651,15 @@ export function calculateParivarMilanReport(
         )
       : avgChakraScore;
 
-    const harmonyVerdict: ParivarMemberHarmonyResult['harmonyVerdict'] = isBusinessPartner
+    const harmonyVerdict: ParivarMemberHarmonyResult['harmonyVerdict'] = isStaffOrWorker
+      ? finalHarmonyScore >= 80
+        ? 'Supremely Trustworthy & Loyal Staff / Worker'
+        : finalHarmonyScore >= 70
+        ? 'Good & Reliable Staff / Worker'
+        : finalHarmonyScore >= 60
+        ? 'Moderate Staff Synergy (Clear Rules & Checks Needed)'
+        : 'High Staff / Worker Friction (Strict Cash Checks & Remedy Essential)'
+      : isBusinessPartner
       ? finalHarmonyScore >= 80
         ? 'Supremely Harmonious Business Partnership'
         : finalHarmonyScore >= 70
@@ -1422,7 +1685,13 @@ export function calculateParivarMilanReport(
       .slice(0, 3)
       .map((c) => `${c.chakraName} (${c.alignmentScore}%)`);
 
-    const executiveSummary = isBusinessPartner && businessMetrics
+    const executiveSummary = isStaffOrWorker && staffMetrics
+      ? `Employer ${clientProfile.name} (Mulank ${cMulank} ${cPlanet.planet}, Bhagyank ${cBhagyank} ${cbPlanet.planet}, ${cAstro.rashi.split(' ')[0]}) and Servant/Staff/Worker ${member.name} (Mulank ${mMulank} ${mPlanet.planet}, Bhagyank ${mBhagyank} ${mbPlanet.planet}, ${mAstro.rashi.split(' ')[0]}) score ${finalHarmonyScore}% overall Staff/Worker Harmony — Money & Cash Honesty: ${staffMetrics.moneyAndHonestyScore}%, Loyalty & Retention: ${staffMetrics.loyaltyAndRetentionScore}%, Trust & Reliability: ${staffMetrics.trustAndReliabilityScore}%, Discipline & Work Ethics: ${staffMetrics.disciplineAndWorkEthicsScore}%. ${
+          enemyAnalysis.hasEnemyClash
+            ? `Important: ${enemyAnalysis.clashCount} Enemy Number/Planet clash detected — follow the highlighted cash-control rules, clear boundaries, and remedies below.`
+            : 'No Enemy Number or Enemy Planet clash detected — a clean foundation for honest, loyal, trouble-free service.'
+        }`
+      : isBusinessPartner && businessMetrics
       ? `${clientProfile.name} (Mulank ${cMulank} ${cPlanet.planet}, Bhagyank ${cBhagyank} ${cbPlanet.planet}, ${cAstro.rashi.split(' ')[0]}) and Business Partner ${member.name} (Mulank ${mMulank} ${mPlanet.planet}, Bhagyank ${mBhagyank} ${mbPlanet.planet}, ${mAstro.rashi.split(' ')[0]}) score ${finalHarmonyScore}% overall Business Partnership Harmony — Money & Profit Trust: ${businessMetrics.moneyAndProfitTrustScore}%, Loyalty & Commitment: ${businessMetrics.loyaltyAndCommitmentScore}%, Decision & Transparency: ${businessMetrics.decisionAndTransparencyScore}%. ${
           enemyAnalysis.hasEnemyClash
             ? `Important: ${enemyAnalysis.clashCount} Enemy Number/Planet clash detected — follow the highlighted remedies and written agreement rules below.`
@@ -1456,6 +1725,7 @@ export function calculateParivarMilanReport(
     return {
       member,
       isBusinessPartner,
+      isStaffOrWorker,
       clientMulank: cMulank,
       clientBhagyank: cBhagyank,
       clientNamank: cNamank,
@@ -1480,8 +1750,18 @@ export function calculateParivarMilanReport(
       bhagyankRelation: bhagyankRel,
       enemyAnalysis,
       businessMetrics,
+      staffMetrics,
       executiveSummary,
-      keyStrengths: isBusinessPartner && businessMetrics
+      keyStrengths: isStaffOrWorker && staffMetrics
+        ? [
+            `Money & Cash Honesty: ${staffMetrics.moneyAndHonestyScore}%`,
+            `Loyalty & Retention: ${staffMetrics.loyaltyAndRetentionScore}%`,
+            `Trust & Reliability: ${staffMetrics.trustAndReliabilityScore}%`,
+            ...(strongChakras.length > 0
+              ? strongChakras.slice(0, 1)
+              : ['Dependable daily support with clear routine']),
+          ]
+        : isBusinessPartner && businessMetrics
         ? [
             `Money & Profit Trust: ${businessMetrics.moneyAndProfitTrustScore}%`,
             `Loyalty & Commitment: ${businessMetrics.loyaltyAndCommitmentScore}%`,
@@ -1492,7 +1772,16 @@ export function calculateParivarMilanReport(
         : strongChakras.length > 0
         ? strongChakras
         : [`Natural care and protective support in this ${relCtx.bondLabel}`],
-      keyFrictions: isBusinessPartner && businessMetrics
+      keyFrictions: isStaffOrWorker && staffMetrics
+        ? [
+            ...(enemyAnalysis.hasEnemyClash
+              ? enemyAnalysis.clashes.slice(0, 2).map((c) => `${c.category}: ${c.pairBadge}`)
+              : []),
+            ...(weakChakras.length > 0
+              ? weakChakras.slice(0, 2)
+              : ['Maintain fixed salary dates, daily bill checks & clear non-family boundaries']),
+          ]
+        : isBusinessPartner && businessMetrics
         ? [
             ...(enemyAnalysis.hasEnemyClash
               ? enemyAnalysis.clashes.slice(0, 2).map((c) => `${c.category}: ${c.pairBadge}`)

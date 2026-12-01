@@ -5749,18 +5749,26 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           .join(' • ');
 
         pages.push({
-          title: res.isBusinessPartner
+          title: res.isStaffOrWorker
+            ? `Servant / Staff / Worker #${idx + 1}: ${res.member.name} — Money, Loyalty, Trust & Enemy Number/Planet Audit`
+            : res.isBusinessPartner
             ? `Business Partner #${idx + 1}: ${res.member.name} — Money, Loyalty, Trust & Enemy Number/Planet Audit`
             : `Parivar Milan Member #${idx + 1}: ${res.member.name} (${res.member.relation}) — Vedic Astrology, Enemy Check & Ratna/Rudraksha`,
           headImg: chakraHealingArt,
-          headLabel: res.isBusinessPartner ? `Business Partner #${idx + 1}` : `Parivar #${idx + 1} • ${res.member.relation}`,
+          headLabel: res.isStaffOrWorker
+            ? `Staff / Worker #${idx + 1}`
+            : res.isBusinessPartner
+            ? `Business Partner #${idx + 1}`
+            : `Parivar #${idx + 1} • ${res.member.relation}`,
           content: (
             <div className="space-y-2 text-xs">
               <div className="p-2.5 rounded-xl bg-slate-950/95 border border-amber-500/40 space-y-2 text-[8.4px] a4-no-clip">
                 <div className="a4-flex-safe border-b border-amber-500/30 pb-1.5">
                   <div className="min-w-0 flex-1">
                     <span className="font-serif font-bold text-amber-200 text-[10.2px] uppercase block">
-                      {res.isBusinessPartner
+                      {res.isStaffOrWorker
+                        ? `SERVANT / STAFF / WORKER DIAGNOSTICS (MONEY, LOYALTY & TRUST) — #${idx + 1}: ${res.member.name}`
+                        : res.isBusinessPartner
                         ? `BUSINESS PARTNERSHIP DIAGNOSTICS (MONEY, LOYALTY & TRUST) — PARTNER #${idx + 1}: ${res.member.name}`
                         : `COMPLETE 9-CHAKRA PARIVAR DIAGNOSTICS — MEMBER #${idx + 1}: ${res.member.name} (${res.member.relation})`}
                     </span>
@@ -5840,6 +5848,34 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                   </div>
                 )}
 
+                {/* DEDICATED SERVANT / STAFF / WORKER AUDIT BOX (MONEY, LOYALTY, TRUST & DISCIPLINE) */}
+                {res.isStaffOrWorker && res.staffMetrics && (
+                  <div className="p-2 rounded-lg bg-teal-950/40 border-2 border-teal-400/55 space-y-1.5 text-[8px] a4-no-clip">
+                    <div className="a4-flex-safe border-b border-teal-400/30 pb-1">
+                      <strong className="text-teal-200 uppercase text-[8.4px]">
+                        Servant / Staff / Worker Audit (Money Honesty, Loyalty, Trust &amp; Boundaries):
+                      </strong>
+                      <span className="font-mono font-bold text-amber-200 text-[7.8px] a4-numeric-wrap">
+                        Money {res.staffMetrics.moneyAndHonestyScore}% • Loyalty {res.staffMetrics.loyaltyAndRetentionScore}% • Trust {res.staffMetrics.trustAndReliabilityScore}% • Discipline {res.staffMetrics.disciplineAndWorkEthicsScore}%
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe">
+                      <div className="p-1.5 rounded bg-slate-950/90 border border-teal-500/30 text-slate-200 leading-snug">
+                        <strong className="text-amber-300">Money &amp; Cash Honesty:</strong> {res.staffMetrics.moneyExplanation}
+                      </div>
+                      <div className="p-1.5 rounded bg-slate-950/90 border border-teal-500/30 text-slate-200 leading-snug">
+                        <strong className="text-emerald-300">Loyalty &amp; Stay:</strong> {res.staffMetrics.loyaltyExplanation}
+                      </div>
+                      <div className="p-1.5 rounded bg-slate-950/90 border border-teal-500/30 text-slate-200 leading-snug">
+                        <strong className="text-teal-300">Trust &amp; Reliability:</strong> {res.staffMetrics.trustExplanation}
+                      </div>
+                      <div className="p-1.5 rounded bg-amber-950/35 border border-amber-500/35 text-amber-100 leading-snug">
+                        <strong className="text-amber-300">Supervision &amp; Boundaries:</strong> {res.staffMetrics.managementAndBoundaryAdvice}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div className="p-2 rounded-lg bg-slate-900/90 border border-amber-500/25 space-y-1 leading-relaxed a4-no-clip">
                   <p className="text-slate-200">{res.executiveSummary}</p>
                   <div className="pt-1 border-t border-amber-500/20 text-[7.8px] a4-list-wrap a4-numeric-wrap">
@@ -5851,7 +5887,9 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 <div className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-grid-safe">
                   <div className="p-2 rounded-lg bg-emerald-950/25 border border-emerald-500/35 space-y-1 a4-list-wrap">
                     <strong className="text-emerald-300 uppercase block text-[7.8px]">
-                      {res.isBusinessPartner
+                      {res.isStaffOrWorker
+                        ? `Key Staff / Worker Strengths (${res.member.name}):`
+                        : res.isBusinessPartner
                         ? `Key Business Strengths (${res.member.name}):`
                         : `Key Parivar Strengths (${res.member.name}):`}
                     </strong>
@@ -5863,7 +5901,9 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                   </div>
                   <div className="p-2 rounded-lg bg-rose-950/25 border border-rose-500/35 space-y-1">
                     <strong className="text-rose-300 uppercase block text-[7.8px]">
-                      {res.isBusinessPartner
+                      {res.isStaffOrWorker
+                        ? `Key Staff / Worker Watch-Outs (${res.member.name}):`
+                        : res.isBusinessPartner
                         ? `Key Business Risks & Watch-Outs (${res.member.name}):`
                         : `Key Relationship Friction & Focus Areas (${res.member.name}):`}
                     </strong>
@@ -5878,7 +5918,9 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 <div className="grid grid-cols-2 gap-2 a4-print-grid-2">
                   <div className="p-2 rounded-lg bg-indigo-950/35 border border-indigo-400/35 space-y-1 leading-snug">
                     <strong className="text-indigo-200 uppercase block text-[7.8px]">
-                      {res.isBusinessPartner
+                      {res.isStaffOrWorker
+                        ? `Vedic Astrology Staff / Worker Sync (${res.vedicAstrologyHarmony.rashiHarmonyScore}%):`
+                        : res.isBusinessPartner
                         ? `Vedic Astrology Business Sync (${res.vedicAstrologyHarmony.rashiHarmonyScore}%):`
                         : `Vedic Astrology Family Harmony (${res.vedicAstrologyHarmony.rashiHarmonyScore}%):`}
                     </strong>
@@ -5906,7 +5948,14 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                       <strong>Substitute &amp; Method:</strong> {res.gemstoneAndRudrakshaRemedy.gemstoneSubstitute} • {res.gemstoneAndRudrakshaRemedy.weightAndCarat} • {res.gemstoneAndRudrakshaRemedy.metalAndFinger} ({res.gemstoneAndRudrakshaRemedy.wearingDayAndTime})
                     </div>
                     <div className="text-emerald-200">
-                      <strong>{res.isBusinessPartner ? 'Business Harmony Rudraksha:' : 'Family Unity Rudraksha:'}</strong> {res.gemstoneAndRudrakshaRemedy.familyUnityRudraksha} • {res.gemstoneAndRudrakshaRemedy.clientRudraksha} &amp; {res.gemstoneAndRudrakshaRemedy.memberRudraksha}
+                      <strong>
+                        {res.isStaffOrWorker
+                          ? 'Workplace / Staff Shield Rudraksha:'
+                          : res.isBusinessPartner
+                          ? 'Business Harmony Rudraksha:'
+                          : 'Family Unity Rudraksha:'}
+                      </strong>{' '}
+                      {res.gemstoneAndRudrakshaRemedy.familyUnityRudraksha} • {res.gemstoneAndRudrakshaRemedy.clientRudraksha} &amp; {res.gemstoneAndRudrakshaRemedy.memberRudraksha}
                     </div>
                     <div className="text-sky-200">
                       <strong>Mantra:</strong> {res.gemstoneAndRudrakshaRemedy.rudrakshaMantra}
@@ -5937,7 +5986,9 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           const partNum = chunkIdx + 1;
           const totalParts = parivarChakraChunks.length;
           pages.push({
-            title: res.isBusinessPartner
+            title: res.isStaffOrWorker
+              ? `Servant / Staff / Worker #${idx + 1}: ${res.member.name} — Workplace & Staff Harmony Remedies${totalParts > 1 ? ` (Part ${partNum} of ${totalParts})` : ''}`
+              : res.isBusinessPartner
               ? `Business Partner #${idx + 1}: ${res.member.name} — Business Chakra & Office Remedies${totalParts > 1 ? ` (Part ${partNum} of ${totalParts})` : ''}`
               : `Parivar Milan Member #${idx + 1}: ${res.member.name} (${res.member.relation}) — Chakra Harmony Remedies${totalParts > 1 ? ` (Part ${partNum} of ${totalParts})` : ''}`,
             headImg: chakraHealingArt,
@@ -5947,7 +5998,9 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 <div className="p-2.5 rounded-xl bg-slate-900/95 border border-amber-500/40 a4-flex-safe a4-no-clip">
                   <div className="min-w-0 flex-1">
                     <div className="text-[8.6px] font-mono uppercase text-amber-300 font-bold">
-                      {res.isBusinessPartner
+                      {res.isStaffOrWorker
+                        ? `SERVANT / STAFF / WORKER REMEDIES — #${idx + 1}: ${res.member.name.toUpperCase()}`
+                        : res.isBusinessPartner
                         ? `BUSINESS PARTNERSHIP REMEDIES — PARTNER #${idx + 1}: ${res.member.name.toUpperCase()}`
                         : `PARIVAR MILAN CHAKRA REMEDIES — MEMBER #${idx + 1}: ${res.member.name.toUpperCase()} (${res.member.relation.toUpperCase()})`}
                     </div>
@@ -5987,7 +6040,14 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                         </div>
                       </div>
                       <div className="text-rose-200/95">
-                        <strong>{res.isBusinessPartner ? 'Mutual Business Issue:' : `Mutual ${res.member.relation} Issue:`}</strong> {ch.mutualFamilyIssue}
+                        <strong>
+                          {res.isStaffOrWorker
+                            ? 'Mutual Staff / Worker Issue:'
+                            : res.isBusinessPartner
+                            ? 'Mutual Business Issue:'
+                            : `Mutual ${res.member.relation} Issue:`}
+                        </strong>{' '}
+                        {ch.mutualFamilyIssue}
                       </div>
                       <div className="text-amber-200">
                         <strong>1. Aura &amp; Crystal ({ch.beejMantra}):</strong> {ch.auraScanRemedy}
@@ -5996,7 +6056,14 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                         <strong>2. Individual Remedies:</strong> {ch.clientRemedy} | {ch.memberRemedy}
                       </div>
                       <div className="text-emerald-200">
-                        <strong>{res.isBusinessPartner ? '3. Joint Office / Business Remedy:' : '3. Joint Family Remedy:'}</strong> {ch.jointFamilyRemedy}
+                        <strong>
+                          {res.isStaffOrWorker
+                            ? '3. Workplace / Home Staff Vastu Remedy:'
+                            : res.isBusinessPartner
+                            ? '3. Joint Office / Business Remedy:'
+                            : '3. Joint Family Remedy:'}
+                        </strong>{' '}
+                        {ch.jointFamilyRemedy}
                       </div>
                     </div>
                   ))}

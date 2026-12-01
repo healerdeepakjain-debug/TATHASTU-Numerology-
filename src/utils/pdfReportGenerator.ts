@@ -2878,7 +2878,9 @@ function build18PageMasterDossier(
                   .join(' • ');
 
                 return {
-                  heading: res.isBusinessPartner
+                  heading: res.isStaffOrWorker
+                    ? `${mIdx + 2}. SERVANT / STAFF / WORKER COMPATIBILITY (MONEY, LOYALTY & TRUST): ${activeProfile.name.toUpperCase()} & ${res.member.name.toUpperCase()} (${res.overallHarmonyScore}%)`
+                    : res.isBusinessPartner
                     ? `${mIdx + 2}. BUSINESS PARTNERSHIP COMPATIBILITY (MONEY, LOYALTY & TRUST): ${activeProfile.name.toUpperCase()} & ${res.member.name.toUpperCase()} (${res.overallHarmonyScore}%)`
                     : `${mIdx + 2}. COMPLETE 9-CHAKRA PARIVAR DIAGNOSTICS: ${activeProfile.name.toUpperCase()} & ${res.member.name.toUpperCase()} (${res.member.relation.toUpperCase()} — ${res.overallHarmonyScore}%)`,
                   subheading: `DOB: ${res.member.dob} (${res.member.tob || '09:30'}) • Place: ${res.member.pob || 'New Delhi'} • Mulank ${res.memberMulank} | Bhagyank ${res.memberBhagyank} • ${res.memberAstrology.rashi} (${res.memberAstrology.nakshatra}) • Verdict: ${res.harmonyVerdict}`,
@@ -2910,8 +2912,20 @@ function build18PageMasterDossier(
                           },
                         ]
                       : []),
+                    ...(res.isStaffOrWorker && res.staffMetrics
+                      ? [
+                          {
+                            title: `Servant / Staff / Worker Audit — Money Honesty (${res.staffMetrics.moneyAndHonestyScore}%), Loyalty (${res.staffMetrics.loyaltyAndRetentionScore}%), Trust (${res.staffMetrics.trustAndReliabilityScore}%), Discipline (${res.staffMetrics.disciplineAndWorkEthicsScore}%)`,
+                            subtitle: res.staffMetrics.overallStaffVerdict,
+                            body: `${res.staffMetrics.moneyExplanation} | ${res.staffMetrics.loyaltyExplanation} | ${res.staffMetrics.trustExplanation}`,
+                            highlight: res.staffMetrics.managementAndBoundaryAdvice,
+                          },
+                        ]
+                      : []),
                     {
-                      title: res.isBusinessPartner
+                      title: res.isStaffOrWorker
+                        ? `Key Staff / Worker Strengths (${activeProfile.name} & ${res.member.name})`
+                        : res.isBusinessPartner
                         ? `Key Business Strengths (${activeProfile.name} & ${res.member.name})`
                         : `Key Parivar Strengths (${activeProfile.name} & ${res.member.name} — ${res.member.relation})`,
                       subtitle: `Overall Harmony Score: ${res.overallHarmonyScore}% (${res.harmonyVerdict}) • Harmonious Chakras: ${harmCount}/9`,
@@ -2924,7 +2938,9 @@ function build18PageMasterDossier(
                       }`,
                     },
                     {
-                      title: res.isBusinessPartner
+                      title: res.isStaffOrWorker
+                        ? `Key Staff / Worker Caution & Watch-Outs (${activeProfile.name} & ${res.member.name})`
+                        : res.isBusinessPartner
                         ? `Key Business Risks & Watch-Outs (${activeProfile.name} & ${res.member.name})`
                         : `Key Relationship Friction & Focus Areas (${activeProfile.name} & ${res.member.name})`,
                       subtitle: `Chakras Needing Harmony Remedies: ${chakrasNeedingHarmony.length}/9`,
@@ -2937,7 +2953,9 @@ function build18PageMasterDossier(
                           : 'All 9 Chakras are naturally aligned in harmony (>=76%).',
                     },
                     {
-                      title: res.isBusinessPartner
+                      title: res.isStaffOrWorker
+                        ? `Vedic Astrology Staff / Worker Sync (${activeProfile.name} & ${res.member.name})`
+                        : res.isBusinessPartner
                         ? `Vedic Astrology Business Sync (${activeProfile.name} & ${res.member.name})`
                         : `Vedic Astrology Family Harmony (${activeProfile.name} & ${res.member.name})`,
                       subtitle: `Bhakoot Axis: ${res.vedicAstrologyHarmony.bhakootAxisLabel} • Rashi Match: ${res.vedicAstrologyHarmony.rashiHarmonyScore}% • ${res.vedicAstrologyHarmony.taraBalaName} [${res.vedicAstrologyHarmony.taraBalaFavorability}]`,
@@ -2954,7 +2972,7 @@ function build18PageMasterDossier(
                       title: `All 9 Chakras Breakdown (Needs Harmony): #${ch.chakraNumber} ${ch.chakraName} (${ch.sanskritName}) — ${ch.alignmentScore}% [${ch.status}]`,
                       subtitle: `Carrier: ${ch.affectedPerson} • Sound: ${ch.soundFrequencyHz} • Bija Mantra: ${ch.beejMantra} • Crystal: ${ch.healingCrystal} • Rudraksha: ${ch.rudrakshaMukhi}`,
                       body: `Client (${activeProfile.name}): ${ch.clientPatternDetail} | ${res.member.name} (${res.member.relation}): ${ch.memberPatternDetail} | Mutual Issue: ${ch.mutualFamilyIssue}`,
-                      highlight: `1. Client Remedy: ${ch.clientRemedy} | 2. ${res.member.name} Remedy: ${ch.memberRemedy} | 3. ${res.isBusinessPartner ? 'Joint Office/Business Remedy' : 'Joint Parivar Remedy'}: ${ch.jointFamilyRemedy}`,
+                      highlight: `1. Client Remedy: ${ch.clientRemedy} | 2. ${res.member.name} Remedy: ${ch.memberRemedy} | 3. ${res.isStaffOrWorker ? 'Workplace / Home Staff Vastu Remedy' : res.isBusinessPartner ? 'Joint Office/Business Remedy' : 'Joint Parivar Remedy'}: ${ch.jointFamilyRemedy}`,
                     })),
                   ],
                   bullets:

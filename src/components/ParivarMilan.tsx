@@ -1163,12 +1163,19 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                         <div className="flex flex-wrap items-center gap-2">
                           <span
                             className={`px-3 py-1 rounded-full font-black text-xs uppercase ${
-                              res.isBusinessPartner
+                              res.isStaffOrWorker
+                                ? 'bg-teal-400 text-slate-950'
+                                : res.isBusinessPartner
                                 ? 'bg-sky-400 text-slate-950'
                                 : 'bg-amber-500 text-slate-950'
                             }`}
                           >
-                            {res.isBusinessPartner ? 'BUSINESS PARTNER' : 'FAMILY MEMBER'} #{mIdx + 1} • {res.member.relation.toUpperCase()}
+                            {res.isStaffOrWorker
+                              ? 'SERVANT / STAFF / WORKER'
+                              : res.isBusinessPartner
+                              ? 'BUSINESS PARTNER'
+                              : 'FAMILY MEMBER'}{' '}
+                            #{mIdx + 1} • {res.member.relation.toUpperCase()}
                           </span>
                           <span className="px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs font-bold">
                             DOB: {res.member.dob} • {res.member.tob || '09:30'} •{' '}
@@ -1176,7 +1183,9 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                           </span>
                         </div>
                         <h3 className="text-xl sm:text-2xl font-serif font-black text-white">
-                          {res.isBusinessPartner
+                          {res.isStaffOrWorker
+                            ? `SERVANT / STAFF / WORKER COMPATIBILITY (MONEY, LOYALTY & TRUST): ${profile.name} & ${res.member.name}`
+                            : res.isBusinessPartner
                             ? `BUSINESS PARTNERSHIP COMPATIBILITY (MONEY, LOYALTY & TRUST): ${profile.name} & ${res.member.name}`
                             : `COMPLETE 9-CHAKRA PARIVAR DIAGNOSTICS: ${profile.name} & ${res.member.name}`}
                         </h3>
@@ -1187,7 +1196,11 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
 
                       <div className="bg-slate-950 border-2 border-amber-500/40 rounded-2xl p-4 text-center shrink-0 min-w-[185px]">
                         <div className="text-[10px] uppercase tracking-widest text-amber-400 font-bold">
-                          {res.isBusinessPartner ? 'Business Partnership Harmony' : '9-Chakra Harmony Score'}
+                          {res.isStaffOrWorker
+                            ? 'Staff / Worker Harmony Score'
+                            : res.isBusinessPartner
+                            ? 'Business Partnership Harmony'
+                            : '9-Chakra Harmony Score'}
                         </div>
                         <div className="text-3xl font-black text-emerald-400 my-0.5">
                           {res.overallHarmonyScore}%
@@ -1320,13 +1333,76 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                       </div>
                     )}
 
+                    {/* DEDICATED SERVANT / STAFF / WORKER COMPATIBILITY SECTION (MONEY, LOYALTY, TRUST & BOUNDARIES) */}
+                    {res.isStaffOrWorker && res.staffMetrics && (
+                      <div className="rounded-2xl bg-gradient-to-br from-teal-950/55 via-slate-950 to-emerald-950/35 border-2 border-teal-400/55 p-4 sm:p-5 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-teal-500/25 pb-3">
+                          <div>
+                            <span className="text-[10px] font-black uppercase tracking-widest text-teal-300 block">
+                              NON-FAMILY SERVANT / STAFF / WORKER AUDIT
+                            </span>
+                            <h4 className="font-serif text-base sm:text-lg font-bold text-white">
+                              Money &amp; Cash Honesty • Loyalty &amp; Retention • Trust • Boundaries ({profile.name} &amp; {res.member.name})
+                            </h4>
+                          </div>
+                          <span className="px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/50 text-teal-200 text-xs font-bold">
+                            {res.staffMetrics.overallStaffVerdict}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-center">
+                          {[
+                            { label: 'Money & Cash Honesty', val: res.staffMetrics.moneyAndHonestyScore },
+                            { label: 'Loyalty & Retention', val: res.staffMetrics.loyaltyAndRetentionScore },
+                            { label: 'Trust & Reliability', val: res.staffMetrics.trustAndReliabilityScore },
+                            { label: 'Discipline & Work Ethics', val: res.staffMetrics.disciplineAndWorkEthicsScore },
+                          ].map((m, i) => (
+                            <div
+                              key={i}
+                              className="rounded-xl bg-slate-950/90 border border-teal-500/35 p-3 space-y-1"
+                            >
+                              <div className="text-[10px] uppercase font-bold text-teal-300">{m.label}</div>
+                              <div
+                                className={`text-2xl font-black font-mono ${
+                                  m.val >= 76 ? 'text-emerald-400' : m.val >= 62 ? 'text-amber-300' : 'text-rose-400'
+                                }`}
+                              >
+                                {m.val}%
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                          <div className="rounded-xl bg-slate-950/85 border border-slate-800 p-3.5 text-slate-200 leading-relaxed">
+                            <strong className="text-amber-300 block mb-1">1. Money, Cash, Bills &amp; Valuables Safety:</strong>
+                            {res.staffMetrics.moneyExplanation}
+                          </div>
+                          <div className="rounded-xl bg-slate-950/85 border border-slate-800 p-3.5 text-slate-200 leading-relaxed">
+                            <strong className="text-emerald-300 block mb-1">2. Loyalty, Staying Long-Term &amp; Privacy:</strong>
+                            {res.staffMetrics.loyaltyExplanation}
+                          </div>
+                          <div className="rounded-xl bg-slate-950/85 border border-slate-800 p-3.5 text-slate-200 leading-relaxed">
+                            <strong className="text-teal-300 block mb-1">3. Trust &amp; Working Honestly Without Supervision:</strong>
+                            {res.staffMetrics.trustExplanation}
+                          </div>
+                          <div className="rounded-xl bg-amber-950/30 border border-amber-500/35 p-3.5 text-amber-100 leading-relaxed">
+                            <strong className="text-amber-300 block mb-1">4. Simple Supervision &amp; Non-Family Boundary Rules:</strong>
+                            {res.staffMetrics.managementAndBoundaryAdvice}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                     {/* Key Strengths & Frictions Row */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="rounded-2xl bg-emerald-950/30 border border-emerald-500/35 p-4">
                         <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-emerald-300 mb-2">
                           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                           <span>
-                            {res.isBusinessPartner
+                            {res.isStaffOrWorker
+                              ? `Key Staff / Worker Strengths (${profile.name} & ${res.member.name})`
+                              : res.isBusinessPartner
                               ? `Key Business Strengths (${profile.name} & ${res.member.name})`
                               : `Key Parivar Strengths (${profile.name} & ${res.member.name})`}
                           </span>
@@ -1341,7 +1417,9 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                         <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-rose-300 mb-2">
                           <HeartHandshake className="w-4 h-4 text-rose-400" />
                           <span>
-                            {res.isBusinessPartner
+                            {res.isStaffOrWorker
+                              ? 'Key Staff / Worker Risks & Watch-Out Areas'
+                              : res.isBusinessPartner
                               ? 'Key Business Risks & Watch-Out Areas'
                               : 'Key Relationship Friction & Focus Areas'}
                           </span>
@@ -1362,7 +1440,9 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                           <span className="font-black uppercase tracking-wider text-indigo-300 flex items-center gap-1.5">
                             <Sparkles className="w-4 h-4 text-amber-400" />
                             <span>
-                              {res.isBusinessPartner
+                              {res.isStaffOrWorker
+                                ? 'Vedic Astrology Staff / Worker Sync (Janma Rashi & Nakshatra)'
+                                : res.isBusinessPartner
                                 ? 'Vedic Astrology Business Sync (Janma Rashi & Nakshatra)'
                                 : 'Vedic Astrology Family Harmony (Janma Rashi & Nakshatra)'}
                             </span>
@@ -1399,7 +1479,11 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                             <span>Gemstone (Ratna) &amp; Rudraksha Remedies</span>
                           </span>
                           <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold text-[10px]">
-                            COMPLETE FAMILY HARMONY
+                            {res.isStaffOrWorker
+                              ? 'STAFF / WORKER HARMONY'
+                              : res.isBusinessPartner
+                              ? 'BUSINESS HARMONY'
+                              : 'COMPLETE FAMILY HARMONY'}
                           </span>
                         </div>
                         <div className="space-y-1.5 text-[11px] text-slate-200">
@@ -1536,7 +1620,9 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
 
                                 <div className="bg-slate-900/80 border border-amber-500/30 rounded-xl p-3">
                                   <div className="text-[10px] uppercase font-black text-rose-300 mb-1">
-                                    {res.isBusinessPartner
+                                    {res.isStaffOrWorker
+                                      ? 'Mutual Staff / Worker Issue & Diagnosis'
+                                      : res.isBusinessPartner
                                       ? 'Mutual Business Issue & Diagnosis'
                                       : `Mutual ${res.member.relation} Issue & Diagnosis`}
                                   </div>
@@ -1587,7 +1673,9 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
 
                                 <div className="bg-indigo-950/40 border border-indigo-400/40 rounded-xl p-3">
                                   <div className="text-[10px] uppercase font-black text-indigo-200 mb-1">
-                                    {res.isBusinessPartner
+                                    {res.isStaffOrWorker
+                                      ? '3. Home / Workplace Staff Vastu Remedy'
+                                      : res.isBusinessPartner
                                       ? '3. Joint Office & Business Remedy'
                                       : '3. Joint Parivar Remedy (Both Together)'}
                                   </div>
