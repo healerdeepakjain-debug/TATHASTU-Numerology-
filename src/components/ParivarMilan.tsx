@@ -1161,8 +1161,14 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-800">
                       <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-3 py-1 rounded-full bg-amber-500 text-slate-950 font-black text-xs uppercase">
-                            FAMILY MEMBER #{mIdx + 1} • {res.member.relation.toUpperCase()}
+                          <span
+                            className={`px-3 py-1 rounded-full font-black text-xs uppercase ${
+                              res.isBusinessPartner
+                                ? 'bg-sky-400 text-slate-950'
+                                : 'bg-amber-500 text-slate-950'
+                            }`}
+                          >
+                            {res.isBusinessPartner ? 'BUSINESS PARTNER' : 'FAMILY MEMBER'} #{mIdx + 1} • {res.member.relation.toUpperCase()}
                           </span>
                           <span className="px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs font-bold">
                             DOB: {res.member.dob} • {res.member.tob || '09:30'} •{' '}
@@ -1170,16 +1176,18 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                           </span>
                         </div>
                         <h3 className="text-xl sm:text-2xl font-serif font-black text-white">
-                          COMPLETE 9-CHAKRA PARIVAR DIAGNOSTICS: {profile.name} & {res.member.name}
+                          {res.isBusinessPartner
+                            ? `BUSINESS PARTNERSHIP COMPATIBILITY (MONEY, LOYALTY & TRUST): ${profile.name} & ${res.member.name}`
+                            : `COMPLETE 9-CHAKRA PARIVAR DIAGNOSTICS: ${profile.name} & ${res.member.name}`}
                         </h3>
                         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                           {res.executiveSummary}
                         </p>
                       </div>
 
-                      <div className="bg-slate-950 border-2 border-amber-500/40 rounded-2xl p-4 text-center shrink-0 min-w-[170px]">
+                      <div className="bg-slate-950 border-2 border-amber-500/40 rounded-2xl p-4 text-center shrink-0 min-w-[185px]">
                         <div className="text-[10px] uppercase tracking-widest text-amber-400 font-bold">
-                          9-Chakra Harmony Score
+                          {res.isBusinessPartner ? 'Business Partnership Harmony' : '9-Chakra Harmony Score'}
                         </div>
                         <div className="text-3xl font-black text-emerald-400 my-0.5">
                           {res.overallHarmonyScore}%
@@ -1190,12 +1198,138 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                       </div>
                     </div>
 
+                    {/* HIGHLIGHTED ENEMY NUMBERS (MULANK / BHAGYANK) & ENEMY PLANETS (RASHI LORDS) BOX */}
+                    <div
+                      className={`rounded-2xl border-2 p-4 sm:p-5 space-y-3 ${
+                        res.enemyAnalysis.hasEnemyClash
+                          ? 'bg-gradient-to-br from-rose-950/60 via-slate-950 to-amber-950/35 border-rose-500/70 shadow-lg shadow-rose-950/40'
+                          : 'bg-emerald-950/30 border-emerald-500/45'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                        <div className="flex items-center gap-2 text-xs sm:text-sm font-black uppercase tracking-wider">
+                          {res.enemyAnalysis.hasEnemyClash ? (
+                            <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0" />
+                          ) : (
+                            <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                          )}
+                          <span className={res.enemyAnalysis.hasEnemyClash ? 'text-rose-200' : 'text-emerald-200'}>
+                            Enemy Numbers (Mulank / Bhagyank) &amp; Enemy Planets (Rashi Lord) Check
+                          </span>
+                        </div>
+                        <span
+                          className={`px-3 py-1 rounded-full text-[11px] font-black uppercase border ${
+                            res.enemyAnalysis.hasEnemyClash
+                              ? 'bg-rose-600 text-white border-rose-300'
+                              : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50'
+                          }`}
+                        >
+                          {res.enemyAnalysis.severityLabel}
+                        </span>
+                      </div>
+
+                      <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                        {res.enemyAnalysis.plainSummary}
+                      </p>
+
+                      {res.enemyAnalysis.clashes.length > 0 && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                          {res.enemyAnalysis.clashes.map((clash, cIdx) => (
+                            <div
+                              key={cIdx}
+                              className="rounded-xl bg-slate-950/90 border border-rose-500/45 p-3.5 space-y-2 text-xs"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                <span className="text-[10px] font-black uppercase tracking-wider text-rose-300">
+                                  ⚠ {clash.category}
+                                </span>
+                              </div>
+                              <div className="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-400/40 text-amber-200 font-mono text-[11px] font-bold">
+                                {clash.pairBadge}
+                              </div>
+                              <p className="text-slate-200 leading-relaxed">
+                                <strong className="text-rose-200">What it means in daily life:</strong> {clash.laymanImpact}
+                              </p>
+                              <p className="text-emerald-200 leading-relaxed pt-1 border-t border-slate-800">
+                                <strong className="text-emerald-300">Simple Remedy:</strong> {clash.simpleRemedy}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* DEDICATED BUSINESS PARTNER COMPATIBILITY SECTION (MONEY, LOYALTY, TRUST & CONTRACT) */}
+                    {res.isBusinessPartner && res.businessMetrics && (
+                      <div className="rounded-2xl bg-gradient-to-br from-sky-950/50 via-slate-950 to-indigo-950/40 border-2 border-sky-400/50 p-4 sm:p-5 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-500/25 pb-3">
+                          <div>
+                            <span className="text-[10px] font-black uppercase tracking-widest text-sky-300 block">
+                              NON-FAMILY BUSINESS PARTNERSHIP AUDIT
+                            </span>
+                            <h4 className="font-serif text-base sm:text-lg font-bold text-white">
+                              Money &amp; Profit Trust • Loyalty • Transparency • Role Split ({profile.name} &amp; {res.member.name})
+                            </h4>
+                          </div>
+                          <span className="px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-bold">
+                            {res.businessMetrics.overallBusinessVerdict}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-center">
+                          {[
+                            { label: 'Money & Profit Trust', val: res.businessMetrics.moneyAndProfitTrustScore },
+                            { label: 'Loyalty & Commitment', val: res.businessMetrics.loyaltyAndCommitmentScore },
+                            { label: 'Decision & Transparency', val: res.businessMetrics.decisionAndTransparencyScore },
+                            { label: 'Work Ethics & Delivery', val: res.businessMetrics.workEthicsAndDeliveryScore },
+                          ].map((m, i) => (
+                            <div
+                              key={i}
+                              className="rounded-xl bg-slate-950/90 border border-sky-500/30 p-3 space-y-1"
+                            >
+                              <div className="text-[10px] uppercase font-bold text-sky-300">{m.label}</div>
+                              <div
+                                className={`text-2xl font-black font-mono ${
+                                  m.val >= 76 ? 'text-emerald-400' : m.val >= 62 ? 'text-amber-300' : 'text-rose-400'
+                                }`}
+                              >
+                                {m.val}%
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                          <div className="rounded-xl bg-slate-950/85 border border-slate-800 p-3.5 text-slate-200 leading-relaxed">
+                            <strong className="text-amber-300 block mb-1">1. Money, Capital &amp; Profit-Sharing:</strong>
+                            {res.businessMetrics.moneyExplanation}
+                          </div>
+                          <div className="rounded-xl bg-slate-950/85 border border-slate-800 p-3.5 text-slate-200 leading-relaxed">
+                            <strong className="text-emerald-300 block mb-1">2. Loyalty &amp; Staying Together in Tough Times:</strong>
+                            {res.businessMetrics.loyaltyExplanation}
+                          </div>
+                          <div className="rounded-xl bg-slate-950/85 border border-slate-800 p-3.5 text-slate-200 leading-relaxed">
+                            <strong className="text-sky-300 block mb-1">3. Trust, Decisions &amp; Open Communication:</strong>
+                            {res.businessMetrics.trustExplanation}
+                          </div>
+                          <div className="rounded-xl bg-amber-950/30 border border-amber-500/35 p-3.5 text-amber-100 leading-relaxed">
+                            <strong className="text-amber-300 block mb-1">4. Practical Role Split &amp; Written Contract Advice:</strong>
+                            {res.businessMetrics.contractAndRoleAdvice}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                     {/* Key Strengths & Frictions Row */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="rounded-2xl bg-emerald-950/30 border border-emerald-500/35 p-4">
                         <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-emerald-300 mb-2">
                           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                          <span>Key Parivar Strengths ({profile.name} & {res.member.name})</span>
+                          <span>
+                            {res.isBusinessPartner
+                              ? `Key Business Strengths (${profile.name} & ${res.member.name})`
+                              : `Key Parivar Strengths (${profile.name} & ${res.member.name})`}
+                          </span>
                         </div>
                         <ul className="space-y-1 text-xs text-slate-200 list-disc list-inside">
                           {res.keyStrengths.map((str, i) => (
@@ -1206,7 +1340,11 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                       <div className="rounded-2xl bg-rose-950/30 border border-rose-500/35 p-4">
                         <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-rose-300 mb-2">
                           <HeartHandshake className="w-4 h-4 text-rose-400" />
-                          <span>Key Karmic Frictions & Focus Areas</span>
+                          <span>
+                            {res.isBusinessPartner
+                              ? 'Key Business Risks & Watch-Out Areas'
+                              : 'Key Relationship Friction & Focus Areas'}
+                          </span>
                         </div>
                         <ul className="space-y-1 text-xs text-slate-200 list-disc list-inside">
                           {res.keyFrictions.map((fr, i) => (
@@ -1216,14 +1354,18 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                       </div>
                     </div>
 
-                    {/* Vedic Astrology Family Harmony & Gemstone + Rudraksha Complete Remedy Cards */}
+                    {/* Vedic Astrology Harmony & Gemstone + Rudraksha Complete Remedy Cards */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                      {/* 1. Vedic Astrology Family Harmony Card */}
+                      {/* 1. Vedic Astrology Harmony Card */}
                       <div className="rounded-2xl bg-indigo-950/40 border border-indigo-400/40 p-4 sm:p-5 space-y-2.5 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-400/25 pb-2">
                           <span className="font-black uppercase tracking-wider text-indigo-300 flex items-center gap-1.5">
                             <Sparkles className="w-4 h-4 text-amber-400" />
-                            <span>Vedic Astrology Family Harmony (Janma Rashi &amp; Nakshatra)</span>
+                            <span>
+                              {res.isBusinessPartner
+                                ? 'Vedic Astrology Business Sync (Janma Rashi & Nakshatra)'
+                                : 'Vedic Astrology Family Harmony (Janma Rashi & Nakshatra)'}
+                            </span>
                           </span>
                           <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-amber-200 font-mono font-bold">
                             {res.vedicAstrologyHarmony.rashiHarmonyScore}% Vedic Sync
@@ -1394,7 +1536,9 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
 
                                 <div className="bg-slate-900/80 border border-amber-500/30 rounded-xl p-3">
                                   <div className="text-[10px] uppercase font-black text-rose-300 mb-1">
-                                    Mutual Family Issue & Diagnosis
+                                    {res.isBusinessPartner
+                                      ? 'Mutual Business Issue & Diagnosis'
+                                      : `Mutual ${res.member.relation} Issue & Diagnosis`}
                                   </div>
                                   <p className="text-slate-200 leading-relaxed">
                                     {ch.mutualFamilyIssue} ({ch.astrologicalDiagnosis})
@@ -1421,7 +1565,7 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                                 </div>
                               </div>
 
-                              {/* 3-Column Remedies: Client Remedy, Family Member Remedy, Joint Parivar Remedy */}
+                              {/* 3-Column Remedies: Client Remedy, Family Member Remedy, Joint Remedy */}
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 text-xs">
                                 <div className="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-3">
                                   <div className="text-[10px] uppercase font-black text-emerald-300 mb-1">
@@ -1443,7 +1587,9 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
 
                                 <div className="bg-indigo-950/40 border border-indigo-400/40 rounded-xl p-3">
                                   <div className="text-[10px] uppercase font-black text-indigo-200 mb-1">
-                                    3. Joint Parivar Remedy (Both Together)
+                                    {res.isBusinessPartner
+                                      ? '3. Joint Office & Business Remedy'
+                                      : '3. Joint Parivar Remedy (Both Together)'}
                                   </div>
                                   <p className="text-slate-200 leading-relaxed">
                                     {ch.jointFamilyRemedy}

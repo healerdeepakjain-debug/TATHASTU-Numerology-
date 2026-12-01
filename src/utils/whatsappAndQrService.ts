@@ -526,6 +526,11 @@ export async function sendWhatsAppAuspiciousTimeAndColor(
       ? panchang.auspiciousTimings.slice(0, 4).join(' | ')
       : 'Shubh / Labh Choghadiya (Non-Rahu Kaal Hours)';
 
+  const healerSig =
+    senderAccount.role === 'healer'
+      ? `${senderAccount.name} (${brandTitle} • 📞 ${senderAccount.mobile})`
+      : `${TATHASTU_BRAND_NAME} (📞 ${TATHASTU_ADMIN_PHONE})`;
+
   const lines = [
     `🕉️ *${brandTitle}*`,
     `Namaste *${profile.name}* Ji (${dateLabel})`,
@@ -538,6 +543,9 @@ export async function sendWhatsAppAuspiciousTimeAndColor(
     ``,
     `🎨 *LUCKY COLOUR TO WEAR (${dateLabel}):*`,
     `• ${panchang.todayLuckyColor}`,
+    ``,
+    `Blessings,`,
+    `*${healerSig}*`,
   ];
 
   await dispatchWhatsAppMessage(profile.mobile, lines.join('\n'));
@@ -712,6 +720,11 @@ export async function sendWhatsAppDayRemediesDigest(
       ? advReport.missingNumbersList.slice(0, 3).join(', ')
       : 'Balanced';
 
+  const healerSig =
+    senderAccount.role === 'healer'
+      ? `${senderAccount.name} (${brandTitle} • 📞 ${senderAccount.mobile})`
+      : `${TATHASTU_BRAND_NAME} (📞 ${TATHASTU_ADMIN_PHONE})`;
+
   const lines = [
     `🕉️ *${brandTitle}* — *Day-According Remedies (${dateLabel})*`,
     `Client: *${profile.name}*`,
@@ -740,8 +753,74 @@ export async function sendWhatsAppDayRemediesDigest(
     `${panchang.todayBeejMantra}`,
     ...partnerLines,
     ...parivarLines,
+    ``,
+    `Blessings,`,
+    `*${healerSig}*`,
   ];
 
   await dispatchWhatsAppMessage(profile.mobile, lines.join('\n'));
+  return { ok: true };
+}
+
+/**
+ * 6) Direct WhatsApp: Personalized All-India Sacred Festival & Personal Puja Muhurat
+ */
+export async function sendWhatsAppFestivalMuhurat(params: {
+  clientName: string;
+  clientDob: string;
+  clientMobile?: string;
+  senderAccount?: AccountRecord | null;
+  festivalName: string;
+  hindiName: string;
+  date: string;
+  tithi: string;
+  deity: string;
+  resonanceScore: number;
+  verdictTag: string;
+  personalForecast: string;
+  siddhaWindow: string;
+  siddhaName: string;
+  punyaWindow: string;
+  bhadraWindow: string;
+  varjyaWindow: string;
+  diyaAndDirection: string;
+  offerings: string;
+  mantra: string;
+}): Promise<{ ok: boolean }> {
+  const brandTitle =
+    params.senderAccount?.role === 'healer' && params.senderAccount.healerBrandName
+      ? params.senderAccount.healerBrandName
+      : TATHASTU_BRAND_NAME;
+
+  const senderSig =
+    params.senderAccount?.role === 'healer'
+      ? `${params.senderAccount.name} (${brandTitle} • 📞 ${params.senderAccount.mobile})`
+      : `${TATHASTU_BRAND_NAME} (Helpline: +91 ${TATHASTU_ADMIN_PHONE})`;
+
+  const lines = [
+    `🕉️ *${brandTitle} — PERSONALIZED SACRED FESTIVAL & PUJA MUHURAT*`,
+    `Namaste *${params.clientName}* Ji (DOB: ${params.clientDob}),`,
+    ``,
+    `🪔 *Festival:* ${params.festivalName} (${params.hindiName})`,
+    `📅 *Date & Tithi:* ${params.date} • ${params.tithi}`,
+    `🙏 *Presiding Deity:* ${params.deity}`,
+    `✨ *Personal Resonance:* ${params.resonanceScore}% (${params.verdictTag})`,
+    ``,
+    `🌟 *Supreme Siddha Puja Muhurat (Best Time):*`,
+    `${params.siddhaWindow} (${params.siddhaName})`,
+    `✅ *Favorable Punya Kaal:* ${params.punyaWindow}`,
+    `⚠️ *Avoid Vishti / Bhadra Caution:* ${params.bhadraWindow}`,
+    `🚫 *Prohibited Varjya / Rahu Kaal:* ${params.varjyaWindow}`,
+    ``,
+    `💡 *Personal Guidance:* ${params.personalForecast}`,
+    `🪔 *Diya & Direction:* ${params.diyaAndDirection}`,
+    `🌺 *Puja Offerings:* ${params.offerings}`,
+    `📿 *Siddhi Mantra:* "${params.mantra}"`,
+    ``,
+    `Warm Festival Blessings,`,
+    `*${senderSig}*`,
+  ];
+
+  await dispatchWhatsAppMessage(params.clientMobile || TATHASTU_ADMIN_PHONE, lines.join('\n'));
   return { ok: true };
 }

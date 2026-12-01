@@ -1078,9 +1078,9 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
             <>
               <button
                 type="button"
-                onClick={() => handleWhatsAppAction(prof, 'time-color')}
+                onClick={() => handleWhatsAppAction(prof, 'time-color', selectedWaDayOffset)}
                 className="px-2 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold text-[11px] flex items-center gap-1 cursor-pointer"
-                title="WhatsApp: Today's Auspicious Time & Lucky Colour ONLY"
+                title={`WhatsApp: Auspicious Time & Lucky Colour (${waDateOptions[selectedWaDayOffset]?.tag || 'Today'})`}
               >
                 <Clock className="w-3 h-3 text-amber-400" />
                 <span>WA Time &amp; Colour</span>
@@ -1088,9 +1088,9 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
 
               <button
                 type="button"
-                onClick={() => handleWhatsAppAction(prof, 'remedies')}
+                onClick={() => handleWhatsAppAction(prof, 'remedies', selectedWaDayOffset)}
                 className="px-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] flex items-center gap-1 cursor-pointer"
-                title="WhatsApp: Day-According Remedies (Personal + Partner + Parivar)"
+                title={`WhatsApp: Day-According Remedies (${waDateOptions[selectedWaDayOffset]?.tag || 'Today'})`}
               >
                 <MessageCircle className="w-3 h-3" />
                 <span>WA Day Remedies</span>
@@ -1546,6 +1546,112 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
                 </button>
               </div>
             </div>
+
+            {/* HEALER & ADMIN: Direct WhatsApp Daily Dispatch (Present Day / Next Day / Day After Tomorrow) */}
+            {(isHealer || isAdmin) && myProfiles.length > 0 && (
+              <div className="rounded-2xl bg-gradient-to-r from-emerald-950/50 via-slate-950 to-amber-950/40 border border-emerald-500/40 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-emerald-300 flex items-center gap-1.5">
+                      <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Direct WhatsApp to Clients — Present Day / Next Day / Day After Tomorrow</span>
+                    </span>
+                    <p className="text-[11px] text-slate-300 mt-0.5">
+                      Choose Present Day, Next Day, or Day After Tomorrow below — applies to both Quick Dispatch and every client&apos;s row buttons.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {waDateOptions.map((opt) => (
+                      <button
+                        key={opt.offset}
+                        type="button"
+                        onClick={() => setSelectedWaDayOffset(opt.offset as 0 | 1 | 2)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                          selectedWaDayOffset === opt.offset
+                            ? 'bg-amber-500 text-slate-950 border-amber-300 shadow'
+                            : 'bg-slate-900 text-amber-200 border-amber-500/30 hover:border-amber-400'
+                        }`}
+                      >
+                        {opt.offset === 0
+                          ? 'Present Day (Today)'
+                          : opt.offset === 1
+                          ? 'Next Day (Tomorrow)'
+                          : 'Day After Tomorrow'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-end">
+                  <div className="lg:col-span-4">
+                    <label className="text-[11px] font-bold text-emerald-300 block mb-1">
+                      Select Client for WhatsApp
+                    </label>
+                    <select
+                      value={selectedWaClientProfileId || myProfiles[0]?.id || ''}
+                      onChange={(e) => setSelectedWaClientProfileId(e.target.value)}
+                      className="w-full bg-slate-950 border border-emerald-500/40 rounded-xl px-3 py-2 text-xs text-amber-100"
+                    >
+                      {myProfiles.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} (📞 {p.mobile} • DOB: {p.dob})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="lg:col-span-3">
+                    <label className="text-[11px] font-bold text-amber-300 flex items-center gap-1 mb-1">
+                      <Calendar className="w-3.5 h-3.5" />
+                      <span>Selected Dispatch Date</span>
+                    </label>
+                    <select
+                      value={selectedWaDayOffset}
+                      onChange={(e) =>
+                        setSelectedWaDayOffset(Number(e.target.value) as 0 | 1 | 2)
+                      }
+                      className="w-full bg-slate-950 border border-amber-500/45 rounded-xl px-3 py-2 text-xs text-amber-100 font-semibold"
+                    >
+                      {waDateOptions.map((opt) => (
+                        <option key={opt.offset} value={opt.offset}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target =
+                          myProfiles.find((p) => p.id === selectedWaClientProfileId) ||
+                          myProfiles[0];
+                        if (target) handleWhatsAppAction(target, 'time-color', selectedWaDayOffset);
+                      }}
+                      className="py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                      <span>1. Auspicious Time &amp; Colour</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target =
+                          myProfiles.find((p) => p.id === selectedWaClientProfileId) ||
+                          myProfiles[0];
+                        if (target) handleWhatsAppAction(target, 'remedies', selectedWaDayOffset);
+                      }}
+                      className="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                      <span>2. Day Remedies</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* 1-Line Table Header */}
             {renderSavedProfilesTableHeader()}

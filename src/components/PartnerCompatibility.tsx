@@ -26,6 +26,7 @@ import { searchCityGeocode } from '../utils/astrologyAndCities';
 import { CityAutocompleteInput } from './CityAutocompleteInput';
 import { BirthTimeAmPmInput, formatTime12HourAmPm } from './BirthTimeAmPmInput';
 import { calculatePartnerMilanRatnaRecommendations } from './GemstoneRecommendation';
+import { analyzeEnemyNumbersAndPlanets } from '../utils/parivarMilan';
 import { useTathastu } from '../utils/tathastuStore';
 
 interface PartnerCompatibilityProps {
@@ -1059,6 +1060,78 @@ export const PartnerCompatibility: React.FC<PartnerCompatibilityProps> = ({ prof
             </tbody>
           </table>
         </div>
+
+        {/* HIGHLIGHTED ENEMY NUMBERS (MULANK / BHAGYANK) & ENEMY PLANETS (RASHI LORD) ALERT BOX */}
+        {(() => {
+          const enemyCheck = analyzeEnemyNumbersAndPlanets(
+            partner1.name,
+            analysis.p1Mulank,
+            analysis.p1Bhagyank,
+            analysis.p1Astrology.rashi,
+            partner2.name,
+            analysis.p2Mulank,
+            analysis.p2Bhagyank,
+            analysis.p2Astrology.rashi,
+            'partner'
+          );
+          return (
+            <div
+              className={`rounded-2xl border-2 p-4 sm:p-5 space-y-3 ${
+                enemyCheck.hasEnemyClash
+                  ? 'bg-gradient-to-br from-rose-950/60 via-slate-950 to-amber-950/35 border-rose-500/70 shadow-lg shadow-rose-950/40'
+                  : 'bg-emerald-950/30 border-emerald-500/45'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+                <div className="flex items-center gap-2 text-xs sm:text-sm font-black uppercase tracking-wider">
+                  <ShieldAlert
+                    className={`w-5 h-5 shrink-0 ${
+                      enemyCheck.hasEnemyClash ? 'text-rose-400' : 'text-emerald-400'
+                    }`}
+                  />
+                  <span className={enemyCheck.hasEnemyClash ? 'text-rose-200' : 'text-emerald-200'}>
+                    Enemy Numbers (Mulank / Bhagyank) &amp; Enemy Planets (Janma Rashi Lord) Highlight
+                  </span>
+                </div>
+                <span
+                  className={`px-3 py-1 rounded-full text-[11px] font-black uppercase border ${
+                    enemyCheck.hasEnemyClash
+                      ? 'bg-rose-600 text-white border-rose-300'
+                      : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50'
+                  }`}
+                >
+                  {enemyCheck.severityLabel}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                {enemyCheck.plainSummary}
+              </p>
+              {enemyCheck.clashes.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                  {enemyCheck.clashes.map((clash, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl bg-slate-950/90 border border-rose-500/45 p-3.5 space-y-2 text-xs"
+                    >
+                      <span className="text-[10px] font-black uppercase tracking-wider text-rose-300 block">
+                        ⚠ {clash.category}
+                      </span>
+                      <div className="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-400/40 text-amber-200 font-mono text-[11px] font-bold">
+                        {clash.pairBadge}
+                      </div>
+                      <p className="text-slate-200 leading-relaxed">
+                        <strong className="text-rose-200">In simple terms:</strong> {clash.laymanImpact}
+                      </p>
+                      <p className="text-emerald-200 leading-relaxed pt-1 border-t border-slate-800">
+                        <strong className="text-emerald-300">Easy Remedy:</strong> {clash.simpleRemedy}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Visual 8-Koota Ashtakoot Milan Chart & Table */}
         {/* Mobile Stacked Card View (Prevents narrow column letter-by-letter wrapping on phones) */}

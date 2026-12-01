@@ -20,6 +20,10 @@ export type FamilyRelationType =
   | 'Spouse / Partner'
   | 'Son'
   | 'Daughter'
+  | "Son's Wife"
+  | "Daughter's Husband"
+  | 'Grand-Son'
+  | 'Grand-Daughter'
   | 'Brother'
   | 'Sister'
   | 'Father-in-Law'
@@ -37,6 +41,10 @@ export const FAMILY_RELATION_OPTIONS: FamilyRelationType[] = [
   'Spouse / Partner',
   'Son',
   'Daughter',
+  "Son's Wife",
+  "Daughter's Husband",
+  'Grand-Son',
+  'Grand-Daughter',
   'Brother',
   'Sister',
   'Father-in-Law',
@@ -113,8 +121,43 @@ export interface ParivarGemstoneAndRudraksha {
   whyRecommended: string;
 }
 
+export interface EnemyClashItem {
+  category:
+    | 'Enemy Mulank (Birth Number Clash)'
+    | 'Enemy Bhagyank (Destiny Number Clash)'
+    | 'Cross Mulank–Bhagyank Enemy Clash'
+    | 'Enemy Rashi Planets (Shatru Graha Clash)';
+  pairBadge: string;
+  laymanImpact: string;
+  simpleRemedy: string;
+}
+
+export interface EnemyNumberPlanetAnalysis {
+  hasEnemyClash: boolean;
+  clashCount: number;
+  severityLabel:
+    | 'No Enemy Clash — Friendly / Balanced Alignment'
+    | 'Caution — 1 Enemy Number/Planet Clash Detected'
+    | 'High Alert — Multiple Enemy Number & Planet Clashes';
+  clashes: EnemyClashItem[];
+  plainSummary: string;
+}
+
+export interface BusinessPartnerMetrics {
+  moneyAndProfitTrustScore: number; // 0 - 100
+  loyaltyAndCommitmentScore: number; // 0 - 100
+  decisionAndTransparencyScore: number; // 0 - 100
+  workEthicsAndDeliveryScore: number; // 0 - 100
+  overallBusinessVerdict: string;
+  moneyExplanation: string;
+  loyaltyExplanation: string;
+  trustExplanation: string;
+  contractAndRoleAdvice: string;
+}
+
 export interface ParivarMemberHarmonyResult {
   member: ParivarMemberRecord;
+  isBusinessPartner: boolean;
   clientMulank: number;
   clientBhagyank: number;
   clientNamank: number;
@@ -134,9 +177,19 @@ export interface ParivarMemberHarmonyResult {
     pada: number;
   };
   overallHarmonyScore: number; // 0 - 100
-  harmonyVerdict: 'Supremely Harmonious' | 'Good Family Harmony' | 'Moderate (Needs Balancing)' | 'Karmic Friction (Remedy Advised)';
+  harmonyVerdict:
+    | 'Supremely Harmonious'
+    | 'Good Family Harmony'
+    | 'Moderate (Needs Balancing)'
+    | 'Karmic Friction (Remedy Advised)'
+    | 'Supremely Harmonious Business Partnership'
+    | 'Good Business Partnership'
+    | 'Moderate Business Synergy (Needs Clear Terms)'
+    | 'High Business Friction (Contract & Remedy Essential)';
   mulankRelation: 'friendly' | 'neutral' | 'inimical';
   bhagyankRelation: 'friendly' | 'neutral' | 'inimical';
+  enemyAnalysis: EnemyNumberPlanetAnalysis;
+  businessMetrics?: BusinessPartnerMetrics;
   executiveSummary: string;
   keyStrengths: string[];
   keyFrictions: string[];
@@ -470,6 +523,330 @@ const PARIVAR_RATNA_BY_NUM: Record<
   },
 };
 
+const NINE_CHAKRAS_BUSINESS_DOMAINS: Record<number, string> = {
+  1: 'Long-Term Business Stability, Office Foundation & Shared Commitment',
+  2: 'Money Flow, Capital Safety, Profit-Sharing & Financial Trust',
+  3: 'Client Relationships, Business Creativity & Smooth Daily Teamwork',
+  4: 'Decision Authority, Ego Balance, Leadership & Clear Role Division',
+  5: 'Partner Loyalty, Honesty, Mutual Respect & Standing Together in Tough Times',
+  6: 'Transparent Accounts, Clear Communication & Written Partnership Agreements',
+  7: 'Shared Business Vision, Market Strategy & Smart Risk-Taking',
+  8: 'Business Ethics, Market Goodwill, Brand Reputation & Fair Dealings',
+  9: 'Long-Term Wealth Destiny, Shared Luck & Sustained Partnership Growth',
+};
+
+interface RelationLaymanContext {
+  bondLabel: string;
+  everydayFocus: string;
+  clientRoleStyle: string;
+  memberRoleStyle: string;
+  frictionExample: string;
+  harmonyExample: string;
+  isBusiness?: boolean;
+}
+
+function getRelationLaymanContext(relation: FamilyRelationType | string): RelationLaymanContext {
+  switch (relation) {
+    case 'Business Partner':
+      return {
+        bondLabel: 'Business Partnership',
+        everydayFocus: 'money clarity, profit-sharing, loyalty, trust, and clear business decisions',
+        clientRoleStyle: 'brings leadership, planning, and personal investment style into the business',
+        memberRoleStyle: 'brings their own working speed, money attitude, and decision habits as a Business Partner',
+        frictionExample: 'differences over spending, profit sharing, who takes final decisions, or unspoken doubts about effort and loyalty',
+        harmonyExample: 'honest accounts, strong mutual loyalty, smooth teamwork, and steady financial growth together',
+        isBusiness: true,
+      };
+    case 'Father':
+      return {
+        bondLabel: 'Father–Child Bond',
+        everydayFocus: 'respect, life guidance, family responsibility, and bridging generation differences',
+        clientRoleStyle: 'balances seeking fatherly approval with wanting independent choices',
+        memberRoleStyle: 'as Father, naturally wants security, discipline, and long-term protection for the family',
+        frictionExample: 'generation-gap disagreements over career, spending, or feeling that advice sounds like strict control',
+        harmonyExample: 'warm mutual respect, wise fatherly blessings, and strong backing during important life decisions',
+      };
+    case 'Mother':
+      return {
+        bondLabel: 'Mother–Child Bond',
+        everydayFocus: 'emotional care, comfort at home, family warmth, and feeling truly understood',
+        clientRoleStyle: 'looks for emotional peace and gentle encouragement from home',
+        memberRoleStyle: 'as Mother, pours deep care, protection, and emotional sensitivity into the family',
+        frictionExample: 'over-worrying, emotional sensitivity over small remarks, or unspoken expectations about daily attention',
+        harmonyExample: 'deep emotional comfort, unconditional blessings, and a peaceful, loving home atmosphere',
+      };
+    case 'Spouse / Partner':
+      return {
+        bondLabel: 'Spouse / Life Partner Bond',
+        everydayFocus: 'daily love, emotional trust, shared money decisions, and peaceful home life',
+        clientRoleStyle: 'brings their core personality and habits into daily married/partner life',
+        memberRoleStyle: 'as Spouse / Partner, brings equal partnership expectations, emotional care, and shared home responsibilities',
+        frictionExample: 'ego clashes in daily choices, feeling unheard during busy weeks, or different habits around money and relatives',
+        harmonyExample: 'warm companionship, mutual trust, romantic understanding, and growing together as a strong team',
+      };
+    case 'Son':
+      return {
+        bondLabel: 'Parent–Son Bond',
+        everydayFocus: 'career guidance, mutual respect as he grows, family pride, and open communication',
+        clientRoleStyle: 'wants the best future, stability, and right values for the Son',
+        memberRoleStyle: 'as Son, wants space to prove himself while still needing steady encouragement and belief',
+        frictionExample: 'clashes between parental worry and the Son’s desire for freedom in career, studies, or personal choices',
+        harmonyExample: 'proud mutual support, open friendly talks, and strong family continuity across generations',
+      };
+    case 'Daughter':
+      return {
+        bondLabel: 'Parent–Daughter Bond',
+        everydayFocus: 'affection, confidence building, emotional closeness, and lifelong support',
+        clientRoleStyle: 'naturally feels protective and deeply invested in the Daughter’s happiness and success',
+        memberRoleStyle: 'as Daughter, brings warmth, sharp intuition, and emotional brightness into the home',
+        frictionExample: 'occasional sensitivity over expectations, timing of life choices, or needing gentler listening',
+        harmonyExample: 'heartfelt closeness, joyful conversations, and deep lifelong emotional bond',
+      };
+    case "Son's Wife":
+      return {
+        bondLabel: "Parent-in-Law & Son's Wife (Daughter-in-Law) Bond",
+        everydayFocus: 'warm welcome into the home, respect for personal space, kitchen/home routines, and mutual trust',
+        clientRoleStyle: 'sets the emotional tone of acceptance, family traditions, and guidance at home',
+        memberRoleStyle: "as Son's Wife (Bahu), balances adjusting to new household customs while keeping her own dignity and comfort",
+        frictionExample: 'unspoken misunderstandings about daily home routines, expectations from relatives, or feeling judged instead of appreciated',
+        harmonyExample: 'daughter-like warmth, respectful boundaries, cheerful teamwork at home, and Griha-Lakshmi prosperity',
+      };
+    case "Daughter's Husband":
+      return {
+        bondLabel: "Parent-in-Law & Daughter's Husband (Son-in-Law) Bond",
+        everydayFocus: 'mutual dignity, warm family hospitality, healthy boundaries, and standing together in family milestones',
+        clientRoleStyle: 'hopes for the Daughter’s happiness and respectful family closeness with her husband',
+        memberRoleStyle: "as Daughter's Husband (Damad), values respect, clear boundaries, and warm acceptance without pressure",
+        frictionExample: 'formality turning into distance, misunderstandings over family advice, or unspoken ego sensitivity during visits',
+        harmonyExample: 'son-like respect, relaxed warmth during family gatherings, and dependable support in good and tough times',
+      };
+    case 'Grand-Son':
+      return {
+        bondLabel: 'Grandparent–Grand-Son Bond',
+        everydayFocus: 'loving affection, sharing life values, encouraging studies/talents, and bridging generations',
+        clientRoleStyle: 'offers calm wisdom, blessings, and patience across the generation gap',
+        memberRoleStyle: 'as Grand-Son, brings fresh modern energy, curiosity, and youthful enthusiasm into the family',
+        frictionExample: 'small generation-gap misunderstandings over screen time, modern habits, or study routines',
+        harmonyExample: 'joyful companionship, proud family heritage, and warm grandfather/grandmother blessings',
+      };
+    case 'Grand-Daughter':
+      return {
+        bondLabel: 'Grandparent–Grand-Daughter Bond',
+        everydayFocus: 'gentle affection, storytelling, emotional encouragement, and celebrating her dreams',
+        clientRoleStyle: 'shares unconditional love, protective blessings, and timeless life lessons',
+        memberRoleStyle: 'as Grand-Daughter, brings cheerful warmth, sensitivity, and bright modern ambition to the family',
+        frictionExample: 'minor generation-gap differences in lifestyle choices or needing softer expression of care',
+        harmonyExample: 'sweet emotional closeness, laughter at home, and lifelong loving memories',
+      };
+    case 'Brother':
+      return {
+        bondLabel: 'Sibling (Brother) Bond',
+        everydayFocus: 'mutual backing, fair sharing of responsibilities, respect, and avoiding quiet comparison',
+        clientRoleStyle: 'navigates family duties and shared history alongside a Brother',
+        memberRoleStyle: 'as Brother, brings his own pride, protective streak, and independent approach to family matters',
+        frictionExample: 'ego friction over family responsibilities, property/money talks, or not expressing appreciation openly',
+        harmonyExample: 'rock-solid loyalty, friendly banter, and standing shoulder-to-shoulder whenever family needs support',
+      };
+    case 'Sister':
+      return {
+        bondLabel: 'Sibling (Sister) Bond',
+        everydayFocus: 'emotional closeness, mutual care, festivals/family warmth, and thoughtful listening',
+        clientRoleStyle: 'shares childhood roots and protective affection with the Sister',
+        memberRoleStyle: 'as Sister, brings caring intuition, family connection, and heartfelt loyalty',
+        frictionExample: 'occasional hurt feelings from busy schedules, blunt words, or unspoken expectations during family events',
+        harmonyExample: 'deep lifelong friendship, emotional trust, and joyful celebration of every family milestone',
+      };
+    case 'Father-in-Law':
+      return {
+        bondLabel: 'Father-in-Law Bond',
+        everydayFocus: 'mutual respect, appreciating elder experience, and maintaining calm boundaries',
+        clientRoleStyle: 'balances honoring elder authority while keeping personal family decisions clear',
+        memberRoleStyle: 'as Father-in-Law, values family reputation, stability, and respectful consultation',
+        frictionExample: 'differences in outlook between traditional expectations and modern lifestyle choices',
+        harmonyExample: 'respectful understanding, steady elder guidance, and peaceful family dignity',
+      };
+    case 'Mother-in-Law':
+      return {
+        bondLabel: 'Mother-in-Law Bond',
+        everydayFocus: 'emotional sensitivity, household respect, appreciation, and gentle communication',
+        clientRoleStyle: 'navigates balancing personal comfort with respecting the senior lady of the home',
+        memberRoleStyle: 'as Mother-in-Law, deeply cares about family unity, home order, and feeling valued',
+        frictionExample: 'small household remarks being taken to heart, comparison, or unspoken expectations about daily habits',
+        harmonyExample: 'warm mutual care, peaceful home rhythm, and heartfelt elder blessings',
+      };
+    case 'Grandfather':
+      return {
+        bondLabel: 'Grandfather Bond',
+        everydayFocus: 'ancestral wisdom, family blessings, patience, and honoring elder traditions',
+        clientRoleStyle: 'receives lineage guidance and tries to bridge modern pace with elder values',
+        memberRoleStyle: 'as Grandfather, represents family roots, discipline, and timeless blessings',
+        frictionExample: 'occasional impatience with old-school advice or generational differences in daily pace',
+        harmonyExample: 'deep ancestral blessings, calm wisdom, and strong family grounding',
+      };
+    case 'Grandmother':
+      return {
+        bondLabel: 'Grandmother Bond',
+        everydayFocus: 'nurturing love, family traditions, tender care, and emotional warmth',
+        clientRoleStyle: 'receives gentle care and family memories from the Grandmother',
+        memberRoleStyle: 'as Grandmother, brings spiritual prayers, warmth, and protective affection for everyone',
+        frictionExample: 'minor differences over old customs or worrying too much about daily routines',
+        harmonyExample: 'deeply comforting love, protective prayers, and peaceful family bonding',
+      };
+    case 'Uncle / Aunt':
+      return {
+        bondLabel: 'Extended Family (Uncle / Aunt) Bond',
+        everydayFocus: 'courteous respect, clear boundaries, and warm extended-family harmony',
+        clientRoleStyle: 'maintains polite, balanced family ties with extended elders',
+        memberRoleStyle: 'as Uncle / Aunt, participates in wider family gatherings, advice, and shared heritage',
+        frictionExample: 'misunderstandings from third-party opinions, comparison, or blurred boundaries in family matters',
+        harmonyExample: 'cheerful family get-togethers, respectful guidance, and supportive extended-family ties',
+      };
+    default:
+      return {
+        bondLabel: `${relation} Bond`,
+        everydayFocus: 'clear communication, mutual respect, healthy boundaries, and positive energy',
+        clientRoleStyle: 'brings their natural planetary temperament into day-to-day interactions',
+        memberRoleStyle: `as ${relation}, brings a distinct personal mindset and communication rhythm`,
+        frictionExample: 'misunderstandings over expectations, tone of speech, or differing ways of handling situations',
+        harmonyExample: 'easy mutual respect, positive support, and smooth everyday understanding',
+      };
+  }
+}
+
+function getRashiLordInfo(rashiName: string): { lordNum: number; lordLabel: string } {
+  const clean = (rashiName || '').split(' ')[0].toLowerCase();
+  const idx = Math.max(
+    0,
+    VEDIC_RASHIS.findIndex((vr) => vr.toLowerCase().startsWith(clean))
+  );
+  return {
+    lordNum: RASHI_LORD_NUMBERS[idx] || 5,
+    lordLabel: RASHI_LORD_LABELS[idx] || 'Budh (Mercury)',
+  };
+}
+
+/**
+ * Shared Enemy Number (Mulank / Bhagyank) & Enemy Planet (Janma Rashi Lord) Detector
+ * Used by BOTH Partner Milan and Parivar Milan (UI + Report PDF) so every enemy pairing
+ * is clearly highlighted in simple layman language with a practical remedy.
+ */
+export function analyzeEnemyNumbersAndPlanets(
+  p1Name: string,
+  p1Mulank: number,
+  p1Bhagyank: number,
+  p1Rashi: string,
+  p2Name: string,
+  p2Mulank: number,
+  p2Bhagyank: number,
+  p2Rashi: string,
+  contextType: 'partner' | 'family' | 'business' = 'family',
+  p2RelationLabel?: string
+): EnemyNumberPlanetAnalysis {
+  const m1Info = PLANETARY_PROFILES[p1Mulank] || PLANETARY_PROFILES[1];
+  const m2Info = PLANETARY_PROFILES[p2Mulank] || PLANETARY_PROFILES[1];
+  const b1Info = PLANETARY_PROFILES[p1Bhagyank] || PLANETARY_PROFILES[1];
+  const b2Info = PLANETARY_PROFILES[p2Bhagyank] || PLANETARY_PROFILES[1];
+
+  const r1 = getRashiLordInfo(p1Rashi);
+  const r2 = getRashiLordInfo(p2Rashi);
+
+  const mulankRel = getPlanetaryRelationship(p1Mulank, p2Mulank);
+  const bhagyankRel = getPlanetaryRelationship(p1Bhagyank, p2Bhagyank);
+  const cross1Rel = getPlanetaryRelationship(p1Mulank, p2Bhagyank);
+  const cross2Rel = getPlanetaryRelationship(p2Mulank, p1Bhagyank);
+  const rashiLordRel = getPlanetaryRelationship(r1.lordNum, r2.lordNum);
+
+  const clashes: EnemyClashItem[] = [];
+  const otherLabel = p2RelationLabel ? `${p2Name} (${p2RelationLabel})` : p2Name;
+
+  if (mulankRel === 'inimical') {
+    clashes.push({
+      category: 'Enemy Mulank (Birth Number Clash)',
+      pairBadge: `Mulank ${p1Mulank} (${m1Info.planet}) ⚡ Enemy ⚡ Mulank ${p2Mulank} (${m2Info.planet})`,
+      laymanImpact:
+        contextType === 'business'
+          ? `${p1Name} and ${otherLabel} have opposite daily working styles and decision habits. Small disagreements on how to run daily work can quickly turn into ego clashes or trust gaps if roles are not clearly written down.`
+          : contextType === 'partner'
+          ? `${p1Name} and ${otherLabel} have naturally opposite daily temperaments. Even when love is strong, quick reactions, ego pride, or different daily habits can trigger sudden arguments over small topics.`
+          : `${p1Name} and ${otherLabel} think and react very differently in everyday life. Without patience, minor household discussions can feel tense or misunderstood.`,
+      simpleRemedy:
+        contextType === 'business'
+          ? `Divide daily responsibilities clearly in writing (one leads operations/sales, the other leads finance/strategy). Keep a Citrine or Rose Quartz on the office desk and avoid heated business talks on Saturdays/Tuesdays.`
+          : `Pause for 5 minutes before replying during disagreements, keep a Rose Quartz crystal in the common room, and chant "Om Namah Shivaya" 11 times on Mondays to cool planetary heat.`,
+    });
+  }
+
+  if (bhagyankRel === 'inimical') {
+    clashes.push({
+      category: 'Enemy Bhagyank (Destiny Number Clash)',
+      pairBadge: `Bhagyank ${p1Bhagyank} (${b1Info.planet}) ⚡ Enemy ⚡ Bhagyank ${p2Bhagyank} (${b2Info.planet})`,
+      laymanImpact:
+        contextType === 'business'
+          ? `Your long-term money goals and business growth paths pull in different directions. One partner may prefer bold expansion while the other wants slow safety — causing friction around profit-sharing, reinvestment, or long-term loyalty.`
+          : contextType === 'partner'
+          ? `Your long-term life goals (money planning, family lifestyle, and future priorities) follow opposite planetary paths. Patience and open financial planning are essential so long-term stress does not build up.`
+          : `${p1Name} and ${otherLabel} have contrasting long-term life priorities and money outlooks. Respecting each other’s pace prevents long-running family stress.`,
+      simpleRemedy:
+        contextType === 'business'
+          ? `Maintain a transparent joint account with monthly written profit/expense reviews and a signed partnership deed. Donate yellow sweets/chana dal on Thursdays for Guru (wisdom) protection.`
+          : `Sit together once a month to plan shared finances calmly. Light a pure cow-ghee lamp in the North-East every Thursday and offer yellow flowers or turmeric water to Tulsi.`,
+    });
+  }
+
+  if (cross1Rel === 'inimical' || cross2Rel === 'inimical') {
+    const crossPairs: string[] = [];
+    if (cross1Rel === 'inimical') {
+      crossPairs.push(`${p1Name}'s Mulank ${p1Mulank} (${m1Info.planet}) ⚡ ${p2Name}'s Bhagyank ${p2Bhagyank} (${b2Info.planet})`);
+    }
+    if (cross2Rel === 'inimical') {
+      crossPairs.push(`${p2Name}'s Mulank ${p2Mulank} (${m2Info.planet}) ⚡ ${p1Name}'s Bhagyank ${p1Bhagyank} (${b1Info.planet})`);
+    }
+    clashes.push({
+      category: 'Cross Mulank–Bhagyank Enemy Clash',
+      pairBadge: crossPairs.join('  |  '),
+      laymanImpact:
+        contextType === 'business'
+          ? `One partner’s daily working style clashes with the other partner’s long-term luck path — creating sudden misunderstandings during big deals, money crunch, or expansion phases.`
+          : `One person’s everyday nature rubs against the other person’s long-term destiny rhythm, which can feel like "wrong timing" or sudden unspoken disappointment during important life events.`,
+      simpleRemedy: `Keep communication crystal clear instead of assuming what the other person means. Offer water to the rising Sun or chant "Om Gam Ganapataye Namah" (21x) before any major joint decision.`,
+    });
+  }
+
+  if (rashiLordRel === 'inimical') {
+    clashes.push({
+      category: 'Enemy Rashi Planets (Shatru Graha Clash)',
+      pairBadge: `${p1Rashi.split(' ')[0]} Lord ${r1.lordLabel} ⚡ Enemy Planet ⚡ ${p2Rashi.split(' ')[0]} Lord ${r2.lordLabel}`,
+      laymanImpact:
+        contextType === 'business'
+          ? `In Vedic Astrology, your Moon Sign (Janma Rashi) ruling planets are natural enemies (Shatru Graha). This means your emotional reactions under business pressure, money delays, or client stress are opposite — one may turn impatient while the other becomes guarded or suspicious.`
+          : contextType === 'partner'
+          ? `In Vedic Astrology, your Moon Sign (Janma Rashi) ruling planets are natural enemies (Shatru Graha). Because the Moon governs the mind and feelings, you may sometimes misread each other’s tone or emotional needs when tired or stressed.`
+          : `In Vedic Astrology, ${p1Name}'s Rashi Lord (${r1.lordLabel}) and ${otherLabel}'s Rashi Lord (${r2.lordLabel}) are natural enemy planets (Shatru Graha). This creates opposite emotional reactions during family stress unless handled gently.`,
+      simpleRemedy: `Never discuss sensitive money or emotional topics late at night. Wear or keep a 2-Mukhi / Gauri Shankar Rudraksha, offer raw milk & water to Shivling on Mondays, and play soft 528 Hz / 639 Hz calming music.`,
+    });
+  }
+
+  const hasEnemyClash = clashes.length > 0;
+  const severityLabel: EnemyNumberPlanetAnalysis['severityLabel'] =
+    clashes.length === 0
+      ? 'No Enemy Clash — Friendly / Balanced Alignment'
+      : clashes.length === 1
+      ? 'Caution — 1 Enemy Number/Planet Clash Detected'
+      : 'High Alert — Multiple Enemy Number & Planet Clashes';
+
+  const plainSummary = !hasEnemyClash
+    ? `Great news! Neither Mulank (Birth Number), Bhagyank (Destiny Number), nor Janma Rashi Lords between ${p1Name} and ${otherLabel} have an Enemy (Shatru) clash. Your core numbers and ruling planets cooperate smoothly.`
+    : `${clashes.length} Enemy Number / Enemy Planet pairing${clashes.length > 1 ? 's' : ''} detected between ${p1Name} and ${otherLabel}. This does NOT mean failure — it simply shows exact friction triggers to handle smartly with clear communication and the simple remedies listed below.`;
+
+  return {
+    hasEnemyClash,
+    clashCount: clashes.length,
+    severityLabel,
+    clashes,
+    plainSummary,
+  };
+}
+
 export function calculateParivarVedicAstrologyHarmony(
   clientName: string,
   memberName: string,
@@ -477,6 +854,7 @@ export function calculateParivarVedicAstrologyHarmony(
   cAstro: { rashi: string; sunSign: string; nakshatra: string },
   mAstro: { rashi: string; sunSign: string; nakshatra: string }
 ): ParivarVedicAstrologyHarmony {
+  const isBiz = memberRelation === 'Business Partner';
   const findRashiIdx = (r: string) =>
     Math.max(
       0,
@@ -492,28 +870,42 @@ export function calculateParivarVedicAstrologyHarmony(
   const mRIdx = findRashiIdx(mAstro.rashi);
   const dist = ((mRIdx - cRIdx + 12) % 12) + 1; // 1..12 Bhakoot count
 
-  let bhakootAxisLabel = '1-7 Samasaptak (Balanced Mirror Axis)';
+  let bhakootAxisLabel = '1-7 Samasaptak (Opposite Signs That Balance Each Other)';
   let rashiScore = 78;
   if (dist === 1) {
-    bhakootAxisLabel = '1-1 Ek-Rashi (Unified Mind & Shared Home Instinct)';
+    bhakootAxisLabel = isBiz
+      ? '1-1 Same Rashi (Similar Business Thinking & Instincts)'
+      : '1-1 Same Rashi (Similar Mindset & Natural Comfort)';
     rashiScore = 88;
   } else if (dist === 5 || dist === 9) {
-    bhakootAxisLabel = '5-9 Trikona (Dharmic Blessings, Wisdom & Mutual Prosperity)';
+    bhakootAxisLabel = isBiz
+      ? '5-9 Trikona (Lucky Business Growth, Good Wisdom & Profit Flow)'
+      : '5-9 Trikona (Warm Blessings, Good Understanding & Family Luck)';
     rashiScore = 93;
   } else if (dist === 3 || dist === 11) {
-    bhakootAxisLabel = '3-11 Labha-Tritya (Active Cooperation, Dialogue & Growth)';
+    bhakootAxisLabel = isBiz
+      ? '3-11 Labha-Tritya (Strong Teamwork, Deals & Profit Gains)'
+      : '3-11 Labha-Tritya (Easy Talks, Cooperation & Mutual Support)';
     rashiScore = 86;
   } else if (dist === 4 || dist === 10) {
-    bhakootAxisLabel = '4-10 Kendra (Domestic Duty & Mutual Responsibility)';
+    bhakootAxisLabel = isBiz
+      ? '4-10 Kendra (Work-Focused Partnership — Needs Clear Roles)'
+      : '4-10 Kendra (Duty-Focused Bond & Shared Responsibility)';
     rashiScore = 80;
   } else if (dist === 7) {
-    bhakootAxisLabel = '1-7 Samasaptak (Complementary Perspective Axis)';
+    bhakootAxisLabel = isBiz
+      ? '1-7 Samasaptak (Classic Business Partnership Axis — Complementary Skills)'
+      : '1-7 Samasaptak (Opposite Strengths That Balance Each Other)';
     rashiScore = 84;
   } else if (dist === 2 || dist === 12) {
-    bhakootAxisLabel = '2-12 Dwirdwadash (Karmic Expenditure & Boundary Adjustment)';
+    bhakootAxisLabel = isBiz
+      ? '2-12 Dwirdwadash (Money Leakage Caution — Strict Written Accounts Needed)'
+      : '2-12 Dwirdwadash (Different Spending/Lifestyle Habits — Needs Patience)';
     rashiScore = 62;
   } else {
-    bhakootAxisLabel = '6-8 Shadashtak (Contrasting Temperament — Remedies Recommended)';
+    bhakootAxisLabel = isBiz
+      ? '6-8 Shadashtak (High Difference in Style — Clear Agreement & Remedies Essential)'
+      : '6-8 Shadashtak (Opposite Nature — Gentle Remedies Recommended)';
     rashiScore = 56;
   }
 
@@ -524,12 +916,12 @@ export function calculateParivarVedicAstrologyHarmony(
   const lordRel = getPlanetaryRelationship(cLordNum, mLordNum);
   const rashiLordMaitri =
     cLordNum === mLordNum
-      ? `Same Lord Unity (${cLordLabel})`
+      ? `Same Ruling Planet (${cLordLabel}) — Easy Wavelength`
       : lordRel === 'friendly'
-      ? `Mitra (Friendly) — ${cLordLabel} & ${mLordLabel}`
+      ? `Friendly Planets (Mitra) — ${cLordLabel} & ${mLordLabel}`
       : lordRel === 'neutral'
-      ? `Sama (Balanced) — ${cLordLabel} & ${mLordLabel}`
-      : `Shatru (Contrasting Temperament) — ${cLordLabel} vs ${mLordLabel}`;
+      ? `Neutral Planets (Sama) — ${cLordLabel} & ${mLordLabel}`
+      : `ENEMY PLANETS (Shatru Graha) — ${cLordLabel} vs ${mLordLabel}`;
 
   const cNIdx = findNakIdx(cAstro.nakshatra);
   const mNIdx = findNakIdx(mAstro.nakshatra);
@@ -544,26 +936,30 @@ export function calculateParivarVedicAstrologyHarmony(
       : 'Balanced';
 
   if (lordRel === 'friendly') rashiScore = Math.min(97, rashiScore + 5);
-  else if (lordRel === 'inimical') rashiScore = Math.max(48, rashiScore - 6);
+  else if (lordRel === 'inimical') rashiScore = Math.max(48, rashiScore - 8);
   if (isMaleficTara) rashiScore = Math.max(46, rashiScore - 6);
 
   const cSunIdx = findRashiIdx(cAstro.sunSign);
   const mSunIdx = findRashiIdx(mAstro.sunSign);
-  const sunElement = (idx: number) =>
-    ['Fire', 'Earth', 'Air', 'Water'][idx % 4];
+  const sunElement = (idx: number) => ['Fire', 'Earth', 'Air', 'Water'][idx % 4];
   const cEl = sunElement(cSunIdx);
   const mEl = sunElement(mSunIdx);
   const sunSignSynergy =
     cEl === mEl
-      ? `Harmonic ${cEl}-${mEl} Sun Alignment (${cAstro.sunSign.split(' ')[0]} & ${mAstro.sunSign.split(' ')[0]})`
-      : `Dynamic ${cEl} + ${mEl} Solar Polarity (${cAstro.sunSign.split(' ')[0]} & ${mAstro.sunSign.split(' ')[0]})`;
+      ? `Same ${cEl} Energy (${cAstro.sunSign.split(' ')[0]} & ${mAstro.sunSign.split(' ')[0]}) — Natural Understanding`
+      : `Mixed ${cEl} + ${mEl} Energy (${cAstro.sunSign.split(' ')[0]} & ${mAstro.sunSign.split(' ')[0]}) — Different Pace`;
 
-  const vedicSummary = `Janma Rashi comparison places ${clientName} (${cAstro.rashi}) and ${memberName} (${mAstro.rashi}, ${memberRelation}) on the ${bhakootAxisLabel} with ${rashiLordMaitri} and ${taraBalaName} (${taraBalaFavorability}).`;
+  const vedicSummary = isBiz
+    ? `In simple terms, comparing ${clientName}'s Moon Sign (${cAstro.rashi}) with Business Partner ${memberName}'s Moon Sign (${mAstro.rashi}) shows a ${bhakootAxisLabel}. Their ruling planets show "${rashiLordMaitri}" and birth-star (Nakshatra) check shows ${taraBalaName} (${taraBalaFavorability}).`
+    : `In simple terms, comparing ${clientName}'s Moon Sign (${cAstro.rashi}) with ${memberName}'s Moon Sign (${mAstro.rashi}, ${memberRelation}) shows ${bhakootAxisLabel}. Their ruling planets show "${rashiLordMaitri}" and birth-star (Nakshatra) check shows ${taraBalaName} (${taraBalaFavorability}).`;
 
-  const vedicRemedy =
-    rashiScore >= 78
-      ? `Chant Guru Gayatri Mantra ("Om Brihaspataye Vidmahe...") every Thursday morning and offer water mixed with a pinch of turmeric to Tulsi / Peepal to sustain auspicious ${bhakootAxisLabel} family grace.`
-      : `To harmonize the ${bhakootAxisLabel} and pacify ${taraBalaName} friction, offer white sweets/kheer to Goddess Parvati & Lord Shiva on Mondays, light a pure ghee diya in the North-East, and chant "Om Namah Shivaya" 27 times together daily.`;
+  const vedicRemedy = isBiz
+    ? rashiScore >= 78
+      ? `To keep business luck and partner trust strong, keep a clean energized Shree Yantra or Citrine crystal in the North-East of the office and chant "Om Gam Ganapataye Namah" (21x) every Wednesday morning before financial meetings.`
+      : `Because the Moon Signs / ruling planets have some friction, always keep partnership money terms in writing, avoid signing deals during Rahu Kaal, light a cow-ghee lamp at the office temple on Thursdays, and chant "Om Namah Shivaya" (27x) to keep partner trust smooth.`
+    : rashiScore >= 78
+    ? `To maintain this smooth planetary support, chant Guru Mantra ("Om Gram Greem Graum Sah Gurave Namah") on Thursday mornings and offer water with a pinch of turmeric to Tulsi for ongoing family peace.`
+    : `To calm the ${bhakootAxisLabel.split('(')[0].trim()} and ${taraBalaName.split('(')[0].trim()} friction, offer white sweets/milk to Lord Shiva on Mondays, light a pure ghee lamp in the North-East of the home, and chant "Om Namah Shivaya" 27 times daily for peace and patience.`;
 
   return {
     bhakootAxisLabel,
@@ -591,6 +987,7 @@ export function calculateParivarGemstoneAndRudraksha(
   mRashi: string,
   chakraDiagnostics: NineChakraParivarDiagnostic[]
 ): ParivarGemstoneAndRudraksha {
+  const isBiz = memberRelation === 'Business Partner';
   const findRashiLord = (r: string) => {
     const idx = Math.max(
       0,
@@ -604,7 +1001,6 @@ export function calculateParivarGemstoneAndRudraksha(
   const cLord = findRashiLord(cRashi);
   const mLord = findRashiLord(mRashi);
 
-  // Pick safest harmony stone for client (prefer Guru 3 or Venus 6 or Moon 2 or Rashi Lord if non-inimical)
   const cPick = !cEnemy.has(cLord)
     ? cLord
     : !cEnemy.has(3)
@@ -627,16 +1023,19 @@ export function calculateParivarGemstoneAndRudraksha(
     (a, b) => a.alignmentScore - b.alignmentScore
   )[0];
 
-  const familyUnityRudraksha =
-    lowestChakra && lowestChakra.alignmentScore < 72
-      ? `Gauri Shankar Rudraksha + ${lowestChakra.rudrakshaMukhi} (specifically harmonizes ${lowestChakra.chakraName})`
-      : 'Gauri Shankar Rudraksha & 5-Mukhi Rudraksha (Universal Parivar Unity Shield)';
+  const familyUnityRudraksha = isBiz
+    ? lowestChakra && lowestChakra.alignmentScore < 72
+      ? `7-Mukhi (Mahalakshmi Wealth) & 8-Mukhi (Ganesha Obstacle-Removal) Rudraksha + ${lowestChakra.rudrakshaMukhi}`
+      : '7-Mukhi (Wealth Flow) & 5-Mukhi (Calm Wisdom) Rudraksha for Business Trust & Profit'
+    : lowestChakra && lowestChakra.alignmentScore < 72
+    ? `Gauri Shankar Rudraksha + ${lowestChakra.rudrakshaMukhi} (helps balance ${lowestChakra.chakraName})`
+    : 'Gauri Shankar Rudraksha & 5-Mukhi Rudraksha (Universal Family Peace Shield)';
 
   return {
     clientGemstone: `${cGem.primaryGem} (for ${clientName})`,
     memberGemstone: `${mGem.primaryGem} (for ${memberName} • ${memberRelation})`,
     gemstoneSubstitute: `${clientName}: ${cGem.substitute} | ${memberName}: ${mGem.substitute}`,
-    weightAndCarat: `${cGem.carat} (Set with open-back so gem touches skin)`,
+    weightAndCarat: `${cGem.carat} (Open-back setting so stone touches skin)`,
     metalAndFinger: `${clientName}: ${cGem.metalFinger} | ${memberName}: ${mGem.metalFinger}`,
     wearingDayAndTime: `${clientName}: ${cGem.dayTime} | ${memberName}: ${mGem.dayTime}`,
     gemMantra: `${cGem.mantra} & ${mGem.mantra}`,
@@ -644,11 +1043,115 @@ export function calculateParivarGemstoneAndRudraksha(
     memberRudraksha: mGem.rudraksha,
     familyUnityRudraksha,
     rudrakshaWearingMethod:
-      'Energize in Gangajal & raw cow milk on Monday morning before sunrise, apply white sandalwood tilak, and wear around the neck on a red silk thread or silver/gold capping.',
-    rudrakshaMantra: 'Om Namah Shivaya (108x) + Om Gauri Shankaraya Namah (27x)',
-    whyRecommended: `Calibrated for ${clientName} (${cRashi}) & ${memberName} (${mRashi}, ${memberRelation}) to dissolve ${
-      lowestChakra ? `${lowestChakra.chakraName} (${lowestChakra.alignmentScore}%)` : 'subtle'
-    } planetary stress and deepen lifelong family peace, emotional respect, and prosperity.`,
+      'Wash gently with Gangajal & raw cow milk on a Monday morning, apply a tiny pinch of sandalwood, and wear on a red silk thread or keep cleanly on the office/home altar.',
+    rudrakshaMantra: isBiz
+      ? 'Om Namah Shivaya (108x) + Om Gam Ganapataye Namah (27x)'
+      : 'Om Namah Shivaya (108x) + Om Gauri Shankaraya Namah (27x)',
+    whyRecommended: isBiz
+      ? `Chosen for ${clientName} (${cRashi}) & Business Partner ${memberName} (${mRashi}) to strengthen money trust, calm ego differences around ${
+          lowestChakra ? `${lowestChakra.chakraName} (${lowestChakra.alignmentScore}%)` : 'daily work'
+        }, and protect long-term business profits.`
+      : `Chosen for ${clientName} (${cRashi}) & ${memberName} (${mRashi}, ${memberRelation}) to soften stress in ${
+          lowestChakra ? `${lowestChakra.chakraName} (${lowestChakra.alignmentScore}%)` : 'daily life'
+        } and build lasting warmth, respect, and peace at home.`,
+  };
+}
+
+function computeBusinessPartnerMetrics(
+  clientName: string,
+  partnerName: string,
+  cMulank: number,
+  cBhagyank: number,
+  mMulank: number,
+  mBhagyank: number,
+  mulankRel: 'friendly' | 'neutral' | 'inimical',
+  bhagyankRel: 'friendly' | 'neutral' | 'inimical',
+  namankRel: 'friendly' | 'neutral' | 'inimical',
+  vedicScore: number,
+  chakras: NineChakraParivarDiagnostic[],
+  enemyAnalysis: EnemyNumberPlanetAnalysis
+): BusinessPartnerMetrics {
+  const byNum = (n: number) => chakras.find((c) => c.chakraNumber === n)?.alignmentScore ?? 72;
+
+  const enemyPenalty = enemyAnalysis.clashCount * 6;
+  const bhagyankBonus = bhagyankRel === 'friendly' ? 10 : bhagyankRel === 'inimical' ? -12 : 0;
+  const mulankBonus = mulankRel === 'friendly' ? 10 : mulankRel === 'inimical' ? -12 : 0;
+  const namankBonus = namankRel === 'friendly' ? 6 : namankRel === 'inimical' ? -8 : 0;
+
+  const clamp = (v: number) => Math.max(38, Math.min(96, Math.round(v)));
+
+  const moneyAndProfitTrustScore = clamp(
+    byNum(2) * 0.55 + vedicScore * 0.35 + bhagyankBonus + 8 - enemyPenalty * 0.6
+  );
+  const loyaltyAndCommitmentScore = clamp(
+    byNum(5) * 0.55 + byNum(1) * 0.35 + mulankBonus + 8 - enemyPenalty * 0.7
+  );
+  const decisionAndTransparencyScore = clamp(
+    byNum(4) * 0.45 + byNum(6) * 0.45 + namankBonus + 8 - enemyPenalty * 0.5
+  );
+  const workEthicsAndDeliveryScore = clamp(
+    byNum(7) * 0.5 + byNum(8) * 0.4 + (bhagyankBonus + mulankBonus) * 0.3 + 8
+  );
+
+  const avgBiz = Math.round(
+    moneyAndProfitTrustScore * 0.3 +
+      loyaltyAndCommitmentScore * 0.3 +
+      decisionAndTransparencyScore * 0.2 +
+      workEthicsAndDeliveryScore * 0.2
+  );
+
+  const overallBusinessVerdict =
+    avgBiz >= 80
+      ? 'Strong, Trustworthy & Profitable Business Partnership'
+      : avgBiz >= 70
+      ? 'Good Business Partnership (Keep Clear Accounts & Roles)'
+      : avgBiz >= 60
+      ? 'Moderate Business Synergy — Written Agreement & Monthly Audits Essential'
+      : 'High Business Risk / Friction — Strict Written Terms & Remedies Required Before Investing';
+
+  const moneyExplanation =
+    moneyAndProfitTrustScore >= 76
+      ? `Money & Profit-Sharing (${moneyAndProfitTrustScore}%): Smooth financial luck between ${clientName} (Bhagyank ${cBhagyank}) and ${partnerName} (Bhagyank ${mBhagyank}). Both naturally support steady cash flow and fair profit-sharing.`
+      : moneyAndProfitTrustScore >= 62
+      ? `Money & Profit-Sharing (${moneyAndProfitTrustScore}%): Workable money flow, but different spending vs saving styles. Keep business bank accounts separate from personal spending and review profit/loss every month.`
+      : `Money & Profit-Sharing (${moneyAndProfitTrustScore}%): Sensitive money zone! Enemy/contrasting destiny numbers can cause delayed payments, unexpected expenses, or disputes over profit split. Never invest blindly — use dual-signature banking and clear written capital terms.`;
+
+  const loyaltyExplanation =
+    loyaltyAndCommitmentScore >= 76
+      ? `Loyalty & Long-Term Commitment (${loyaltyAndCommitmentScore}%): High mutual loyalty. ${partnerName} is naturally inclined to stand by ${clientName} through market ups and downs and protect the firm’s goodwill.`
+      : loyaltyAndCommitmentScore >= 62
+      ? `Loyalty & Long-Term Commitment (${loyaltyAndCommitmentScore}%): Steady loyalty as long as respect and credit are shared fairly. Avoid letting third-party gossip or hidden decisions create doubt.`
+      : `Loyalty & Long-Term Commitment (${loyaltyAndCommitmentScore}%): Caution zone for loyalty and unspoken expectations. Under pressure, either partner may pull back or feel overworked. Build clear KPIs, written exit clauses, and transparent weekly check-ins.`;
+
+  const trustExplanation =
+    decisionAndTransparencyScore >= 76
+      ? `Trust, Communication & Decision Clarity (${decisionAndTransparencyScore}%): Transparent working style. Both can discuss deals openly without heavy ego clashes.`
+      : decisionAndTransparencyScore >= 62
+      ? `Trust, Communication & Decision Clarity (${decisionAndTransparencyScore}%): Good potential, though strong personalities (Mulank ${cMulank} vs ${mMulank}) may clash over who gets the final word. Assign clear departments so you don't step on each other’s toes.`
+      : `Trust, Communication & Decision Clarity (${decisionAndTransparencyScore}%): Ego friction and miscommunication risk are high. Always confirm prices, client promises, and vendor approvals in writing (email/WhatsApp) so zero misunderstandings occur.`;
+
+  const cPlanet = PLANETARY_PROFILES[cMulank]?.planet || 'Sun';
+  const mPlanet = PLANETARY_PROFILES[mMulank]?.planet || 'Mercury';
+  const contractAndRoleAdvice = `Practical Role Split: ${clientName} (Mulank ${cMulank} — ${cPlanet}) should lead ${
+    [1, 3, 8, 9].includes(cMulank)
+      ? 'Strategy, Leadership & Major Approvals'
+      : 'Client Relations, Accounts & Creative Growth'
+  }, while ${partnerName} (Mulank ${mMulank} — ${mPlanet}) handles ${
+    [1, 3, 8, 9].includes(mMulank)
+      ? 'Operations, Execution & Team Discipline'
+      : 'Sales, Marketing, Networking & Financial Tracking'
+  }. Always keep a signed Partnership Deed / MOU with clear profit % and exit terms.`;
+
+  return {
+    moneyAndProfitTrustScore,
+    loyaltyAndCommitmentScore,
+    decisionAndTransparencyScore,
+    workEthicsAndDeliveryScore,
+    overallBusinessVerdict,
+    moneyExplanation,
+    loyaltyExplanation,
+    trustExplanation,
+    contractAndRoleAdvice,
   };
 }
 
@@ -679,6 +1182,9 @@ export function calculateParivarMilanReport(
   const validMembers = familyMembers.filter((m) => m.name.trim() && m.dob.trim());
 
   const memberResults: ParivarMemberHarmonyResult[] = validMembers.map((member) => {
+    const isBusinessPartner = member.relation === 'Business Partner';
+    const relCtx = getRelationLaymanContext(member.relation);
+
     const mMulank = calculateMulank(member.dob);
     const mBhagyank = calculateBhagyank(member.dob);
     const mNameAnalysis = analyzeName(member.name, mMulank, mBhagyank);
@@ -694,9 +1200,27 @@ export function calculateParivarMilanReport(
 
     const mulankRel = getPlanetaryRelationship(cMulank, mMulank);
     const bhagyankRel = getPlanetaryRelationship(cBhagyank, mBhagyank);
+    const namankRel = getPlanetaryRelationship(cNamank, mNamank);
+
+    const enemyAnalysis = analyzeEnemyNumbersAndPlanets(
+      clientProfile.name,
+      cMulank,
+      cBhagyank,
+      cAstro.rashi,
+      member.name,
+      mMulank,
+      mBhagyank,
+      mAstro.rashi,
+      isBusinessPartner ? 'business' : member.relation === 'Spouse / Partner' ? 'partner' : 'family',
+      member.relation
+    );
 
     const nineChakraDiagnostics: NineChakraParivarDiagnostic[] = NINE_CHAKRAS_MASTER_LIST.map(
       (bp) => {
+        const domainText = isBusinessPartner
+          ? NINE_CHAKRAS_BUSINESS_DOMAINS[bp.chakraNumber] || bp.familyDomain
+          : bp.familyDomain;
+
         const score = computePairChakraScore(
           bp.chakraNumber,
           bp.governingNumber,
@@ -722,51 +1246,89 @@ export function calculateParivarMilanReport(
 
         const affectedPerson =
           status === 'Harmonious'
-            ? `Mutually Balanced (${clientProfile.name} & ${member.name})`
+            ? `Balanced Together (${clientProfile.name} & ${member.name})`
             : cGovRel === 'inimical' && mGovRel !== 'inimical'
             ? `${clientProfile.name} (Client)`
             : mGovRel === 'inimical' && cGovRel !== 'inimical'
             ? `${member.name} (${member.relation})`
             : `Both ${clientProfile.name} & ${member.name} (${member.relation})`;
 
-        const clientPatternDetail = `Governed by Mulank ${cMulank} (${cPlanet.planet}) & Bhagyank ${cBhagyank} (${cbPlanet.planet}) in ${cAstro.rashi}, ${clientProfile.name} approaches ${bp.familyDomain.toLowerCase()} through ${cPlanet.element.toLowerCase()}-element ${cPlanet.traits.slice(0, 2).join(' and ').toLowerCase()}.`;
+        const cTraitsSimple = cPlanet.traits.slice(0, 2).join(' & ').toLowerCase();
+        const mTraitsSimple = mPlanet.traits.slice(0, 2).join(' & ').toLowerCase();
 
-        const memberPatternDetail = `As ${clientProfile.name}'s ${member.relation}, ${member.name} (Mulank ${mMulank} ${mPlanet.planet}, Bhagyank ${mBhagyank} ${mbPlanet.planet}, ${mAstro.rashi}) expresses ${bp.sanskritName} energy through ${mPlanet.element.toLowerCase()}-element ${mPlanet.traits.slice(0, 2).join(' and ').toLowerCase()}.`;
+        const clientPatternDetail = isBusinessPartner
+          ? `With Mulank ${cMulank} (${cPlanet.planet}) and Bhagyank ${cBhagyank} (${cbPlanet.planet}), ${clientProfile.name} ${relCtx.clientRoleStyle}. In ${domainText.toLowerCase()}, ${clientProfile.name} naturally relies on ${cTraitsSimple}.`
+          : `In this ${relCtx.bondLabel}, ${clientProfile.name} (Mulank ${cMulank} ${cPlanet.planet}, Bhagyank ${cBhagyank} ${cbPlanet.planet}) ${relCtx.clientRoleStyle} and handles ${domainText.toLowerCase()} with ${cTraitsSimple}.`;
+
+        const memberPatternDetail = isBusinessPartner
+          ? `${member.name} (Business Partner • Mulank ${mMulank} ${mPlanet.planet}, Bhagyank ${mBhagyank} ${mbPlanet.planet}) ${relCtx.memberRoleStyle}. In ${domainText.toLowerCase()}, they act through ${mTraitsSimple}.`
+          : `As ${clientProfile.name}'s ${member.relation}, ${member.name} (Mulank ${mMulank} ${mPlanet.planet}, Bhagyank ${mBhagyank} ${mbPlanet.planet}) ${relCtx.memberRoleStyle} and responds in ${domainText.toLowerCase()} with ${mTraitsSimple}.`;
 
         let mutualFamilyIssue = '';
         let astrologicalDiagnosis = '';
 
-        if (bp.chakraNumber === 1) {
-          // Earth Star Chakra (Vasundhara)
-          mutualFamilyIssue =
-            status === 'Harmonious'
-              ? `Strong ancestral and home grounding between ${clientProfile.name} and ${member.name} (${member.relation}). Both anchor peace and stability in the household.`
-              : `Unresolved ancestral (Pitru) expectations or differences in household routines between ${clientProfile.name} and ${member.name} (${member.relation}) create subtle restlessness in the home aura.`;
-          astrologicalDiagnosis = `Earth Star (${bp.sanskritName}) links ${cPlanet.planet} (${cAstro.nakshatra}) with ${mPlanet.planet} (${mAstro.nakshatra}) across generational roots (${score}% resonance).`;
-        } else if (bp.chakraNumber === 9) {
-          // Soul Star Chakra (Vyapini / Atma-Tara)
-          mutualFamilyIssue =
-            status === 'Harmonious'
-              ? `A deeply auspicious past-life Runanubandha (soul contract) unites ${clientProfile.name} and ${member.name} (${member.relation}) for mutual spiritual elevation and family fortune.`
-              : `Past-life karmic debt (Runanubandha) between ${clientProfile.name} and ${member.name} (${member.relation}) triggers unspoken expectations until conscious gratitude and spiritual forgiveness are practiced.`;
-          astrologicalDiagnosis = `Soul Star (${bp.sanskritName}) reflects the transpersonal destiny bridge between Bhagyank ${cBhagyank} (${cbPlanet.planet}) and Bhagyank ${mBhagyank} (${mbPlanet.planet}).`;
+        if (isBusinessPartner) {
+          if (bp.chakraNumber === 2) {
+            mutualFamilyIssue =
+              status === 'Harmonious'
+                ? `Healthy Money & Profit Flow: ${clientProfile.name} and Business Partner ${member.name} share practical financial discipline, making capital safety and profit-sharing smooth.`
+                : `Money & Profit-Sharing Caution: Differing attitudes toward spending, credit, and reinvestment between ${clientProfile.name} and ${member.name} can trigger cash-flow tension unless accounts are 100% transparent and written down.`;
+          } else if (bp.chakraNumber === 5) {
+            mutualFamilyIssue =
+              status === 'Harmonious'
+                ? `High Loyalty & Trust: Strong mutual respect and honesty help ${clientProfile.name} and ${member.name} back each other loyally during business challenges.`
+                : `Loyalty & Trust Sensitivity: Unspoken doubts or feeling unequal effort can weaken business trust between ${clientProfile.name} and ${member.name}. Open monthly check-ins and clear credit-sharing protect loyalty.`;
+          } else if (bp.chakraNumber === 4 || bp.chakraNumber === 6) {
+            mutualFamilyIssue =
+              status === 'Harmonious'
+                ? `Clear Decisions & Communication: Both partners discuss strategy openly and respect each other's business role without ego fights.`
+                : `Decision & Communication Friction: ${relCtx.frictionExample}. Always keep major deals, pricing, and roles documented in writing.`;
+          } else {
+            mutualFamilyIssue =
+              status === 'Harmonious'
+                ? `Smooth Business Synergy in ${domainText.toLowerCase()}: ${relCtx.harmonyExample}.`
+                : `Business Friction in ${domainText.toLowerCase()}: ${cPlanet.planet} (Mulank ${cMulank}) and ${mPlanet.planet} (Mulank ${mMulank}) work at different speeds, which can cause ${relCtx.frictionExample}.`;
+          }
+          astrologicalDiagnosis = `In simple terms, ${bp.chakraName} (${bp.sanskritName}) checks ${domainText.toLowerCase()} using ${PLANETARY_PROFILES[bp.governingNumber]?.planet || 'planetary'} energy between ${cAstro.rashi.split(' ')[0]} and ${mAstro.rashi.split(' ')[0]} (${score}% business sync).`;
         } else {
-          mutualFamilyIssue =
-            status === 'Harmonious'
-              ? `Natural synergy in ${bp.familyDomain.toLowerCase()}. ${clientProfile.name} and ${member.name} (${member.relation}) intuitively support each other's emotional and practical growth.`
-              : status === 'Moderate Blockage'
-              ? `Occasional wavelength differences in ${bp.familyDomain.toLowerCase()} when ${cPlanet.planet} (Mulank ${cMulank}) and ${mPlanet.planet} (Mulank ${mMulank}) react under stress or transit pressure.`
-              : `Recurring sensitivity and friction in ${bp.familyDomain.toLowerCase()} due to contrasting planetary temperaments between ${cPlanet.planet} (${clientProfile.name}) and ${mPlanet.planet} (${member.name}).`;
-          astrologicalDiagnosis = `${bp.chakraName} (${bp.sanskritName}) is governed by ${PLANETARY_PROFILES[bp.governingNumber]?.planet || 'Navagraha'} (#${bp.governingNumber}), interacting with ${cAstro.rashi} and ${mAstro.rashi} (${score}% alignment).`;
+          if (bp.chakraNumber === 1) {
+            mutualFamilyIssue =
+              status === 'Harmonious'
+                ? `Strong Home Comfort (${relCtx.bondLabel}): ${clientProfile.name} and ${member.name} (${member.relation}) feel naturally grounded and secure together — ${relCtx.harmonyExample}.`
+                : `Home Routine & Expectation Gap (${relCtx.bondLabel}): ${relCtx.frictionExample}. Because Earth Star governs family roots and daily comfort, small unspoken habits can create quiet restlessness until discussed warmly.`;
+            astrologicalDiagnosis = `Earth Star (${bp.sanskritName}) reflects home stability & family roots between ${cPlanet.planet} (${cAstro.rashi.split(' ')[0]}) and ${mPlanet.planet} (${mAstro.rashi.split(' ')[0]}) — ${score}% harmony.`;
+          } else if (bp.chakraNumber === 9) {
+            mutualFamilyIssue =
+              status === 'Harmonious'
+                ? `Blessed Soul Bond (${relCtx.bondLabel}): A warm, lucky lifelong connection unites ${clientProfile.name} and ${member.name} (${member.relation}) — ${relCtx.harmonyExample}.`
+                : `Deep Emotional Expectations (${relCtx.bondLabel}): Past unspoken hurts or high hopes from each other can test patience in this ${relCtx.bondLabel}. Forgiveness and appreciating small efforts quickly heal this bond.`;
+            astrologicalDiagnosis = `Soul Star (${bp.sanskritName}) compares long-term destiny (Bhagyank ${cBhagyank} ${cbPlanet.planet} & Bhagyank ${mBhagyank} ${mbPlanet.planet}) — ${score}% harmony.`;
+          } else {
+            mutualFamilyIssue =
+              status === 'Harmonious'
+                ? `Easy Understanding in ${domainText.toLowerCase()}: In this ${relCtx.bondLabel}, ${clientProfile.name} and ${member.name} naturally enjoy ${relCtx.harmonyExample}.`
+                : status === 'Moderate Blockage'
+                ? `Mild Misunderstandings in ${domainText.toLowerCase()}: In this ${relCtx.bondLabel}, busy schedules or stress can bring up ${relCtx.frictionExample}. Gentle listening solves it quickly.`
+                : `Sensitive Friction Zone in ${domainText.toLowerCase()}: Because ${cPlanet.planet} (Mulank ${cMulank}) and ${mPlanet.planet} (Mulank ${mMulank}) react very differently under pressure, this ${relCtx.bondLabel} can experience ${relCtx.frictionExample}.`;
+            astrologicalDiagnosis = `${bp.chakraName} (${bp.sanskritName}) governs ${domainText.toLowerCase()} under ${PLANETARY_PROFILES[bp.governingNumber]?.planet || 'planetary'} energy between ${cAstro.rashi.split(' ')[0]} and ${mAstro.rashi.split(' ')[0]} (${score}% alignment).`;
+          }
         }
 
-        const auraScanRemedy = `Cleanse the ${bp.chakraName} aura centre using ${bp.healingCrystal}, wear/keep ${bp.rudrakshaMukhi}, and play ${bp.soundFrequencyHz} sacred sound frequency for 11 minutes in the family living space.`;
+        const auraScanRemedy = isBusinessPartner
+          ? `Keep ${bp.healingCrystal} on the office desk or meeting room, keep/wear ${bp.rudrakshaMukhi}, and play soft ${bp.soundFrequencyHz} sound frequency for 10 minutes before opening the office.`
+          : `Keep ${bp.healingCrystal} in the common family room, wear/keep ${bp.rudrakshaMukhi}, and play calming ${bp.soundFrequencyHz} music for 10 minutes at home to refresh the aura.`;
 
-        const clientRemedy = `Chant "${cPlanet.beejMantra}" (27x) and "${bp.beejMantra}" (27x) every morning; hold ${bp.healingCrystal.split('&')[0].trim()} in the right hand for 5 minutes while sending positive vibrations to ${member.name}.`;
+        const clientRemedy = isBusinessPartner
+          ? `Chant "${cPlanet.beejMantra}" (27x) in the morning, keep ${bp.healingCrystal.split('&')[0].trim()} on your work desk, and review partnership goals calmly every week with ${member.name}.`
+          : `Chant "${cPlanet.beejMantra}" (27x) and "${bp.beejMantra}" (11x) in the morning; hold ${bp.healingCrystal.split('&')[0].trim()} for 5 minutes while wishing peace and goodwill for ${member.name} (${member.relation}).`;
 
-        const memberRemedy = `Encourage ${member.name} (${member.relation}) to wear ${mPlanet.luckyColor} accents on ${mPlanet.luckyDays[0] || 'Thursday'} and keep energized ${bp.healingCrystal} or ${bp.rudrakshaMukhi} near their bedside or study/work table.`;
+        const memberRemedy = isBusinessPartner
+          ? `Business Partner ${member.name} benefits from wearing ${mPlanet.luckyColor} accents on ${mPlanet.luckyDays[0] || 'Thursday'} and keeping ${bp.healingCrystal.split('&')[0].trim()} or ${bp.rudrakshaMukhi} at their workstation.`
+          : `${member.name} (${member.relation}) benefits from wearing ${mPlanet.luckyColor} shades on ${mPlanet.luckyDays[0] || 'Thursday'} and keeping ${bp.healingCrystal.split('&')[0].trim()} or ${bp.rudrakshaMukhi} near their bedside or desk.`;
 
-        const jointFamilyRemedy = `Keep ${bp.healingCrystal} in the ${bp.chakraNumber <= 3 ? 'South-West' : bp.chakraNumber <= 6 ? 'North-East' : 'Center (Brahmasthan)'} of the family home, light a pure cow-ghee lamp on Shukla Purnima, and listen to ${bp.soundFrequencyHz} together for 10 minutes.`;
+        const jointFamilyRemedy = isBusinessPartner
+          ? `Office Vastu Remedy: Place ${bp.healingCrystal} in the ${bp.chakraNumber <= 3 ? 'South-West (Stability & Cash Vault)' : bp.chakraNumber <= 6 ? 'North-East (Clear Mind & Trust)' : 'Center (Brahmasthan)'} of the workplace, keep accounts transparent, and start big meetings with a calm 2-minute alignment.`
+          : `Joint Home Remedy: Keep ${bp.healingCrystal} in the ${bp.chakraNumber <= 3 ? 'South-West' : bp.chakraNumber <= 6 ? 'North-East' : 'Center (Brahmasthan)'} of the home, light a pure cow-ghee lamp on Purnima, and spend 10 calm minutes together without phones while playing ${bp.soundFrequencyHz}.`;
 
         return {
           chakraNumber: bp.chakraNumber,
@@ -794,19 +1356,61 @@ export function calculateParivarMilanReport(
       }
     );
 
+    const vedicAstrologyHarmony = calculateParivarVedicAstrologyHarmony(
+      clientProfile.name,
+      member.name,
+      member.relation,
+      cAstro,
+      mAstro
+    );
+
     const avgChakraScore = Math.round(
       nineChakraDiagnostics.reduce((acc, ch) => acc + ch.alignmentScore, 0) /
         nineChakraDiagnostics.length
     );
 
-    const harmonyVerdict: ParivarMemberHarmonyResult['harmonyVerdict'] =
-      avgChakraScore >= 80
-        ? 'Supremely Harmonious'
-        : avgChakraScore >= 70
-        ? 'Good Family Harmony'
-        : avgChakraScore >= 60
-        ? 'Moderate (Needs Balancing)'
-        : 'Karmic Friction (Remedy Advised)';
+    const businessMetrics = isBusinessPartner
+      ? computeBusinessPartnerMetrics(
+          clientProfile.name,
+          member.name,
+          cMulank,
+          cBhagyank,
+          mMulank,
+          mBhagyank,
+          mulankRel,
+          bhagyankRel,
+          namankRel,
+          vedicAstrologyHarmony.rashiHarmonyScore,
+          nineChakraDiagnostics,
+          enemyAnalysis
+        )
+      : undefined;
+
+    const finalHarmonyScore = businessMetrics
+      ? Math.round(
+          avgChakraScore * 0.4 +
+            businessMetrics.moneyAndProfitTrustScore * 0.2 +
+            businessMetrics.loyaltyAndCommitmentScore * 0.2 +
+            businessMetrics.decisionAndTransparencyScore * 0.1 +
+            businessMetrics.workEthicsAndDeliveryScore * 0.1
+        )
+      : avgChakraScore;
+
+    const harmonyVerdict: ParivarMemberHarmonyResult['harmonyVerdict'] = isBusinessPartner
+      ? finalHarmonyScore >= 80
+        ? 'Supremely Harmonious Business Partnership'
+        : finalHarmonyScore >= 70
+        ? 'Good Business Partnership'
+        : finalHarmonyScore >= 60
+        ? 'Moderate Business Synergy (Needs Clear Terms)'
+        : 'High Business Friction (Contract & Remedy Essential)'
+      : finalHarmonyScore >= 80
+      ? 'Supremely Harmonious'
+      : finalHarmonyScore >= 70
+      ? 'Good Family Harmony'
+      : finalHarmonyScore >= 60
+      ? 'Moderate (Needs Balancing)'
+      : 'Karmic Friction (Remedy Advised)';
 
     const strongChakras = nineChakraDiagnostics
       .filter((c) => c.alignmentScore >= 75)
@@ -818,23 +1422,23 @@ export function calculateParivarMilanReport(
       .slice(0, 3)
       .map((c) => `${c.chakraName} (${c.alignmentScore}%)`);
 
-    const executiveSummary = `${clientProfile.name} (Mulank ${cMulank} ${cPlanet.planet}, Bhagyank ${cBhagyank} ${cbPlanet.planet}, ${cAstro.rashi}) shares a ${avgChakraScore}% 9-Chakra Parivar Harmony with ${member.name} (${member.relation} • Mulank ${mMulank} ${mPlanet.planet}, Bhagyank ${mBhagyank} ${mbPlanet.planet}, ${mAstro.rashi}). ${
-      strongChakras.length > 0
-        ? `Strongest energetic bonds flow through ${strongChakras.join(', ')}. `
-        : ''
-    }${
-      weakChakras.length > 0
-        ? `Targeted chakra remedies are recommended for ${weakChakras.join(', ')} to ensure lifelong peace, respect, and prosperity.`
-        : 'All 9 chakras vibrate in supportive family alignment.'
-    }`;
-
-    const vedicAstrologyHarmony = calculateParivarVedicAstrologyHarmony(
-      clientProfile.name,
-      member.name,
-      member.relation,
-      cAstro,
-      mAstro
-    );
+    const executiveSummary = isBusinessPartner && businessMetrics
+      ? `${clientProfile.name} (Mulank ${cMulank} ${cPlanet.planet}, Bhagyank ${cBhagyank} ${cbPlanet.planet}, ${cAstro.rashi.split(' ')[0]}) and Business Partner ${member.name} (Mulank ${mMulank} ${mPlanet.planet}, Bhagyank ${mBhagyank} ${mbPlanet.planet}, ${mAstro.rashi.split(' ')[0]}) score ${finalHarmonyScore}% overall Business Partnership Harmony — Money & Profit Trust: ${businessMetrics.moneyAndProfitTrustScore}%, Loyalty & Commitment: ${businessMetrics.loyaltyAndCommitmentScore}%, Decision & Transparency: ${businessMetrics.decisionAndTransparencyScore}%. ${
+          enemyAnalysis.hasEnemyClash
+            ? `Important: ${enemyAnalysis.clashCount} Enemy Number/Planet clash detected — follow the highlighted remedies and written agreement rules below.`
+            : 'No Enemy Number or Enemy Planet clash detected — a clean foundation for honest business growth.'
+        }`
+      : `${clientProfile.name} (Mulank ${cMulank} ${cPlanet.planet}, Bhagyank ${cBhagyank} ${cbPlanet.planet}, ${cAstro.rashi.split(' ')[0]}) shares ${finalHarmonyScore}% harmony with ${member.name} (${member.relation} • Mulank ${mMulank} ${mPlanet.planet}, Bhagyank ${mBhagyank} ${mbPlanet.planet}, ${mAstro.rashi.split(' ')[0]}). In everyday ${relCtx.bondLabel} life, ${
+          strongChakras.length > 0
+            ? `your strongest support flows through ${strongChakras.join(', ')}. `
+            : ''
+        }${
+          enemyAnalysis.hasEnemyClash
+            ? `Note: ${enemyAnalysis.clashCount} Enemy Number/Planet pairing highlighted below needs simple daily remedies for smooth peace.`
+            : weakChakras.length > 0
+            ? `Simple remedies for ${weakChakras.join(', ')} will keep daily understanding warm and stress-free.`
+            : 'All 9 chakras support a warm, respectful, and peaceful bond.'
+        }`;
 
     const gemstoneAndRudrakshaRemedy = calculateParivarGemstoneAndRudraksha(
       clientProfile.name,
@@ -851,6 +1455,7 @@ export function calculateParivarMilanReport(
 
     return {
       member,
+      isBusinessPartner,
       clientMulank: cMulank,
       clientBhagyank: cBhagyank,
       clientNamank: cNamank,
@@ -869,19 +1474,41 @@ export function calculateParivarMilanReport(
         nakshatra: mAstro.nakshatra,
         pada: mAstro.pada,
       },
-      overallHarmonyScore: avgChakraScore,
+      overallHarmonyScore: finalHarmonyScore,
       harmonyVerdict,
       mulankRelation: mulankRel,
       bhagyankRelation: bhagyankRel,
+      enemyAnalysis,
+      businessMetrics,
       executiveSummary,
-      keyStrengths:
-        strongChakras.length > 0
-          ? strongChakras
-          : ['Shared family commitment & protective ancestral grace'],
-      keyFrictions:
-        weakChakras.length > 0
-          ? weakChakras
-          : ['Minor communication pacing during planetary retrogrades'],
+      keyStrengths: isBusinessPartner && businessMetrics
+        ? [
+            `Money & Profit Trust: ${businessMetrics.moneyAndProfitTrustScore}%`,
+            `Loyalty & Commitment: ${businessMetrics.loyaltyAndCommitmentScore}%`,
+            ...(strongChakras.length > 0
+              ? strongChakras.slice(0, 2)
+              : ['Shared ambition & practical business focus']),
+          ]
+        : strongChakras.length > 0
+        ? strongChakras
+        : [`Natural care and protective support in this ${relCtx.bondLabel}`],
+      keyFrictions: isBusinessPartner && businessMetrics
+        ? [
+            ...(enemyAnalysis.hasEnemyClash
+              ? enemyAnalysis.clashes.slice(0, 2).map((c) => `${c.category}: ${c.pairBadge}`)
+              : []),
+            ...(weakChakras.length > 0
+              ? weakChakras.slice(0, 2)
+              : ['Keep monthly accounts & role boundaries documented in writing']),
+          ]
+        : [
+            ...(enemyAnalysis.hasEnemyClash
+              ? enemyAnalysis.clashes.slice(0, 2).map((c) => `${c.category}: ${c.pairBadge}`)
+              : []),
+            ...(weakChakras.length > 0
+              ? weakChakras
+              : ['Minor communication timing differences during busy or stressful weeks']),
+          ],
       nineChakraDiagnostics,
       vedicAstrologyHarmony,
       gemstoneAndRudrakshaRemedy,
@@ -920,16 +1547,16 @@ export function calculateParivarMilanReport(
 
   const familyCollectiveVerdict =
     averageFamilyHarmony >= 80
-      ? 'Supremely Auspicious & Unified Parivar Aura'
+      ? 'Very Strong & Peaceful Collective Harmony'
       : averageFamilyHarmony >= 70
-      ? 'Harmonious & Supportive Family Vibration'
+      ? 'Good & Supportive Overall Harmony'
       : averageFamilyHarmony >= 60
-      ? 'Moderate Family Resonance — Chakra Balancing Advised'
-      : 'Sensitive Karmic Family Matrix — Daily Parivar Remedies Essential';
+      ? 'Moderate Harmony — Simple Chakra & Vastu Remedies Advised'
+      : 'Sensitive Friction Points — Daily Remedies & Clear Communication Essential';
 
-  const collectiveHomeVastuAndParivarRemedy = `To harmonize all ${memberResults.length || 1} family members with ${clientProfile.name}, place a natural White Selenite Tower (Soul Star Chakra) and Rose Quartz cluster (Heart Chakra) in the North-East (Ishan Kon) prayer altar, keep Black Tourmaline / Himalayan Rock Salt in the South-West (Earth Star grounding), mop the home with sea-salt water every Saturday, and chant "Om Sarve Bhavantu Sukhinah" + "${cbPlanet.beejMantra}" (27x) together on Shukla Purnima.`;
+  const collectiveHomeVastuAndParivarRemedy = `Simple Collective Peace & Vastu Routine for ${clientProfile.name}: Keep a clean White Selenite Tower and Rose Quartz crystal in the North-East prayer corner (for peace and warm bonding), keep a small bowl of Himalayan Rock Salt or Black Tourmaline in the South-West (to absorb stress), mop the home with a pinch of rock salt water on Saturdays, and chant "Om Sarve Bhavantu Sukhinah" + "${cbPlanet.beejMantra}" (27x) for overall protection and harmony.`;
 
-  const collectiveGemstoneAndRudrakshaRemedy = `Complete Family Ratna & Rudraksha Protocol: Keep an energized Gauri Shankar Rudraksha & 5-Mukhi Rudraksha mala in the North-East prayer altar (puja ghar) alongside a Natural Yellow Sapphire / Citrine & Rose Quartz crystal sphere to bless ${clientProfile.name} and all ${memberResults.length || 1} family members with unconditional harmony. Each member may wear their individually prescribed Rashi Gemstone & Rudraksha after Gangajal-Panchamrit purification on a Shukla Paksha Monday/Thursday morning.`;
+  const collectiveGemstoneAndRudrakshaRemedy = `Simple Ratna & Rudraksha Guidance: Keeping an energized Gauri Shankar Rudraksha & 5-Mukhi Rudraksha at the North-East prayer altar (and Citrine/7-Mukhi Rudraksha in the office for Business Partners) gently supports peace, trust, and steady wealth for ${clientProfile.name} and all ${memberResults.length || 1} saved members.`;
 
   return {
     clientName: clientProfile.name,

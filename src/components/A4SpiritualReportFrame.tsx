@@ -101,7 +101,11 @@ import {
 import { formatTime12HourAmPm } from './BirthTimeAmPmInput';
 import { calculateYogaPranayamaPlan } from '../utils/yogaPranayamaData';
 import { YogaPostureIllustration, PranayamaIllustration } from './YogaPranayamaModule';
-import { calculateParivarMilanReport, ParivarMemberRecord } from '../utils/parivarMilan';
+import {
+  calculateParivarMilanReport,
+  ParivarMemberRecord,
+  analyzeEnemyNumbersAndPlanets,
+} from '../utils/parivarMilan';
 import {
   AiReportSummaryData,
   buildClassicalFallbackSummary,
@@ -4991,6 +4995,60 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               </table>
             </div>
 
+            {/* HIGHLIGHTED ENEMY NUMBERS (MULANK / BHAGYANK) & ENEMY PLANETS (RASHI LORD) BOX */}
+            {(() => {
+              const pEnemy = analyzeEnemyNumbersAndPlanets(
+                groomProfile.name,
+                partnerMilan.p1Mulank,
+                partnerMilan.p1Bhagyank,
+                partnerMilan.p1Astrology.rashi,
+                brideProfile.name,
+                partnerMilan.p2Mulank,
+                partnerMilan.p2Bhagyank,
+                partnerMilan.p2Astrology.rashi,
+                'partner'
+              );
+              return (
+                <div
+                  className={`p-2 rounded-xl border-2 text-[8px] space-y-1 a4-no-clip ${
+                    pEnemy.hasEnemyClash
+                      ? 'bg-rose-950/55 border-rose-500/75'
+                      : 'bg-emerald-950/30 border-emerald-500/45'
+                  }`}
+                >
+                  <div className="a4-flex-safe">
+                    <strong className={`uppercase text-[8.4px] ${pEnemy.hasEnemyClash ? 'text-rose-200' : 'text-emerald-200'}`}>
+                      {pEnemy.hasEnemyClash ? '⚠ ' : '✓ '}Enemy Numbers (Mulank / Bhagyank) &amp; Enemy Planets (Rashi Lord) Highlight:
+                    </strong>
+                    <span
+                      className={`px-2 py-0.5 rounded font-bold text-[7.6px] a4-badge-wrap ${
+                        pEnemy.hasEnemyClash
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                      }`}
+                    >
+                      {pEnemy.severityLabel}
+                    </span>
+                  </div>
+                  <div className="text-slate-200 leading-snug">{pEnemy.plainSummary}</div>
+                  {pEnemy.clashes.length > 0 && (
+                    <div className="grid grid-cols-2 gap-1.5 pt-0.5 a4-print-grid-2 a4-grid-safe">
+                      {pEnemy.clashes.map((cl, idx) => (
+                        <div key={idx} className="p-1.5 rounded-lg bg-slate-950/90 border border-rose-500/45 space-y-0.5">
+                          <div className="font-bold text-rose-300 text-[7.5px] uppercase">{cl.category}</div>
+                          <div className="font-mono text-amber-200 font-bold text-[7.6px]">{cl.pairBadge}</div>
+                          <div className="text-slate-200 leading-snug">{cl.laymanImpact}</div>
+                          <div className="text-emerald-200 leading-snug">
+                            <strong>Remedy:</strong> {cl.simpleRemedy}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
             {/* Exact 7-Column Ashtakoot Guna Milan Summary Box */}
             <div className="p-2 rounded-xl bg-slate-900/95 border border-amber-500/40 a4-table-wrap">
               <div className="a4-flex-safe mb-1">
@@ -5691,29 +5749,100 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           .join(' • ');
 
         pages.push({
-          title: `Parivar Milan Member #${idx + 1}: ${res.member.name} (${res.member.relation}) — Vedic Astrology, 9-Chakra Summary & Ratna/Rudraksha`,
+          title: res.isBusinessPartner
+            ? `Business Partner #${idx + 1}: ${res.member.name} — Money, Loyalty, Trust & Enemy Number/Planet Audit`
+            : `Parivar Milan Member #${idx + 1}: ${res.member.name} (${res.member.relation}) — Vedic Astrology, Enemy Check & Ratna/Rudraksha`,
           headImg: chakraHealingArt,
-          headLabel: `Parivar #${idx + 1} • ${res.member.relation}`,
+          headLabel: res.isBusinessPartner ? `Business Partner #${idx + 1}` : `Parivar #${idx + 1} • ${res.member.relation}`,
           content: (
-            <div className="space-y-2.5 text-xs">
-              <div className="p-3 rounded-xl bg-slate-950/95 border border-amber-500/40 space-y-2.5 text-[8.6px] a4-no-clip">
+            <div className="space-y-2 text-xs">
+              <div className="p-2.5 rounded-xl bg-slate-950/95 border border-amber-500/40 space-y-2 text-[8.4px] a4-no-clip">
                 <div className="a4-flex-safe border-b border-amber-500/30 pb-1.5">
                   <div className="min-w-0 flex-1">
-                    <span className="font-serif font-bold text-amber-200 text-[10.5px] uppercase block">
-                      COMPLETE 9-CHAKRA PARIVAR DIAGNOSTICS — MEMBER #{idx + 1}: {res.member.name} ({res.member.relation})
+                    <span className="font-serif font-bold text-amber-200 text-[10.2px] uppercase block">
+                      {res.isBusinessPartner
+                        ? `BUSINESS PARTNERSHIP DIAGNOSTICS (MONEY, LOYALTY & TRUST) — PARTNER #${idx + 1}: ${res.member.name}`
+                        : `COMPLETE 9-CHAKRA PARIVAR DIAGNOSTICS — MEMBER #${idx + 1}: ${res.member.name} (${res.member.relation})`}
                     </span>
-                    <span className="text-[8px] font-mono text-sky-300 a4-numeric-wrap block">
+                    <span className="text-[7.8px] font-mono text-sky-300 a4-numeric-wrap block">
                       DOB: {res.member.dob} • Mulank #{res.memberMulank} | Bhagyank #{res.memberBhagyank} | Namank #{res.memberNamank} • {res.memberAstrology.rashi} ({res.memberAstrology.nakshatra})
                     </span>
                   </div>
-                  <span className="px-2.5 py-1 rounded bg-emerald-950 border border-emerald-500/40 font-mono text-emerald-300 font-bold text-[8.5px] a4-badge-wrap a4-numeric-wrap">
+                  <span className="px-2.5 py-1 rounded bg-emerald-950 border border-emerald-500/40 font-mono text-emerald-300 font-bold text-[8.2px] a4-badge-wrap a4-numeric-wrap">
                     Harmony: {res.overallHarmonyScore}% ({res.harmonyVerdict})
                   </span>
                 </div>
 
-                <div className="p-2 rounded-lg bg-slate-900/90 border border-amber-500/25 space-y-1.5 leading-relaxed a4-no-clip">
+                {/* HIGHLIGHTED ENEMY NUMBERS (MULANK / BHAGYANK) & ENEMY PLANETS (RASHI LORD) BOX */}
+                <div
+                  className={`p-2 rounded-lg border-2 space-y-1 text-[8px] a4-no-clip ${
+                    res.enemyAnalysis.hasEnemyClash
+                      ? 'bg-rose-950/55 border-rose-500/75'
+                      : 'bg-emerald-950/30 border-emerald-500/45'
+                  }`}
+                >
+                  <div className="a4-flex-safe">
+                    <strong className={`uppercase text-[8.2px] ${res.enemyAnalysis.hasEnemyClash ? 'text-rose-200' : 'text-emerald-200'}`}>
+                      {res.enemyAnalysis.hasEnemyClash ? '⚠ ' : '✓ '}Enemy Numbers (Mulank / Bhagyank) &amp; Enemy Planets (Rashi Lord) Highlight:
+                    </strong>
+                    <span
+                      className={`px-2 py-0.5 rounded font-bold text-[7.4px] a4-badge-wrap ${
+                        res.enemyAnalysis.hasEnemyClash
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                      }`}
+                    >
+                      {res.enemyAnalysis.severityLabel}
+                    </span>
+                  </div>
+                  <div className="text-slate-200 leading-snug">{res.enemyAnalysis.plainSummary}</div>
+                  {res.enemyAnalysis.clashes.length > 0 && (
+                    <div className="grid grid-cols-2 gap-1.5 pt-0.5 a4-print-grid-2 a4-grid-safe">
+                      {res.enemyAnalysis.clashes.map((cl, cIdx) => (
+                        <div key={cIdx} className="p-1.5 rounded bg-slate-950/90 border border-rose-500/45 space-y-0.5">
+                          <div className="font-bold text-rose-300 text-[7.4px] uppercase">{cl.category}</div>
+                          <div className="font-mono text-amber-200 font-bold text-[7.5px]">{cl.pairBadge}</div>
+                          <div className="text-slate-200 leading-snug">{cl.laymanImpact}</div>
+                          <div className="text-emerald-200 leading-snug">
+                            <strong>Remedy:</strong> {cl.simpleRemedy}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* DEDICATED BUSINESS PARTNER COMPATIBILITY BOX (MONEY, LOYALTY, TRUST & CONTRACT) */}
+                {res.isBusinessPartner && res.businessMetrics && (
+                  <div className="p-2 rounded-lg bg-sky-950/40 border-2 border-sky-400/55 space-y-1.5 text-[8px] a4-no-clip">
+                    <div className="a4-flex-safe border-b border-sky-400/30 pb-1">
+                      <strong className="text-sky-200 uppercase text-[8.4px]">
+                        Business Partnership Audit (Money, Loyalty, Trust &amp; Written Contract):
+                      </strong>
+                      <span className="font-mono font-bold text-amber-200 text-[7.8px] a4-numeric-wrap">
+                        Money {res.businessMetrics.moneyAndProfitTrustScore}% • Loyalty {res.businessMetrics.loyaltyAndCommitmentScore}% • Trust {res.businessMetrics.decisionAndTransparencyScore}% • Work {res.businessMetrics.workEthicsAndDeliveryScore}%
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 a4-print-grid-2 a4-grid-safe">
+                      <div className="p-1.5 rounded bg-slate-950/90 border border-sky-500/30 text-slate-200 leading-snug">
+                        <strong className="text-amber-300">Money &amp; Profit:</strong> {res.businessMetrics.moneyExplanation}
+                      </div>
+                      <div className="p-1.5 rounded bg-slate-950/90 border border-sky-500/30 text-slate-200 leading-snug">
+                        <strong className="text-emerald-300">Loyalty:</strong> {res.businessMetrics.loyaltyExplanation}
+                      </div>
+                      <div className="p-1.5 rounded bg-slate-950/90 border border-sky-500/30 text-slate-200 leading-snug">
+                        <strong className="text-sky-300">Trust &amp; Clarity:</strong> {res.businessMetrics.trustExplanation}
+                      </div>
+                      <div className="p-1.5 rounded bg-amber-950/35 border border-amber-500/35 text-amber-100 leading-snug">
+                        <strong className="text-amber-300">Role Split &amp; Contract:</strong> {res.businessMetrics.contractAndRoleAdvice}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-2 rounded-lg bg-slate-900/90 border border-amber-500/25 space-y-1 leading-relaxed a4-no-clip">
                   <p className="text-slate-200">{res.executiveSummary}</p>
-                  <div className="pt-1 border-t border-amber-500/20 text-[8px] a4-list-wrap a4-numeric-wrap">
+                  <div className="pt-1 border-t border-amber-500/20 text-[7.8px] a4-list-wrap a4-numeric-wrap">
                     <strong className="text-amber-300">All 9 Chakras Alignment % (#1 Earth Star to #9 Soul Star):</strong>{' '}
                     <span className="text-emerald-200 font-mono a4-numeric-wrap">{allNineChakraPercentLine}</span>
                   </div>
@@ -5722,7 +5851,9 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 <div className="grid grid-cols-2 gap-2 a4-print-grid-2 a4-grid-safe">
                   <div className="p-2 rounded-lg bg-emerald-950/25 border border-emerald-500/35 space-y-1 a4-list-wrap">
                     <strong className="text-emerald-300 uppercase block text-[7.8px]">
-                      Key Parivar Strengths ({res.member.name}):
+                      {res.isBusinessPartner
+                        ? `Key Business Strengths (${res.member.name}):`
+                        : `Key Parivar Strengths (${res.member.name}):`}
                     </strong>
                     {res.keyStrengths.map((st, sIdx) => (
                       <div key={sIdx} className="text-slate-200 leading-snug">
@@ -5732,7 +5863,9 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                   </div>
                   <div className="p-2 rounded-lg bg-rose-950/25 border border-rose-500/35 space-y-1">
                     <strong className="text-rose-300 uppercase block text-[7.8px]">
-                      Key Karmic Frictions &amp; Focus Areas ({res.member.name}):
+                      {res.isBusinessPartner
+                        ? `Key Business Risks & Watch-Outs (${res.member.name}):`
+                        : `Key Relationship Friction & Focus Areas (${res.member.name}):`}
                     </strong>
                     {res.keyFrictions.map((fr, fIdx) => (
                       <div key={fIdx} className="text-slate-200 leading-snug">
@@ -5745,7 +5878,9 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 <div className="grid grid-cols-2 gap-2 a4-print-grid-2">
                   <div className="p-2 rounded-lg bg-indigo-950/35 border border-indigo-400/35 space-y-1 leading-snug">
                     <strong className="text-indigo-200 uppercase block text-[7.8px]">
-                      Vedic Astrology Family Harmony ({res.vedicAstrologyHarmony.rashiHarmonyScore}%):
+                      {res.isBusinessPartner
+                        ? `Vedic Astrology Business Sync (${res.vedicAstrologyHarmony.rashiHarmonyScore}%):`
+                        : `Vedic Astrology Family Harmony (${res.vedicAstrologyHarmony.rashiHarmonyScore}%):`}
                     </strong>
                     <div className="text-amber-200">
                       <strong>Bhakoot Axis:</strong> {res.vedicAstrologyHarmony.bhakootAxisLabel}
@@ -5771,7 +5906,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                       <strong>Substitute &amp; Method:</strong> {res.gemstoneAndRudrakshaRemedy.gemstoneSubstitute} • {res.gemstoneAndRudrakshaRemedy.weightAndCarat} • {res.gemstoneAndRudrakshaRemedy.metalAndFinger} ({res.gemstoneAndRudrakshaRemedy.wearingDayAndTime})
                     </div>
                     <div className="text-emerald-200">
-                      <strong>Family Unity Rudraksha:</strong> {res.gemstoneAndRudrakshaRemedy.familyUnityRudraksha} • {res.gemstoneAndRudrakshaRemedy.clientRudraksha} &amp; {res.gemstoneAndRudrakshaRemedy.memberRudraksha}
+                      <strong>{res.isBusinessPartner ? 'Business Harmony Rudraksha:' : 'Family Unity Rudraksha:'}</strong> {res.gemstoneAndRudrakshaRemedy.familyUnityRudraksha} • {res.gemstoneAndRudrakshaRemedy.clientRudraksha} &amp; {res.gemstoneAndRudrakshaRemedy.memberRudraksha}
                     </div>
                     <div className="text-sky-200">
                       <strong>Mantra:</strong> {res.gemstoneAndRudrakshaRemedy.rudrakshaMantra}
@@ -5780,12 +5915,12 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 </div>
 
                 {chakrasNeedingHarmony.length === 0 ? (
-                  <div className="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-500/40 text-emerald-200 font-semibold">
-                    All 9 Chakras (#1 Earth Star to #9 Soul Star) with {res.member.name} ({res.member.relation}) are in natural harmony (78%+). Continue weekly family prayer &amp; gratitude sadhana.
+                  <div className="p-2 rounded-lg bg-emerald-950/30 border border-emerald-500/40 text-emerald-200 font-semibold">
+                    All 9 Chakras (#1 Earth Star to #9 Soul Star) with {res.member.name} ({res.member.relation}) are in smooth natural harmony (76%+).
                   </div>
                 ) : (
-                  <div className="p-2 rounded-lg bg-amber-950/30 border border-amber-500/35 text-amber-200 text-[8.2px]">
-                    <strong>Next Page(s) — Detailed Chakra Harmony Remedies:</strong> {chakrasNeedingHarmony.length} of 9 Chakras need active harmony remedies for {activeProfile.name} &amp; {res.member.name} ({chakrasNeedingHarmony.map((c) => `#${c.chakraNumber} ${c.chakraName.replace(' Chakra', '')} (${c.alignmentScore}%)`).join(', ')}).
+                  <div className="p-2 rounded-lg bg-amber-950/30 border border-amber-500/35 text-amber-200 text-[8px]">
+                    <strong>Next Page(s) — Simple Step-by-Step Remedies:</strong> {chakrasNeedingHarmony.length} of 9 Chakras need active remedies for {activeProfile.name} &amp; {res.member.name} ({chakrasNeedingHarmony.map((c) => `#${c.chakraNumber} ${c.chakraName.replace(' Chakra', '')} (${c.alignmentScore}%)`).join(', ')}).
                   </div>
                 )}
               </div>
@@ -5802,7 +5937,9 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           const partNum = chunkIdx + 1;
           const totalParts = parivarChakraChunks.length;
           pages.push({
-            title: `Parivar Milan Member #${idx + 1}: ${res.member.name} (${res.member.relation}) — Chakra Harmony Remedies${totalParts > 1 ? ` (Part ${partNum} of ${totalParts})` : ''}`,
+            title: res.isBusinessPartner
+              ? `Business Partner #${idx + 1}: ${res.member.name} — Business Chakra & Office Remedies${totalParts > 1 ? ` (Part ${partNum} of ${totalParts})` : ''}`
+              : `Parivar Milan Member #${idx + 1}: ${res.member.name} (${res.member.relation}) — Chakra Harmony Remedies${totalParts > 1 ? ` (Part ${partNum} of ${totalParts})` : ''}`,
             headImg: chakraHealingArt,
             headLabel: `Chakra Remedies • ${res.member.name}`,
             content: (
@@ -5810,10 +5947,12 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                 <div className="p-2.5 rounded-xl bg-slate-900/95 border border-amber-500/40 a4-flex-safe a4-no-clip">
                   <div className="min-w-0 flex-1">
                     <div className="text-[8.6px] font-mono uppercase text-amber-300 font-bold">
-                      PARIVAR MILAN CHAKRA REMEDIES — MEMBER #{idx + 1}: {res.member.name.toUpperCase()} ({res.member.relation.toUpperCase()})
+                      {res.isBusinessPartner
+                        ? `BUSINESS PARTNERSHIP REMEDIES — PARTNER #${idx + 1}: ${res.member.name.toUpperCase()}`
+                        : `PARIVAR MILAN CHAKRA REMEDIES — MEMBER #${idx + 1}: ${res.member.name.toUpperCase()} (${res.member.relation.toUpperCase()})`}
                     </div>
                     <div className="font-serif text-[11.5px] font-bold text-amber-100 mt-0.5">
-                      Chakras Needing Harmony &amp; Prescribed Remedies ({chakrasNeedingHarmony.length} of 9 — Showing {cOffset + 1}–{cOffset + chunk.length})
+                      Chakras Needing Harmony &amp; Simple Remedies ({chakrasNeedingHarmony.length} of 9 — Showing {cOffset + 1}–{cOffset + chunk.length})
                     </div>
                   </div>
                   <span className="px-2.5 py-1 rounded bg-emerald-950 border border-emerald-500/40 font-mono text-[9px] font-bold text-emerald-300 a4-badge-wrap a4-numeric-wrap">
@@ -5825,31 +5964,39 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                   {chunk.map((ch) => (
                     <div
                       key={ch.chakraNumber}
-                      className="p-2.5 rounded-xl bg-slate-950/95 border border-amber-500/40 text-[9.2px] space-y-1.5 leading-snug a4-no-clip"
+                      className="p-2.5 rounded-xl bg-slate-950/95 border border-amber-500/40 text-[8.8px] space-y-1 leading-snug a4-no-clip"
                     >
-                      <div className="a4-flex-safe font-bold text-amber-100 border-b border-amber-500/30 pb-1 text-[10.8px]">
+                      <div className="a4-flex-safe font-bold text-amber-100 border-b border-amber-500/30 pb-1 text-[10.4px]">
                         <span>
                           #{ch.chakraNumber} {ch.sanskritName} ({ch.chakraName})
                         </span>
                         <span
-                          className={`font-mono text-[9px] a4-badge-wrap a4-numeric-wrap ${
+                          className={`font-mono text-[8.8px] a4-badge-wrap a4-numeric-wrap ${
                             ch.status === 'Moderate Blockage' ? 'text-amber-300' : 'text-rose-300'
                           }`}
                         >
                           {ch.alignmentScore}% ({ch.status})
                         </span>
                       </div>
+                      <div className="grid grid-cols-2 gap-1.5 text-[8.2px] a4-print-grid-2 a4-grid-safe">
+                        <div className="text-slate-200">
+                          <strong className="text-amber-300">Client Pattern ({activeProfile.name}):</strong> {ch.clientPatternDetail}
+                        </div>
+                        <div className="text-slate-200">
+                          <strong className="text-indigo-300">{res.member.relation} Pattern ({res.member.name}):</strong> {ch.memberPatternDetail}
+                        </div>
+                      </div>
                       <div className="text-rose-200/95">
-                        <strong>Issue:</strong> {ch.mutualFamilyIssue}
+                        <strong>{res.isBusinessPartner ? 'Mutual Business Issue:' : `Mutual ${res.member.relation} Issue:`}</strong> {ch.mutualFamilyIssue}
                       </div>
                       <div className="text-amber-200">
                         <strong>1. Aura &amp; Crystal ({ch.beejMantra}):</strong> {ch.auraScanRemedy}
                       </div>
                       <div className="text-sky-200">
-                        <strong>2. Client &amp; Member Action:</strong> {ch.clientRemedy} | {ch.memberRemedy}
+                        <strong>2. Individual Remedies:</strong> {ch.clientRemedy} | {ch.memberRemedy}
                       </div>
                       <div className="text-emerald-200">
-                        <strong>3. Joint Family Remedy:</strong> {ch.jointFamilyRemedy}
+                        <strong>{res.isBusinessPartner ? '3. Joint Office / Business Remedy:' : '3. Joint Family Remedy:'}</strong> {ch.jointFamilyRemedy}
                       </div>
                     </div>
                   ))}

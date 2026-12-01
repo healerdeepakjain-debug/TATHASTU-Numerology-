@@ -54,7 +54,11 @@ import { buildPartnerMilanHarmonyInsights } from '../components/PartnerCompatibi
 import { LO_SHU_VEDIC_REMEDIES_DB } from '../components/InteractiveLoShuGrid';
 import { SANSKRit_BEEJ_DEVANAGARI } from '../components/DailyMantras';
 import { calculateYogaPranayamaPlan, YogaPosturePrescription } from './yogaPranayamaData';
-import { calculateParivarMilanReport, ParivarMemberRecord } from './parivarMilan';
+import {
+  calculateParivarMilanReport,
+  ParivarMemberRecord,
+  analyzeEnemyNumbersAndPlanets,
+} from './parivarMilan';
 import {
   AiReportSummaryData,
   buildClassicalFallbackSummary,
@@ -2605,6 +2609,30 @@ function build18PageMasterDossier(
             ],
           },
         },
+        (() => {
+          const pEnemy = analyzeEnemyNumbersAndPlanets(
+            groomProfile.name,
+            partnerMilan.p1Mulank,
+            partnerMilan.p1Bhagyank,
+            partnerMilan.p1Astrology.rashi,
+            brideProfile.name,
+            partnerMilan.p2Mulank,
+            partnerMilan.p2Bhagyank,
+            partnerMilan.p2Astrology.rashi,
+            'partner'
+          );
+          return {
+            heading: `1B. ENEMY NUMBERS (MULANK / BHAGYANK) & ENEMY PLANETS (RASHI LORD) HIGHLIGHT`,
+            subheading: pEnemy.severityLabel,
+            paragraphs: [pEnemy.plainSummary],
+            gridItems: pEnemy.clashes.map((cl) => ({
+              title: `⚠ ${cl.category}`,
+              subtitle: cl.pairBadge,
+              body: `In simple terms: ${cl.laymanImpact}`,
+              highlight: `Simple Remedy: ${cl.simpleRemedy}`,
+            })),
+          };
+        })(),
         {
           heading: `2. ASHTAKOOT KOOTA (DIMENSION), MARITAL DOMAIN, MAX GUNAS, OBTAINED GUNAS, VISUAL GUNA MILAN CHART & VERDICT`,
           subheading: `Total Ashtakoot Score: ${partnerMilan.totalPoints} / 36 Gunas (${partnerMilan.overallPercentage}% Compatibility) • ${partnerMilan.verdict}`,
@@ -2850,15 +2878,43 @@ function build18PageMasterDossier(
                   .join(' • ');
 
                 return {
-                  heading: `${mIdx + 2}. COMPLETE 9-CHAKRA PARIVAR DIAGNOSTICS: ${activeProfile.name.toUpperCase()} & ${res.member.name.toUpperCase()} (${res.member.relation.toUpperCase()} — ${res.overallHarmonyScore}%)`,
+                  heading: res.isBusinessPartner
+                    ? `${mIdx + 2}. BUSINESS PARTNERSHIP COMPATIBILITY (MONEY, LOYALTY & TRUST): ${activeProfile.name.toUpperCase()} & ${res.member.name.toUpperCase()} (${res.overallHarmonyScore}%)`
+                    : `${mIdx + 2}. COMPLETE 9-CHAKRA PARIVAR DIAGNOSTICS: ${activeProfile.name.toUpperCase()} & ${res.member.name.toUpperCase()} (${res.member.relation.toUpperCase()} — ${res.overallHarmonyScore}%)`,
                   subheading: `DOB: ${res.member.dob} (${res.member.tob || '09:30'}) • Place: ${res.member.pob || 'New Delhi'} • Mulank ${res.memberMulank} | Bhagyank ${res.memberBhagyank} • ${res.memberAstrology.rashi} (${res.memberAstrology.nakshatra}) • Verdict: ${res.harmonyVerdict}`,
                   paragraphs: [
                     `${res.executiveSummary} All 9 Chakras Alignment % (#1 Earth Star to #9 Soul Star): ${allNineChakraPercentLine}.`,
                   ],
                   gridItems: [
                     {
-                      title: `Key Parivar Strengths (${activeProfile.name} & ${res.member.name} — ${res.member.relation})`,
-                      subtitle: `9-Chakra Harmony Score: ${res.overallHarmonyScore}% (${res.harmonyVerdict}) • Perfect/Harmonious Chakras: ${harmCount}/9`,
+                      title: `${res.enemyAnalysis.hasEnemyClash ? '⚠ ' : '✓ '}Enemy Numbers (Mulank / Bhagyank) & Enemy Planets (Rashi Lord) Highlight`,
+                      subtitle: res.enemyAnalysis.severityLabel,
+                      body:
+                        res.enemyAnalysis.clashes.length > 0
+                          ? res.enemyAnalysis.clashes
+                              .map((cl) => `${cl.category} [${cl.pairBadge}]: ${cl.laymanImpact}`)
+                              .join(' | ')
+                          : res.enemyAnalysis.plainSummary,
+                      highlight:
+                        res.enemyAnalysis.clashes.length > 0
+                          ? `Simple Remedies: ${res.enemyAnalysis.clashes.map((cl) => cl.simpleRemedy).join(' | ')}`
+                          : 'No Enemy Mulank, Enemy Bhagyank, or Enemy Rashi Planet clash detected.',
+                    },
+                    ...(res.isBusinessPartner && res.businessMetrics
+                      ? [
+                          {
+                            title: `Business Partner Audit — Money (${res.businessMetrics.moneyAndProfitTrustScore}%), Loyalty (${res.businessMetrics.loyaltyAndCommitmentScore}%), Trust (${res.businessMetrics.decisionAndTransparencyScore}%), Delivery (${res.businessMetrics.workEthicsAndDeliveryScore}%)`,
+                            subtitle: res.businessMetrics.overallBusinessVerdict,
+                            body: `${res.businessMetrics.moneyExplanation} | ${res.businessMetrics.loyaltyExplanation} | ${res.businessMetrics.trustExplanation}`,
+                            highlight: res.businessMetrics.contractAndRoleAdvice,
+                          },
+                        ]
+                      : []),
+                    {
+                      title: res.isBusinessPartner
+                        ? `Key Business Strengths (${activeProfile.name} & ${res.member.name})`
+                        : `Key Parivar Strengths (${activeProfile.name} & ${res.member.name} — ${res.member.relation})`,
+                      subtitle: `Overall Harmony Score: ${res.overallHarmonyScore}% (${res.harmonyVerdict}) • Harmonious Chakras: ${harmCount}/9`,
                       body: res.keyStrengths.map((s, si) => `${si + 1}. ${s}`).join(' | '),
                       highlight: `Harmonious Chakras (${harmCount}/9): ${
                         res.nineChakraDiagnostics
@@ -2868,25 +2924,29 @@ function build18PageMasterDossier(
                       }`,
                     },
                     {
-                      title: `Key Karmic Frictions & Focus Areas (${activeProfile.name} & ${res.member.name})`,
-                      subtitle: `Chakras Needing Harmony Remedies: ${chakrasNeedingHarmony.length}/9 (Only Chakras Needing Harmony Detailed Below)`,
+                      title: res.isBusinessPartner
+                        ? `Key Business Risks & Watch-Outs (${activeProfile.name} & ${res.member.name})`
+                        : `Key Relationship Friction & Focus Areas (${activeProfile.name} & ${res.member.name})`,
+                      subtitle: `Chakras Needing Harmony Remedies: ${chakrasNeedingHarmony.length}/9`,
                       body: res.keyFrictions.map((f, fi) => `${fi + 1}. ${f}`).join(' | '),
                       highlight:
                         chakrasNeedingHarmony.length > 0
                           ? `Chakras Needing Attention (${chakrasNeedingHarmony.length}/9): ${chakrasNeedingHarmony
                               .map((c) => `#${c.chakraNumber} ${c.chakraName.replace(' Chakra', '')} (${c.alignmentScore}%)`)
                               .join(', ')}`
-                          : 'All 9 Chakras are naturally aligned in harmony (>=75%).',
+                          : 'All 9 Chakras are naturally aligned in harmony (>=76%).',
                     },
                     {
-                      title: `Vedic Astrology Family Harmony (${activeProfile.name} & ${res.member.name})`,
+                      title: res.isBusinessPartner
+                        ? `Vedic Astrology Business Sync (${activeProfile.name} & ${res.member.name})`
+                        : `Vedic Astrology Family Harmony (${activeProfile.name} & ${res.member.name})`,
                       subtitle: `Bhakoot Axis: ${res.vedicAstrologyHarmony.bhakootAxisLabel} • Rashi Match: ${res.vedicAstrologyHarmony.rashiHarmonyScore}% • ${res.vedicAstrologyHarmony.taraBalaName} [${res.vedicAstrologyHarmony.taraBalaFavorability}]`,
                       body: `Rashi Lord Maitri: ${res.vedicAstrologyHarmony.rashiLordMaitri} | Solar Synergy: ${res.vedicAstrologyHarmony.sunSignSynergy} | ${res.vedicAstrologyHarmony.vedicSummary}`,
                       highlight: `Vedic Harmony Remedy: ${res.vedicAstrologyHarmony.vedicRemedy}`,
                     },
                     {
                       title: `Gemstone (Ratna) & Rudraksha Remedies (${activeProfile.name} & ${res.member.name})`,
-                      subtitle: `Client Ratna: ${res.gemstoneAndRudrakshaRemedy.clientGemstone} | Member Ratna: ${res.gemstoneAndRudrakshaRemedy.memberGemstone} • Family Unity Rudraksha: ${res.gemstoneAndRudrakshaRemedy.familyUnityRudraksha}`,
+                      subtitle: `Client Ratna: ${res.gemstoneAndRudrakshaRemedy.clientGemstone} | Member Ratna: ${res.gemstoneAndRudrakshaRemedy.memberGemstone} • Unity Rudraksha: ${res.gemstoneAndRudrakshaRemedy.familyUnityRudraksha}`,
                       body: `Substitute: ${res.gemstoneAndRudrakshaRemedy.gemstoneSubstitute} | Weight: ${res.gemstoneAndRudrakshaRemedy.weightAndCarat} | Metal & Finger: ${res.gemstoneAndRudrakshaRemedy.metalAndFinger} | Day & Time: ${res.gemstoneAndRudrakshaRemedy.wearingDayAndTime} | Gem Mantra: ${res.gemstoneAndRudrakshaRemedy.gemMantra}`,
                       highlight: `Client Rudraksha: ${res.gemstoneAndRudrakshaRemedy.clientRudraksha} | Member Rudraksha: ${res.gemstoneAndRudrakshaRemedy.memberRudraksha} | Method: ${res.gemstoneAndRudrakshaRemedy.rudrakshaWearingMethod} | Mantra: ${res.gemstoneAndRudrakshaRemedy.rudrakshaMantra}`,
                     },
@@ -2894,7 +2954,7 @@ function build18PageMasterDossier(
                       title: `All 9 Chakras Breakdown (Needs Harmony): #${ch.chakraNumber} ${ch.chakraName} (${ch.sanskritName}) — ${ch.alignmentScore}% [${ch.status}]`,
                       subtitle: `Carrier: ${ch.affectedPerson} • Sound: ${ch.soundFrequencyHz} • Bija Mantra: ${ch.beejMantra} • Crystal: ${ch.healingCrystal} • Rudraksha: ${ch.rudrakshaMukhi}`,
                       body: `Client (${activeProfile.name}): ${ch.clientPatternDetail} | ${res.member.name} (${res.member.relation}): ${ch.memberPatternDetail} | Mutual Issue: ${ch.mutualFamilyIssue}`,
-                      highlight: `1. Client Remedy: ${ch.clientRemedy} | 2. ${res.member.name} Remedy: ${ch.memberRemedy} | 3. Joint Parivar Remedy: ${ch.jointFamilyRemedy}`,
+                      highlight: `1. Client Remedy: ${ch.clientRemedy} | 2. ${res.member.name} Remedy: ${ch.memberRemedy} | 3. ${res.isBusinessPartner ? 'Joint Office/Business Remedy' : 'Joint Parivar Remedy'}: ${ch.jointFamilyRemedy}`,
                     })),
                   ],
                   bullets:

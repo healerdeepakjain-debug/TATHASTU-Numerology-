@@ -2005,19 +2005,44 @@ export const CosmicCalendar: React.FC<CosmicCalendarProps> = ({ profile }) => {
                 />
               </div>
 
-              {/* ACTION BUTTONS: ADD EVENT ONE-BY-ONE + DONE */}
+              {/* ACTION BUTTONS: DIRECT WHATSAPP + ADD EVENT ONE-BY-ONE + DONE */}
               <div className="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-t border-slate-800">
                 <span className="text-[11px] text-slate-400">
                   Added Events in List: <strong className="text-amber-300">{events.length}</strong>
                 </span>
 
-                <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
                   <button
                     type="button"
-                    onClick={() => setShowAddModal(false)}
-                    className="px-4 py-2.5 sm:py-2 rounded-xl text-xs font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 cursor-pointer text-center"
+                    onClick={() => {
+                      const audit = customEventLiveAudit;
+                      const resolvedTitle =
+                        newEvent.topicId === 'custom_other' && newEvent.customTitle.trim()
+                          ? newEvent.customTitle.trim()
+                          : audit.selectedTopic.label;
+                      const sameDayBestStr =
+                        audit.sameDateBestWindows
+                          .map((w) => `${w.score}% (${w.windowLabel} • ${w.choghadiya})`)
+                          .join(' | ') || undefined;
+                      handleSendEventWhatsAppToClient({
+                        eventTitle: resolvedTitle,
+                        bestDate: audit.safeDate,
+                        timeWindow: formatTime12HourAmPm(audit.safeTime),
+                        choghadiyaHora: `${audit.choghadiya} • ${audit.hora}`,
+                        rahuKaal: audit.rahuKaalLabel,
+                        recommendation: audit.recommendation,
+                        auspiciousScore: audit.score,
+                        auspiciousTag: audit.tag,
+                        sameDateBest: sameDayBestStr,
+                        precautions: audit.precautionsAndRemedies,
+                        healerNotes: newEvent.notes.trim() || undefined,
+                      });
+                    }}
+                    className="flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/20 cursor-pointer"
+                    title="Send this live audited custom event directly on WhatsApp"
                   >
-                    Done ({events.length} Added)
+                    <MessageCircle className="w-4 h-4 shrink-0" />
+                    <span>Direct WhatsApp</span>
                   </button>
                   <button
                     type="submit"
@@ -2025,6 +2050,13 @@ export const CosmicCalendar: React.FC<CosmicCalendarProps> = ({ profile }) => {
                   >
                     <Plus className="w-4 h-4 shrink-0" />
                     <span>Add Event</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddModal(false)}
+                    className="px-4 py-2.5 sm:py-2 rounded-xl text-xs font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 cursor-pointer text-center"
+                  >
+                    Done ({events.length})
                   </button>
                 </div>
               </div>
@@ -2037,27 +2069,60 @@ export const CosmicCalendar: React.FC<CosmicCalendarProps> = ({ profile }) => {
                   Events Added for {profile.name} ({events.length}):
                 </div>
                 <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-                  {events.map((evt) => (
-                    <div
-                      key={evt.id}
-                      className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs"
-                    >
-                      <div className="min-w-0 truncate text-amber-100">
-                        <strong className="text-emerald-300">{evt.auspiciousScore}%</strong> • {evt.title}{' '}
-                        <span className="text-slate-400 font-mono">
-                          ({evt.date} {formatTime12HourAmPm(evt.time)})
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteEvent(evt.id)}
-                        className="text-slate-400 hover:text-rose-400 p-1 shrink-0 cursor-pointer"
-                        title="Remove"
+                  {events.map((evt) => {
+                    const rowSameDayBest =
+                      evt.sameDateBestWindows && evt.sameDateBestWindows.length > 0
+                        ? evt.sameDateBestWindows
+                            .map((w) => `${w.score}% (${w.windowLabel} • ${w.choghadiya})`)
+                            .join(' | ')
+                        : undefined;
+                    return (
+                      <div
+                        key={evt.id}
+                        className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
+                        <div className="min-w-0 truncate text-amber-100">
+                          <strong className="text-emerald-300">{evt.auspiciousScore}%</strong> • {evt.title}{' '}
+                          <span className="text-slate-400 font-mono">
+                            ({evt.date} {formatTime12HourAmPm(evt.time)})
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleSendEventWhatsAppToClient({
+                                eventTitle: evt.title,
+                                bestDate: evt.date,
+                                timeWindow: formatTime12HourAmPm(evt.time),
+                                choghadiyaHora: `${evt.choghadiya} • ${evt.hora}`,
+                                rahuKaal: evt.rahuKaalLabel || 'Avoid Rahu Kaal',
+                                recommendation: evt.recommendation,
+                                auspiciousScore: evt.auspiciousScore,
+                                auspiciousTag: evt.auspiciousTag,
+                                sameDateBest: rowSameDayBest,
+                                precautions: evt.precautionsAndRemedies,
+                                healerNotes: evt.notes,
+                              })
+                            }
+                            className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer"
+                            title="Direct WhatsApp this event"
+                          >
+                            <MessageCircle className="w-3 h-3" />
+                            <span>WhatsApp</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteEvent(evt.id)}
+                            className="text-slate-400 hover:text-rose-400 p-1 shrink-0 cursor-pointer"
+                            title="Remove"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

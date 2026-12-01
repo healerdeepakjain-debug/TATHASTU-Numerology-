@@ -630,17 +630,17 @@ export function calculatePartnerChakraChallenges(
           : !groomHasEarthStress && brideHasEarthStress
           ? `Primary Carrier: Bride (${brideName} — Ancestral Grounding)`
           : `Joint Lineage: Groom (${groomName}) & Bride (${brideName})`,
-      groomChallengeDetail: `Groom (${groomName} — Mulank ${m1}, Bhagyank ${b1}): Carries ancestral (Pitru) expectations regarding lineage continuity, property roots, and balancing tradition with modern marriage.`,
-      brideChallengeDetail: `Bride (${brideName} — Mulank ${m2}, Bhagyank ${b2}): Navigates leaving natal home energetic roots and anchoring new household stability alongside ${groomName}'s family lineage.`,
+      groomChallengeDetail: `Groom (${groomName} — Mulank ${m1}, Bhagyank ${b1}): Feels responsible for family traditions, home stability, and balancing parents’ expectations with modern married life.`,
+      brideChallengeDetail: `Bride (${brideName} — Mulank ${m2}, Bhagyank ${b2}): Adjusts from her parents’ home to building comfort, safety, and emotional roots in her new family household with ${groomName}.`,
       postMarriageIssue:
         ancestralScore < 75
-          ? 'Unresolved Pitru-Dosha restlessness, feeling ungrounded during relocation, or friction over ancestral family customs and property decisions.'
-          : 'Strong earthy foundation that naturally anchors both families’ lineages into a prosperous new home.',
-      fortuneReadingDiagnosis: `Earth Star (Vasundhara) scan connects ${groomRashi} & ${brideRashi} sub-personal roots (${ancestralScore}% ancestral grounding).`,
-      auraScanRemedy: 'Keep a natural Black Tourmaline or Smoky Quartz cluster near the main entrance and perform Pitru Tarpan / Sesame-water offering on Amavasya while playing 194.18 Hz Earth Star grounding tones.',
-      groomRemedy: `Groom (${groomName}): Walk barefoot on morning grass for 10 mins, keep Black Tourmaline on the work desk, and offer water & black sesame seeds to ancestors on Amavasya.`,
-      brideRemedy: `Bride (${brideName}): Place a sacred Tulsi plant in earthen pot in the North-East and keep Smoky Quartz near the home entrance to ground negative energies.`,
-      bothRemedy: `Both (${groomName} & ${brideName}): Mop floors with Himalayan Rock Salt water every Saturday and listen to 194.18 Hz Earth Star resonance together during home cleansing.`,
+          ? 'Feeling unsettled after moving homes, stress over family customs/ancestral expectations (Pitru-Dosha restlessness), or disagreements over property and family traditions.'
+          : 'Strong, steady home foundation that comfortably unites both families into a peaceful and prosperous household.',
+      fortuneReadingDiagnosis: `Earth Star (Vasundhara) compares ${groomRashi} & ${brideRashi} home-grounding energy (${ancestralScore}% stability).`,
+      auraScanRemedy: 'Keep a natural Black Tourmaline or Smoky Quartz crystal near the main entrance and offer water with black sesame seeds to ancestors on Amavasya while playing 194.18 Hz grounding sound.',
+      groomRemedy: `Groom (${groomName}): Walk barefoot on morning grass for 10 mins, keep Black Tourmaline on the work desk, and offer water & black sesame seeds in memory of ancestors on Amavasya.`,
+      brideRemedy: `Bride (${brideName}): Place a healthy Tulsi plant in an earthen pot in the North-East and keep Smoky Quartz near the entrance to clear stress from the home.`,
+      bothRemedy: `Both (${groomName} & ${brideName}): Mop floors with Himalayan Rock Salt water every Saturday and listen to 194.18 Hz Earth Star grounding music together.`,
       healingCrystal: 'Black Tourmaline & Smoky Quartz (194.18 Hz)',
       beejMantra: 'Om Vasundharayai Vidmahe Bhumi Devyai Dhimahi',
       soundFrequencyHz: '194.18 Hz (Earth Star Ancestral Grounding)',
@@ -660,16 +660,16 @@ export function calculatePartnerChakraChallenges(
           : !groomHasEarthStress && brideHasEarthStress
           ? `Primary Carrier: Bride (${brideName})`
           : `Joint Carrier: Groom (${groomName}) & Bride (${brideName})`,
-      groomChallengeDetail: `Groom (${groomName} — Mulank ${m1}, Bhagyank ${b1}): Experiences pressure to prove financial stability, work-life exhaustion, and feeling caught between parental expectations and marital responsibilities.`,
-      brideChallengeDetail: `Bride (${brideName} — Mulank ${m2}, Bhagyank ${b2}): Experiences initial domestic adjustment stress, unspoken expectations from in-laws, or anxiety regarding joint savings and home ownership.`,
+      groomChallengeDetail: `Groom (${groomName} — Mulank ${m1}, Bhagyank ${b1}): Feels heavy pressure to earn well, prove financial stability, and keep both parents and wife happy at the same time.`,
+      brideChallengeDetail: `Bride (${brideName} — Mulank ${m2}, Bhagyank ${b2}): Can feel anxious during early home adjustments, unspoken expectations from in-laws, or uncertainty around shared savings and buying a house.`,
       postMarriageIssue: hasSaturnClash
-        ? 'Post-marriage financial fluctuations, delays in buying joint property, or interference from extended family & in-laws due to Saturn-Sun/Mars karmic friction.'
-        : 'Occasional anxiety regarding long-term savings, career relocation, or balancing parental responsibilities after marriage.',
-      fortuneReadingDiagnosis: `Destiny axis (${b1} & ${b2}) between ${groomRashi} and ${brideRashi} carries ${hasSaturnClash ? 'Prarabdha Saturn-Agni karmic load' : 'grounded earthly progression'}.`,
-      auraScanRemedy: 'Perform Himalayan Rock Salt + Alum (Fitkari) foot soak together on Saturdays for 15 minutes to drain lower-astral root blockages. Place a Red Jasper & Gomti Chakra pair in the South-West corner of the master bedroom.',
+        ? 'Ups and downs in money flow after marriage, delays in buying joint property, or extra interference from extended family & in-laws due to Saturn–Sun/Mars planetary friction.'
+        : 'Occasional worry about long-term savings, job relocation, or balancing parental duties after marriage.',
+      fortuneReadingDiagnosis: `Destiny numbers (${b1} & ${b2}) between ${groomRashi} and ${brideRashi} show ${hasSaturnClash ? 'heavy Saturn–Fire responsibility friction that improves with patience & remedies' : 'steady, practical financial growth together'}.`,
+      auraScanRemedy: 'Soak feet in warm water with Himalayan Rock Salt & Alum (Fitkari) together on Saturdays for 15 minutes to release stress. Keep a Red Jasper & 2 Gomti Chakras in the South-West corner of the bedroom.',
       groomRemedy: `Groom (${groomName}): Wear a 7-Mukhi Rudraksha or Black Tourmaline bracelet on the right wrist, offer sesame oil at a Shani temple on Saturdays, and avoid lending money on Tuesdays/Saturdays.`,
-      brideRemedy: `Bride (${brideName}): Place 2 Gomti Chakras and a piece of Red Jasper wrapped in red silk inside the household cash locker on Friday morning and light a ghee lamp in the South-East.`,
-      bothRemedy: `Both (${groomName} & ${brideName}): Perform a 15-minute Himalayan Pink Salt foot soak together on Saturday evenings and keep the South-West master bedroom corner heavy and clutter-free.`,
+      brideRemedy: `Bride (${brideName}): Place 2 Gomti Chakras and a piece of Red Jasper wrapped in red silk inside the cash locker on Friday morning and light a ghee lamp in the South-East.`,
+      bothRemedy: `Both (${groomName} & ${brideName}): Do a relaxing 15-minute Himalayan Pink Salt foot soak together on Saturday evenings and keep the South-West bedroom corner neat and clutter-free.`,
       healingCrystal: 'Red Jasper / Black Tourmaline (396 Hz)',
       beejMantra: 'Om Lam Namah (Chant 27 times facing South-West)',
       soundFrequencyHz: '396 Hz & 174 Hz (Root Grounding & Fear Liberation)',
@@ -687,17 +687,17 @@ export function calculatePartnerChakraChallenges(
           : [2, 7, 8].includes(m1)
           ? `Primary Carrier: Groom (${groomName})`
           : `Mutual Resonance (${groomName} & ${brideName})`,
-      groomChallengeDetail: `Groom (${groomName}): Tendency to become overly practical or emotionally distant during high-pressure career phases, reducing romantic spontaneity.`,
-      brideChallengeDetail: `Bride (${brideName}): Heightened lunar sensitivity (${brideRashi}), mood fluctuations during waxing/waning moon cycles, or feeling emotionally unheard during intimate moments.`,
+      groomChallengeDetail: `Groom (${groomName}): Can become too busy or practical during work stress, forgetting small romantic gestures that make his partner feel cherished.`,
+      brideChallengeDetail: `Bride (${brideName}): Has strong emotional sensitivity (${brideRashi}), notices mood shifts quickly, and needs warm affection and gentle listening to feel close.`,
       postMarriageIssue:
         hasMoonSensitivity && hasSaturnClash
-          ? 'Emotional mood swings, Vish-Yoga emotional withdrawal in intimacy, creative dryness, or hormonal/progeny delays after 2 years of marriage.'
-          : 'Temporary dips in romantic spontaneity when career pressure mounts.',
-      fortuneReadingDiagnosis: `Water-Venusian bio-field between Mulank ${m1} (${p1Planet}) and Mulank ${m2} (${p2Planet}) shows ${hasMoonSensitivity ? 'high lunar psychic receptivity requiring emotional shielding' : 'healthy sensual resonance'}.`,
-      auraScanRemedy: 'Keep a Silver bowl with fresh water and rose petals in the bedroom North-East. Drink water stored in a silver vessel, wear natural Carnelian or Pearl, and play 417 Hz & 210.42 Hz Sacral-Lunar sound frequencies.',
-      groomRemedy: `Groom (${groomName}): Offer white sandalwood and raw milk on a Shivalinga on Mondays, gift white flowers or natural rose attar to your spouse on Fridays, and unwind to 417 Hz sound therapy.`,
-      brideRemedy: `Bride (${brideName}): Drink water from a pure silver glass daily, wear a Moonstone or Carnelian crystal bracelet on the left wrist, and listen to 417 Hz & 210.42 Hz Lunar Crystal Bowl resonance.`,
-      bothRemedy: `Both (${groomName} & ${brideName}): Keep a silver or glass bowl filled with fresh water and fresh rose petals in the North-East corner of the bedroom and play 417 Hz Sacral harmony frequencies for 15 mins before sleep.`,
+          ? 'Sudden mood swings, pulling away emotionally during stress (Vish-Yoga pattern), drop in romance, or minor delays in planning childbirth unless stress is managed calmly.'
+          : 'Brief dips in romance only when work pressure becomes too heavy.',
+      fortuneReadingDiagnosis: `Emotional/romance check between Mulank ${m1} (${p1Planet}) and Mulank ${m2} (${p2Planet}) shows ${hasMoonSensitivity ? 'deep emotional sensitivity that thrives on gentle reassurance' : 'warm, natural closeness and affection'}.`,
+      auraScanRemedy: 'Keep a clean silver or glass bowl with fresh water and rose petals in the North-East of the bedroom. Drink water from a silver glass, wear Carnelian or Pearl, and play calming 417 Hz sound.',
+      groomRemedy: `Groom (${groomName}): Offer white sandalwood and raw milk on a Shivalinga on Mondays, surprise your spouse with white flowers or rose perfume on Fridays, and relax to 417 Hz music.`,
+      brideRemedy: `Bride (${brideName}): Drink water from a silver glass daily, wear a Moonstone or Carnelian bracelet on the left wrist, and unwind with 417 Hz calming sound.`,
+      bothRemedy: `Both (${groomName} & ${brideName}): Keep fresh water with rose petals in the North-East corner of the bedroom and listen to 417 Hz soothing music for 15 minutes before sleep.`,
       healingCrystal: 'Carnelian / Moonstone (417 Hz)',
       beejMantra: 'Om Vam Namah (Chant 21 times on Fridays)',
       soundFrequencyHz: '417 Hz & 210.42 Hz (Sacral Intimacy & Lunar Flow)',
@@ -711,21 +711,21 @@ export function calculatePartnerChakraChallenges(
       status: hasMarsFire && relMulank === 'inimical' ? 'Severe Karmic Challenge' : hasMarsFire ? 'Moderate Blockage' : 'Harmonious',
       affectedPartner:
         [1, 9, 3].includes(m1) && ![1, 9].includes(m2)
-          ? `Primary Trigger: Groom (${groomName} — Agni Dominance)`
+          ? `Primary Trigger: Groom (${groomName} — Strong Fire / Ego)`
           : [1, 9, 3].includes(m2) && ![1, 9].includes(m1)
-          ? `Primary Trigger: Bride (${brideName} — Agni Dominance)`
-          : `Both Groom & Bride (Dual Willpower Axis)`,
-      groomChallengeDetail: `Groom (${groomName}): Governed by ${p1Planet} (${m1}), exhibits strong executive pride, dislike of being corrected in front of family, and sudden fiery temper when authority is questioned.`,
-      brideChallengeDetail: `Bride (${brideName}): Governed by ${p2Planet} (${m2}), resists unilateral decisions, leading to silent resistance or sharp counter-arguments if her autonomy is overlooked.`,
+          ? `Primary Trigger: Bride (${brideName} — Strong Fire / Ego)`
+          : `Both Groom & Bride (Strong Independent Willpower)`,
+      groomChallengeDetail: `Groom (${groomName}): Ruled by ${p1Planet} (${m1}), has strong self-respect, dislikes being corrected in front of others, and can lose temper quickly when challenged.`,
+      brideChallengeDetail: `Bride (${brideName}): Ruled by ${p2Planet} (${m2}), does not like one-sided decisions and either goes quiet or argues sharply if her opinion is ignored.`,
       postMarriageIssue:
         hasMarsFire
-          ? 'High fire element (Agni Tattva) triggers sudden ego clashes, "who has the final word" power struggles, impulsive anger, and digestive/acidity stress in married life.'
-          : 'Subtle stubbornness when making major household decisions.',
-      fortuneReadingDiagnosis: `Solar Plexus scan detects ${hasMarsFire ? 'excessive Martian/Solar heat in the couple’s combined bio-field' : 'balanced executive willpower'}.`,
-      auraScanRemedy: 'Never place kitchen fire or red lights in the bedroom. Perform Camphor + Clove aura cleansing every Tuesday evening, keep a Natural Citrine cluster on the dining table, and play 528 Hz & 126.22 Hz Solar-Peace sound frequencies.',
-      groomRemedy: `Groom (${groomName}): Apply a cooling White Chandan (Sandalwood) tilak every morning, recite Hanuman Chalisa on Tuesdays, and listen to 528 Hz Solfeggio chimes to pacify excess Pitta.`,
-      brideRemedy: `Bride (${brideName}): Light a Bhimseni Camphor (Kapoor) with 2 cloves in a brass diffuser on Tuesday and Friday evenings while playing 528 Hz & 432 Hz sound frequencies.`,
-      bothRemedy: `Both (${groomName} & ${brideName}): Never discuss contentious financial or in-law matters after 10:00 PM; keep a Natural Citrine crystal on the dining table and play 528 Hz Miracle Transformation tones during dinner.`,
+          ? 'Strong Fire energy (Agni Tattva) can spark quick ego clashes, arguments over "who gets the final say", short temper, and acidity/stress if discussions get heated.'
+          : 'Mild stubbornness during big household choices, easily resolved with mutual respect.',
+      fortuneReadingDiagnosis: `Solar Plexus check shows ${hasMarsFire ? 'extra Mars/Sun heat between the couple — cooling speech and patience protect love' : 'healthy, respectful decision-making balance'}.`,
+      auraScanRemedy: 'Avoid red bulbs or clutter in the bedroom. Burn pure Camphor (Kapoor) with 2 cloves every Tuesday evening, keep a Natural Citrine crystal on the dining table, and play 528 Hz calming tones.',
+      groomRemedy: `Groom (${groomName}): Apply a cooling White Sandalwood (Chandan) tilak each morning, recite Hanuman Chalisa on Tuesdays, and listen to 528 Hz soothing chimes to cool anger.`,
+      brideRemedy: `Bride (${brideName}): Light Bhimseni Camphor with 2 cloves in a brass diffuser on Tuesday and Friday evenings while playing 528 Hz calming music.`,
+      bothRemedy: `Both (${groomName} & ${brideName}): Make a house rule — never argue about money or in-laws after 10:00 PM; keep a Natural Citrine crystal on the dining table and play 528 Hz peace music at dinner.`,
       healingCrystal: 'Natural Citrine / Yellow Tiger Eye (528 Hz)',
       beejMantra: 'Om Ram Namah (Chant 11 times before tough discussions)',
       soundFrequencyHz: '528 Hz & 126.22 Hz (Solar Plexus Peace & Ego Balance)',
@@ -740,18 +740,18 @@ export function calculatePartnerChakraChallenges(
       affectedPartner:
         relMulank === 'inimical'
           ? `Mutual Planetary Friction (${groomName} & ${brideName})`
-          : `Bride (${brideName}) & Groom (${groomName}) Emotional Cord`,
-      groomChallengeDetail: `Groom (${groomName}): Expresses love through material provision and duty rather than frequent verbal vulnerability, which can be misread as emotional aloofness.`,
-      brideChallengeDetail: `Bride (${brideName}): Deeply craves emotional reassurance and quality presence; tends to store unspoken hurt in the Anahata heart center if past misunderstandings are not resolved.`,
+          : `Bride (${brideName}) & Groom (${groomName}) Heart Bond`,
+      groomChallengeDetail: `Groom (${groomName}): Shows love more through hard work and providing for the family than through sweet words, which can sometimes feel emotionally distant.`,
+      brideChallengeDetail: `Bride (${brideName}): Deeply values emotional warmth, kind words, and quality time; tends to hold hurt inside her heart if small misunderstandings are left unspoken.`,
       postMarriageIssue:
         relMulank === 'inimical'
-          ? 'Holding onto past grudges, feeling emotionally unappreciated by the spouse, or unspoken resentment accumulating over small domestic misunderstandings.'
-          : 'Deep soul affection, though occasional need for verbal reassurance.',
-      fortuneReadingDiagnosis: `Anahata scan shows ${relMulank === 'inimical' ? 'planetary friction between ruling deities creating a defensive heart shield' : 'expanded emerald-pink aura cords of devotion'}.`,
-      auraScanRemedy: 'Place a pair of bonded Rose Quartz Mandarin Ducks or Twin Hearts in the South-West bedroom corner, apply pure Rose Attar on Fridays, and play 639 Hz & 221.23 Hz Anahata Heart-Opening sound frequencies.',
-      groomRemedy: `Groom (${groomName}): Wear a 6-Mukhi Rudraksha or Green Aventurine bracelet, and dedicate 15 minutes of device-free conversation with ${brideName} every evening with soft 639 Hz chimes.`,
-      brideRemedy: `Bride (${brideName}): Wear a natural Rose Quartz pendant or bracelet near the heart pulse point and meditate with 639 Hz & 221.23 Hz Rose Quartz bowl resonance on Fridays.`,
-      bothRemedy: `Both (${groomName} & ${brideName}): Place a pair of carved Rose Quartz Twin Hearts in the South-West corner of the bedroom and listen together to 639 Hz Heart-Chakra Solfeggio audio on Friday evenings.`,
+          ? 'Holding onto old hurts, feeling unappreciated by the partner, or letting small daily misunderstandings quietly build distance.'
+          : 'Genuine, caring love — just remember to express appreciation openly.',
+      fortuneReadingDiagnosis: `Heart Chakra (Anahata) check shows ${relMulank === 'inimical' ? 'enemy Mulank friction that makes both partners guard their feelings until trust is nurtured' : 'warm, loyal emotional devotion between both partners'}.`,
+      auraScanRemedy: 'Keep a pair of Rose Quartz Twin Hearts or Mandarin Ducks in the South-West bedroom corner, use gentle Rose fragrance on Fridays, and play 639 Hz Heart-Harmony sound.',
+      groomRemedy: `Groom (${groomName}): Wear a 6-Mukhi Rudraksha or Green Aventurine bracelet, and spend 15 phone-free minutes talking warmly with ${brideName} every evening.`,
+      brideRemedy: `Bride (${brideName}): Wear a Rose Quartz pendant or bracelet and relax with 639 Hz soothing music on Friday evenings.`,
+      bothRemedy: `Both (${groomName} & ${brideName}): Place carved Rose Quartz Twin Hearts in the South-West corner of the bedroom and listen together to 639 Hz Heart-Chakra audio on Fridays.`,
       healingCrystal: 'Rose Quartz & Green Aventurine (639 Hz)',
       beejMantra: 'Om Yam Namah (Chant together on Friday mornings)',
       soundFrequencyHz: '639 Hz & 221.23 Hz (Anahata Heart & Forgiveness)',
@@ -768,18 +768,18 @@ export function calculatePartnerChakraChallenges(
           ? `Primary Carrier: Groom (${groomName} — Namank ${n1})`
           : n2 === 8 || n2 === 4
           ? `Primary Carrier: Bride (${brideName} — Namank ${n2})`
-          : `Vocal Resonance Between ${groomName} & ${brideName}`,
-      groomChallengeDetail: `Groom (${groomName} — Namank ${n1}): Direct, blunt, or terse communication style during disagreements that can sound harsher than intended.`,
-      brideChallengeDetail: `Bride (${brideName} — Namank ${n2}): May resort to silent withdrawal when hurt, or feel her perspective is interrupted during family discussions.`,
+          : `Communication Bond Between ${groomName} & ${brideName}`,
+      groomChallengeDetail: `Groom (${groomName} — Namank ${n1}): Speaks very directly or bluntly during arguments, which can sound harsher than he actually means.`,
+      brideChallengeDetail: `Bride (${brideName} — Namank ${n2}): May go silent when upset, or feel interrupted and unheard during family conversations.`,
       postMarriageIssue:
         relNamank === 'inimical'
-          ? 'Harsh tone of voice during arguments, silent treatment, or words being misinterpreted by the partner and relatives.'
-          : 'Generally clear dialogue; must guard against over-analyzing trivial remarks.',
-      fortuneReadingDiagnosis: `Chaldean Sound Vibration between Namank ${n1} and ${n2} indicates ${relNamank === 'inimical' ? 'acoustic dissonance in spoken frequencies' : 'harmonious vocal resonance'}.`,
-      auraScanRemedy: 'Harmonize your post-marriage name spelling using the Name Resonance table. Gargle with warm turmeric-salted water, wear a 5-Mukhi Rudraksha or Blue Lace Agate, and play 741 Hz & 141.27 Hz Vishuddha Vocal sound frequencies.',
-      groomRemedy: `Groom (${groomName}): Adopt your harmonized Chaldean name spelling on social/professional profiles and chant "Om Bum Budhaya Namah" 11 times with 741 Hz & 141.27 Hz Mercury chimes.`,
-      brideRemedy: `Bride (${brideName}): Wear a Blue Lace Agate or Aquamarine throat crystal, nurture a green Tulsi plant in the North-East balcony, and listen to 741 Hz Throat-Expression frequencies.`,
-      bothRemedy: `Both (${groomName} & ${brideName}): Harmonize your combined marital surname vibration and practice 5 minutes of Bhramari Pranayama (humming bee breath at 741 Hz resonance) together.`,
+          ? 'Sharp tone during disagreements, silent treatment, or simple sentences being misunderstood by spouse or relatives.'
+          : 'Clear, honest conversations overall — just avoid overthinking small passing remarks.',
+      fortuneReadingDiagnosis: `Name vibration (Namank ${n1} vs ${n2}) shows ${relNamank === 'inimical' ? 'clashing speech energy — softer tone and clear listening are key' : 'smooth, easy daily communication'}.`,
+      auraScanRemedy: 'Check your post-marriage name spelling in the Name Correction section. Gargle with warm turmeric-salt water, wear a 5-Mukhi Rudraksha or Blue Lace Agate, and play 741 Hz soothing sound.',
+      groomRemedy: `Groom (${groomName}): Use the balanced name spelling on everyday profiles and chant "Om Bum Budhaya Namah" 11 times on Wednesdays for calm speech.`,
+      brideRemedy: `Bride (${brideName}): Wear a Blue Lace Agate or Aquamarine bracelet, water a green Tulsi plant in the North-East, and listen to 741 Hz calming audio.`,
+      bothRemedy: `Both (${groomName} & ${brideName}): Practice 5 minutes of Bhramari Pranayama (gentle humming breath) together whenever stress builds up.`,
       healingCrystal: 'Lapis Lazuli / Blue Lace Agate (741 Hz)',
       beejMantra: 'Om Ham Namah (Chant 21 times on Wednesdays)',
       soundFrequencyHz: '741 Hz & 141.27 Hz (Vishuddha Vocal Harmony)',
@@ -793,23 +793,23 @@ export function calculatePartnerChakraChallenges(
       status: hasRahuKetuClash ? 'Moderate Blockage' : 'Harmonious',
       affectedPartner:
         [4, 7].includes(m1) || [4, 7].includes(b1)
-          ? `Primary Carrier: Groom (${groomName} — Nodal Influence)`
+          ? `Primary Carrier: Groom (${groomName} — Rahu/Ketu Influence)`
           : [4, 7].includes(m2) || [4, 7].includes(b2)
-          ? `Primary Carrier: Bride (${brideName} — Nodal Influence)`
-          : `Shared Mental Plane (${groomName} & ${brideName})`,
-      groomChallengeDetail: `Groom (${groomName}): Over-analyzing future financial risks, insomnia during high-stakes business transitions, or skepticism toward intuitive advice.`,
-      brideChallengeDetail: `Bride (${brideName}): Intuitive sixth sense is extremely sharp; if transparency is lacking, Rahu-Ketu nodal energy can trigger overthinking or imaginary doubts.`,
+          ? `Primary Carrier: Bride (${brideName} — Rahu/Ketu Influence)`
+          : `Shared Mental Clarity (${groomName} & ${brideName})`,
+      groomChallengeDetail: `Groom (${groomName}): Tends to overthink future financial risks, lose sleep during work changes, or doubt gut feelings until he sees hard proof.`,
+      brideChallengeDetail: `Bride (${brideName}): Has a very strong sixth sense; if things are hidden or left vague, Rahu/Ketu influence can trigger overthinking or unnecessary worry.`,
       postMarriageIssue:
         hasRahuKetuClash
-          ? 'Overthinking, unnecessary suspicion/illusions (Rahu fog), disturbed sleep cycles, or differing visions for future investments.'
-          : 'Strong shared foresight and intuitive telepathy between partners.',
-      fortuneReadingDiagnosis: `Ajna scan detects ${hasRahuKetuClash ? 'Rahu-Ketu nodal shadow causing periodic mental restlessness' : 'clear psychic alignment'}.`,
-      auraScanRemedy: 'Apply White Sandalwood (Chandan) or Kesar tilak on the Third Eye daily, burn pure Guggal/Loban dhoop at sunset, and play 852 Hz & 207.36 Hz Ajna Clarity sound frequencies.',
-      groomRemedy: `Groom (${groomName}): Apply Saffron (Kesar) tilak between the eyebrows each morning, feed seven-grain Satnaja to birds, and listen to 852 Hz Third-Eye awakening tones.`,
-      brideRemedy: `Bride (${brideName}): Keep a natural Amethyst cluster on the bedside table, avoid sleeping with mobile phones near the head, and unwind with 852 Hz & 432 Hz binaural chimes.`,
-      bothRemedy: `Both (${groomName} & ${brideName}): Burn natural Guggal and Loban dhoop at sunset with 852 Hz Tibetan Singing Bowl audio to dispel Rahu-Ketu mental fog.`,
+          ? 'Overthinking, unnecessary doubts or confusion (Rahu fog), restless sleep, or differing opinions about future investments.'
+          : 'Strong mutual intuition — both understand each other quickly without needing long explanations.',
+      fortuneReadingDiagnosis: `Third Eye (Ajna) check shows ${hasRahuKetuClash ? 'Rahu–Ketu overthinking energy — full honesty and calm evening routines restore peace' : 'clear, peaceful mental understanding'}.`,
+      auraScanRemedy: 'Apply a tiny dot of White Sandalwood or Saffron (Kesar) tilak on the forehead daily, burn pure Guggal/Loban dhoop at sunset, and play 852 Hz peaceful sound.',
+      groomRemedy: `Groom (${groomName}): Apply Saffron (Kesar) tilak between the eyebrows each morning, feed mixed grains (Satnaja) to birds, and unwind with 852 Hz music.`,
+      brideRemedy: `Bride (${brideName}): Keep a natural Amethyst crystal on the bedside table, keep mobile phones away from the pillow at night, and relax with 852 Hz chimes.`,
+      bothRemedy: `Both (${groomName} & ${brideName}): Light natural Guggal or Loban dhoop at sunset with soft 852 Hz singing-bowl sound to clear mental stress from the home.`,
       healingCrystal: 'Amethyst / Lapis Lazuli (852 Hz)',
-      beejMantra: 'Om Aum Namah (5 minutes Trataka candle meditation)',
+      beejMantra: 'Om Aum Namah (5 minutes calm candle meditation)',
       soundFrequencyHz: '852 Hz & 207.36 Hz (Ajna Intuition & Mental Peace)',
     },
     {
@@ -821,41 +821,41 @@ export function calculatePartnerChakraChallenges(
       color: '#A855F7',
       alignmentScore: (m1 + m2 + b1 + b2) % 3 === 0 ? 95 : 82,
       status: 'Harmonious',
-      affectedPartner: `Ancestral Lineage of Groom (${groomName}) & Bride (${brideName})`,
-      groomChallengeDetail: `Groom (${groomName}): Carries the responsibility of fulfilling ancestral (Pitru/Kuldevta) traditions and maintaining dharmic ethics in business.`,
-      brideChallengeDetail: `Bride (${brideName}): Acts as the Griha-Lakshmi conduit; when her spiritual peace is honored, the entire household’s Sahasrara prosperity multiplies.`,
+      affectedPartner: `Family Blessings & Lineage of Groom (${groomName}) & Bride (${brideName})`,
+      groomChallengeDetail: `Groom (${groomName}): Feels responsible for honoring elders, family Kuldevta traditions, and keeping honest ethics in work.`,
+      brideChallengeDetail: `Bride (${brideName}): Brings Griha-Lakshmi (home prosperity) blessings; when she feels respected and peaceful at home, the entire household prospers.`,
       postMarriageIssue:
-        'Disconnection from spiritual routine when overly consumed by material deadlines, or unfulfilled ancestral (Kuldevi/Kuldevta) vows.',
-      fortuneReadingDiagnosis: 'Sahasrara Crown scan confirms this union has a higher spiritual contract for mutual soul evolution and family upliftment.',
-      auraScanRemedy: 'Visit your Kuldevi/Kuldevta temple together once a year after marriage, offer water to the rising Sun, donate food on Amavasya, and play 963 Hz & 136.10 Hz Sahasrara Cosmic Om sound frequencies.',
-      groomRemedy: `Groom (${groomName}): Offer Pitru Tarpan / charity of food on Amavasya, offer Arghya to Lord Surya every morning, and meditate with 963 Hz & 136.10 Hz Om frequencies.`,
-      brideRemedy: `Bride (${brideName}): Light a pure cow-ghee lamp at the home temple during Pradosh Kaal and play 963 Hz Crown-Lotus & 183.58 Hz Guru frequencies on Thursdays.`,
-      bothRemedy: `Both (${groomName} & ${brideName}): Visit your family Kuldevi / Kuldevta shrine together annually and play 963 Hz + 136.10 Hz Divine Consciousness sound frequencies during family prayers.`,
+        'Forgetting simple prayer routines during busy work seasons, or postponing family Kuldevi/Kuldevta visits.',
+      fortuneReadingDiagnosis: 'Crown Chakra (Sahasrara) confirms this marriage carries genuine spiritual blessings for lifelong family respect and growth.',
+      auraScanRemedy: 'Visit your family Kuldevi/Kuldevta temple together once a year, offer morning water to the Sun, donate food on Amavasya, and play 963 Hz Om chimes.',
+      groomRemedy: `Groom (${groomName}): Donate simple food on Amavasya, offer water to the rising Sun each morning, and meditate briefly with 963 Hz Om sound.`,
+      brideRemedy: `Bride (${brideName}): Light a pure cow-ghee lamp at the home temple in the evening and play 963 Hz peaceful music on Thursdays.`,
+      bothRemedy: `Both (${groomName} & ${brideName}): Visit your family Kuldevi / Kuldevta shrine together once a year and play 963 Hz Om chimes during family prayers.`,
       healingCrystal: 'Clear Quartz / Selenite Wand (963 Hz)',
       beejMantra: 'Om Namah Shivaya / Gayatri Mantra',
       soundFrequencyHz: '963 Hz & 136.10 Hz (Sahasrara Crown & Ancestral Grace)',
     },
     {
       chakraNumber: 9,
-      locationLabel: '6 Inches Above the Head (Transpersonal Soul Portal)',
+      locationLabel: '6 Inches Above the Head (Higher Soul Connection)',
       chakraName: '9. Soul Star Chakra (Past-Life Runanubandha & Soul Ascension)',
       sanskritName: 'Vyapini / Atma-Tara Chakra (आत्म-तारा)',
       element: 'Pure Divine Light (Parama Jyoti)',
       color: '#F8FAFC',
       alignmentScore: relBhagyank === 'friendly' && relMulank === 'friendly' ? 96 : relBhagyank === 'inimical' ? 58 : 79,
       status: relBhagyank === 'inimical' ? 'Moderate Blockage' : 'Harmonious',
-      affectedPartner: `Transpersonal Soul Bond (${groomName} & ${brideName})`,
-      groomChallengeDetail: `Groom (${groomName} — Bhagyank ${b1}): Shares a deep past-life Runanubandha (karmic soul contract) awakening spiritual purpose alongside material ambition.`,
-      brideChallengeDetail: `Bride (${brideName} — Bhagyank ${b2}): Acts as a higher intuition catalyst; perceives unspoken soul truths when quiet reflection is honored.`,
+      affectedPartner: `Deep Soul Connection (${groomName} & ${brideName})`,
+      groomChallengeDetail: `Groom (${groomName} — Bhagyank ${b1}): Shares a deep destined bond (Runanubandha) that helps him grow wiser alongside material success.`,
+      brideChallengeDetail: `Bride (${brideName} — Bhagyank ${b2}): Naturally senses the deeper emotional truth of the relationship when quiet, honest talks are given space.`,
       postMarriageIssue:
         relBhagyank === 'inimical'
-          ? 'Unspoken past-life karmic debts triggering sudden test-of-faith seasons until joint forgiveness and charity are practiced.'
-          : 'Elevated spiritual synchronicity where joint prayers and charitable acts rapidly unlock family grace.',
-      fortuneReadingDiagnosis: `Soul Star (Atma-Tara) scan across Destiny ${b1} & ${b2} confirms a sacred multi-lifetime partnership for dharma and harmony.`,
-      auraScanRemedy: 'Place an energized White Selenite Tower or Clear Quartz pyramid in the home prayer altar (Ishan Kon) and meditate together with 1074 Hz Soul Star celestial tones on Shukla Purnima.',
-      groomRemedy: `Groom (${groomName}): Offer morning gratitude for past-life blessings, wear a Gauri Shankar or 5-Mukhi Rudraksha, and donate white sweets on Purnima.`,
-      brideRemedy: `Bride (${brideName}): Charge drinking water under Full Moon moonlight in a silver/glass vessel and chant "Om Hreem Shreem Kleem Atma-Tarayai Namah" (11x).`,
-      bothRemedy: `Both (${groomName} & ${brideName}): Place a White Selenite Tower on the North-East prayer altar, sponsor Annadaan together once a month, and play 1074 Hz Soul Star light frequencies.`,
+          ? 'Opposite destiny numbers can bring periodic tests of patience — simple forgiveness, charity together, and spiritual gratitude turn challenges into blessings.'
+          : 'Strong spiritual luck together — praying or donating to the needy as a couple quickly multiplies family grace.',
+      fortuneReadingDiagnosis: `Soul Star (Atma-Tara) compares Destiny ${b1} & ${b2}, showing a meaningful lifelong partnership meant for mutual care and growth.`,
+      auraScanRemedy: 'Keep a clean White Selenite Tower or Clear Quartz pyramid in the North-East prayer altar and listen to 1074 Hz peaceful tones on Full Moon (Purnima) nights.',
+      groomRemedy: `Groom (${groomName}): Practice 2 minutes of morning gratitude, wear a Gauri Shankar or 5-Mukhi Rudraksha, and donate white sweets on Purnima.`,
+      brideRemedy: `Bride (${brideName}): Drink clean water kept briefly in a silver/glass cup and chant "Om Hreem Shreem Kleem Atma-Tarayai Namah" (11x).`,
+      bothRemedy: `Both (${groomName} & ${brideName}): Keep a White Selenite Tower at the North-East prayer corner, donate food (Annadaan) together once a month, and play 1074 Hz soothing sound.`,
       healingCrystal: 'White Selenite Tower & Herkimer Diamond Quartz (1074 Hz)',
       beejMantra: 'Om Hreem Shreem Kleem Parama Jyoti Atma-Tarayai Namah',
       soundFrequencyHz: '1074 Hz (Soul Star & Runanubandha Grace)',

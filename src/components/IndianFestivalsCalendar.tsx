@@ -12,6 +12,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  MessageCircle,
 } from 'lucide-react';
 import { BirthProfile } from '../types';
 import {
@@ -23,6 +24,7 @@ import {
   getPersonalizedIndianFestivals,
   calculateVedicAstrologyFromBirth,
 } from '../utils/astrologyAndCities';
+import { sendWhatsAppFestivalMuhurat } from '../utils/whatsappAndQrService';
 import { useTathastu } from '../utils/tathastuStore';
 
 interface IndianFestivalsCalendarProps {
@@ -32,7 +34,7 @@ interface IndianFestivalsCalendarProps {
 export const IndianFestivalsCalendar: React.FC<IndianFestivalsCalendarProps> = ({
   profile,
 }) => {
-  const { activeProfile } = useTathastu();
+  const { activeProfile, currentAccount } = useTathastu();
   const mulank = calculateMulank(profile.dob);
   const bhagyank = calculateBhagyank(profile.dob);
   const nameAnalysis = analyzeName(profile.name, mulank, bhagyank);
@@ -289,7 +291,7 @@ export const IndianFestivalsCalendar: React.FC<IndianFestivalsCalendarProps> = (
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-3 pl-11 sm:pl-0 shrink-0">
+                <div className="flex items-center justify-between sm:justify-end gap-2.5 pl-11 sm:pl-0 shrink-0">
                   <div className="text-left sm:text-right">
                     <span
                       className={`text-[11px] font-bold block ${
@@ -306,6 +308,70 @@ export const IndianFestivalsCalendar: React.FC<IndianFestivalsCalendarProps> = (
                       Resonance: {fest.personalImpactScore}%
                     </span>
                   </div>
+
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      sendWhatsAppFestivalMuhurat({
+                        clientName: profile.name,
+                        clientDob: profile.dob,
+                        clientMobile: activeProfile?.mobile || profile.mobile,
+                        senderAccount: currentAccount,
+                        festivalName: fest.name,
+                        hindiName: fest.hindiName,
+                        date: fest.date,
+                        tithi: fest.vikramSamvatTithi,
+                        deity: fest.deity,
+                        resonanceScore: fest.personalImpactScore,
+                        verdictTag: fest.personalVerdictTag,
+                        personalForecast: fest.howFestivalWillBeForClient,
+                        siddhaWindow: fest.auspiciousBestPoojaTime.window,
+                        siddhaName: fest.auspiciousBestPoojaTime.muhuratName,
+                        punyaWindow: fest.sahiPoojaTime.window,
+                        bhadraWindow: fest.badPoojaTime.window,
+                        varjyaWindow: fest.worstPoojaTime.window,
+                        diyaAndDirection: fest.personalizedRitualAndAuraRemedy.diyaAndDirection,
+                        offerings: fest.personalizedRitualAndAuraRemedy.offerings,
+                        mantra: fest.personalizedRitualAndAuraRemedy.mantraForClient,
+                      });
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        sendWhatsAppFestivalMuhurat({
+                          clientName: profile.name,
+                          clientDob: profile.dob,
+                          clientMobile: activeProfile?.mobile || profile.mobile,
+                          senderAccount: currentAccount,
+                          festivalName: fest.name,
+                          hindiName: fest.hindiName,
+                          date: fest.date,
+                          tithi: fest.vikramSamvatTithi,
+                          deity: fest.deity,
+                          resonanceScore: fest.personalImpactScore,
+                          verdictTag: fest.personalVerdictTag,
+                          personalForecast: fest.howFestivalWillBeForClient,
+                          siddhaWindow: fest.auspiciousBestPoojaTime.window,
+                          siddhaName: fest.auspiciousBestPoojaTime.muhuratName,
+                          punyaWindow: fest.sahiPoojaTime.window,
+                          bhadraWindow: fest.badPoojaTime.window,
+                          varjyaWindow: fest.worstPoojaTime.window,
+                          diyaAndDirection: fest.personalizedRitualAndAuraRemedy.diyaAndDirection,
+                          offerings: fest.personalizedRitualAndAuraRemedy.offerings,
+                          mantra: fest.personalizedRitualAndAuraRemedy.mantraForClient,
+                        });
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow cursor-pointer transition-all"
+                    title="Send this personalized Festival Puja Muhurat directly on WhatsApp"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden md:inline">Direct WhatsApp</span>
+                    <span className="md:hidden">WA</span>
+                  </span>
 
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-all ${
@@ -333,9 +399,42 @@ export const IndianFestivalsCalendar: React.FC<IndianFestivalsCalendarProps> = (
                         <Sparkles className="w-4 h-4 text-amber-400" />
                         <span>Personal Astrological & Numerological Alignment for {profile.name}</span>
                       </div>
-                      <span className="text-[11px] font-mono text-amber-300 bg-amber-950/60 px-2.5 py-0.5 rounded border border-amber-500/30">
-                        Spiritual Essence: {fest.significance}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-mono text-amber-300 bg-amber-950/60 px-2.5 py-0.5 rounded border border-amber-500/30">
+                          Spiritual Essence: {fest.significance}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            sendWhatsAppFestivalMuhurat({
+                              clientName: profile.name,
+                              clientDob: profile.dob,
+                              clientMobile: activeProfile?.mobile || profile.mobile,
+                              senderAccount: currentAccount,
+                              festivalName: fest.name,
+                              hindiName: fest.hindiName,
+                              date: fest.date,
+                              tithi: fest.vikramSamvatTithi,
+                              deity: fest.deity,
+                              resonanceScore: fest.personalImpactScore,
+                              verdictTag: fest.personalVerdictTag,
+                              personalForecast: fest.howFestivalWillBeForClient,
+                              siddhaWindow: fest.auspiciousBestPoojaTime.window,
+                              siddhaName: fest.auspiciousBestPoojaTime.muhuratName,
+                              punyaWindow: fest.sahiPoojaTime.window,
+                              bhadraWindow: fest.badPoojaTime.window,
+                              varjyaWindow: fest.worstPoojaTime.window,
+                              diyaAndDirection: fest.personalizedRitualAndAuraRemedy.diyaAndDirection,
+                              offerings: fest.personalizedRitualAndAuraRemedy.offerings,
+                              mantra: fest.personalizedRitualAndAuraRemedy.mantraForClient,
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow cursor-pointer transition-all"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>Send Puja Muhurat on WhatsApp</span>
+                        </button>
+                      </div>
                     </div>
                     <p className="text-xs sm:text-sm text-amber-100/95 leading-relaxed">
                       {fest.howFestivalWillBeForClient}
