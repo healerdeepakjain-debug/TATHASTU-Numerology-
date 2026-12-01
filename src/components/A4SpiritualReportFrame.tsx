@@ -51,7 +51,12 @@ import {
 import {
   useLanguage,
   translateMultilineBlock,
+  translateMultilineBlockAsync,
   validateAndNormalizeLocaleText,
+  ensureDomElementTranslated,
+  ensureRegionalFontLoaded,
+  REGIONAL_FONT_CONFIG,
+  SupportedLanguage,
 } from '../utils/i18n';
 import {
   calculateMulank,
@@ -241,27 +246,48 @@ function canvasToJpegUint8Array(canvas: HTMLCanvasElement, quality: number): Pro
   });
 }
 
-// Slim Base64-inlined @font-face CSS (Latin + Devanagari subsets ONLY)
-// so html-to-image renders razor-sharp Plus Jakarta Sans + Cinzel + Noto Sans Devanagari with ZERO blur
-const HANDWRITTEN_GOOGLE_FONTS_URL =
+// Slim Base64-inlined @font-face CSS (Latin + active Indian Script subset ONLY)
+// so html-to-image renders razor-sharp Plus Jakarta Sans + Cinzel + Noto Sans (Devanagari/Gujarati/Gurmukhi/Bengali/Tamil/Telugu/Kannada/Malayalam/Oriya) with ZERO blur or missing glyphs
+const BASE_LATIN_PDF_FONTS_URL =
   'https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Noto+Sans+Devanagari:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
-let handwrittenFontEmbedCssPromise: Promise<string> | null = null;
+const pdfFontEmbedCssCacheByLang = new Map<string, Promise<string>>();
 
-function getHandwrittenPdfFontEmbedCSS(): Promise<string> {
-  if (handwrittenFontEmbedCssPromise) return handwrittenFontEmbedCssPromise;
-  handwrittenFontEmbedCssPromise = (async () => {
+function getHandwrittenPdfFontEmbedCSS(lang: SupportedLanguage = 'en-hi'): Promise<string> {
+  const regionalCfg = REGIONAL_FONT_CONFIG[lang];
+  const cacheKey = regionalCfg ? regionalCfg.subset : 'devanagari';
+  const existing = pdfFontEmbedCssCacheByLang.get(cacheKey);
+  if (existing) return existing;
+
+  const task = (async () => {
     try {
-      const cssResp = await fetch(HANDWRITTEN_GOOGLE_FONTS_URL);
-      if (!cssResp.ok) return '';
-      const rawCss = await cssResp.text();
+      const urlsToFetch = [BASE_LATIN_PDF_FONTS_URL];
+      if (regionalCfg && regionalCfg.subset !== 'devanagari') {
+        urlsToFetch.push(regionalCfg.cssUrl);
+      }
 
-      // Keep ONLY /* latin */ and /* devanagari */ @font-face blocks (skip cyrillic, cyrillic-ext, latin-ext)
-      const faceBlocks = rawCss.match(/(?:\/\*\s*[a-z0-9-]+\s*\*\/\s*)?@font-face\s*\{[^}]+\}/gi) || [];
+      const rawCssParts = await Promise.all(
+        urlsToFetch.map(async (u) => {
+          try {
+            const resp = await fetch(u);
+            return resp.ok ? await resp.text() : '';
+          } catch {
+            return '';
+          }
+        })
+      );
+      const rawCss = rawCssParts.filter(Boolean).join('\n');
+      if (!rawCss) return '';
+
+      const allowedSubsets = new Set(['latin', 'devanagari']);
+      if (regionalCfg) allowedSubsets.add(regionalCfg.subset.toLowerCase());
+
+      // Keep ONLY Latin + active Indian script @font-face blocks
+      const faceBlocks =
+        rawCss.match(/(?:\/\*\s*[a-z0-9-]+\s*\*\/\s*)?@font-face\s*\{[^}]+\}/gi) || [];
       const keptBlocks = faceBlocks.filter((block) => {
         const subsetMatch = block.match(/\/\*\s*([a-z0-9-]+)\s*\*\//i);
         if (!subsetMatch) return true;
-        const subset = subsetMatch[1].toLowerCase();
-        return subset === 'latin' || subset === 'devanagari';
+        return allowedSubsets.has(subsetMatch[1].toLowerCase());
       });
       let cssText = keptBlocks.length > 0 ? keptBlocks.join('\n') : rawCss;
 
@@ -303,7 +329,9 @@ function getHandwrittenPdfFontEmbedCSS(): Promise<string> {
       return '';
     }
   })();
-  return handwrittenFontEmbedCssPromise;
+
+  pdfFontEmbedCssCacheByLang.set(cacheKey, task);
+  return task;
 }
 
 const A4_HL_SKIP_TAGS = new Set([
@@ -814,11 +842,10 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
   const lastGeneratedPdfCacheRef = useRef<{ cacheKey: string; blob: Blob; fileName: string } | null>(null);
   const pdfCaptureContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // Pre-warm handwritten fonts & compressed shared report assets in background idle time so Download PDF starts instantly
+  // Pre-warm compressed shared report assets in background idle time so Download PDF starts instantly
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const warm = () => {
-      void getHandwrittenPdfFontEmbedCSS();
       const staticAssets: Array<[string, number]> = [
         [a4DivineEnergyBg, 400],
         [spiritualReportBanner, 420],
@@ -837,6 +864,15 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
     const timer = window.setTimeout(warm, 750);
     return () => window.clearTimeout(timer);
   }, []);
+
+  // Pre-warm the active Indian language's embedded PDF font CSS whenever language changes
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const timer = window.setTimeout(() => {
+      void getHandwrittenPdfFontEmbedCSS(language);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [language]);
 
   // Sync custom 'Landscape Report' mode with document class & dynamic '@page { size: landscape; }' media rule
   useEffect(() => {
@@ -909,6 +945,25 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
       window.removeEventListener('resize', updateWidth);
     };
   }, [isPrintPreviewOpen, isLandscapeReport]);
+
+  // Proactively load regional Indian script fonts and translate A4 preview pages as soon as Print Preview opens
+  useEffect(() => {
+    if (!isPrintPreviewOpen || language === 'en' || language === 'en-hi') return;
+    let cancelled = false;
+    const run = async () => {
+      await ensureRegionalFontLoaded(language).catch(() => {});
+      if (cancelled) return;
+      const container = previewViewportRef.current;
+      if (container) {
+        await ensureDomElementTranslated(container, language).catch(() => {});
+      }
+    };
+    const timer = window.setTimeout(run, 120);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isPrintPreviewOpen, language, isLandscapeReport]);
 
   const reportQrDirectUrl = useMemo(() => {
     if (!activeProfile) return '';
@@ -1659,7 +1714,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
     const fileName = `TATHASTU_${safeName}_Vedic_Report.pdf`;
 
     const pdfCacheKey = [
-      'crisp-hd-v3',
+      'crisp-hd-v4-neural-i18n',
       activeProfile.id,
       activeProfile.name,
       activeProfile.dob,
@@ -1721,6 +1776,15 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         container = pdfCaptureContainerRef.current;
       }
 
+      if (language !== 'en' && language !== 'en-hi' && container) {
+        setProgressLabel('Translating Report...');
+        await ensureDomElementTranslated(container, language, (doneBatches, totalBatches) => {
+          setProgressLabel(`Translating ${doneBatches}/${totalBatches}`);
+        });
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      }
+
+      await ensureRegionalFontLoaded(language);
       if (typeof document !== 'undefined' && document.fonts?.status !== 'loaded' && document.fonts?.ready) {
         await document.fonts.ready;
       }
@@ -1733,8 +1797,8 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         throw new Error('No A4 preview sheets found for WYSIWYG capture.');
       }
 
-      // Start font CSS promise in parallel with image pre-compression (both are 0ms if already pre-warmed!)
-      const fontCssPromise = getHandwrittenPdfFontEmbedCSS();
+      // Start font CSS promise in parallel with image pre-compression (embeds active Indian regional font!)
+      const fontCssPromise = getHandwrittenPdfFontEmbedCSS(language);
 
       const imgs = Array.from(container!.querySelectorAll('img'));
       const uniqueAssetTargets = new Map<string, number>();
@@ -2001,10 +2065,18 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         navigator.canShare({ files: [pdfFile] })
       ) {
         try {
+          const localizedShareTitle = await translateMultilineBlockAsync(
+            `${brandTitle} — ${activeProfile.name} PDF Report`,
+            language
+          );
+          const localizedShareBody = await translateMultilineBlockAsync(
+            `🕉️ ${brandTitle} — Personalized Vedic & Chaldean Numerology PDF Report for ${activeProfile.name} (DOB: ${activeProfile.dob}). Prepared by Healer ${healerDisplayName} (${healerDisplayMobile}).`,
+            language
+          );
           await navigator.share({
             files: [pdfFile],
-            title: `${brandTitle} — ${activeProfile.name} PDF Report`,
-            text: `🕉️ ${brandTitle} — Personalized Vedic & Chaldean Numerology PDF Report for ${activeProfile.name} (DOB: ${activeProfile.dob}). Prepared by Healer ${healerDisplayName} (${healerDisplayMobile}).`,
+            title: localizedShareTitle,
+            text: localizedShareBody,
           });
           return;
         } catch {
@@ -2033,12 +2105,18 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
     await dispatchWhatsAppMessage(activeProfile.mobile, msgLines.join('\n'));
   };
 
-  const handlePrintPdfReport = () => {
+  const handlePrintPdfReport = async () => {
     if (!canCurrentAccountDownloadOrShare()) {
       triggerAdminRestrictionPopup('Print PDF Report');
       return;
     }
     if (!activeProfile) return;
+
+    if (language !== 'en' && language !== 'en-hi') {
+      const targetRoot = previewViewportRef.current || document.body;
+      await ensureDomElementTranslated(targetRoot, language);
+      await ensureRegionalFontLoaded(language);
+    }
 
     setTimeout(() => {
       try {
@@ -2046,7 +2124,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
       } catch {
         // Fallback
       }
-    }, 60);
+    }, 80);
   };
 
   const handleShareReport = async () => {
@@ -2057,45 +2135,23 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
     if (!activeProfile) return;
     const chosen = getSelectedSectionLabels(true).join(', ');
     const rawShareText = `🕉️ ${TATHASTU_BRAND_NAME} (${TATHASTU_TAGLINE}) — Personalized Vedic & Chaldean Numerology Report for ${activeProfile.name} (DOB: ${activeProfile.dob})\nIncluded Sections: ${chosen}\nValidity: ${reportDateRange.startFormatted} to ${reportDateRange.endFormatted}\nHealer: ${healerDisplayName} (${healerDisplayMobile}) • IG: ${healerInstagram}`;
-    const shareText = translateMultilineBlock(rawShareText, language);
+    const shareText = await translateMultilineBlockAsync(rawShareText, language);
 
     try {
-      const { blob, fileName } = await generateAndExport18PagePdf(
-        {
-          activeProfile,
-          healerAccount: healerAccountForBranding,
-          isHealerReport,
-          brandTitle,
-          healerDisplayName,
-          healerDisplayMobile,
-          healerDisplayEmail,
-          healerDisplayAddress,
-          healerInstagram,
-          healerFacebook,
-          healerYoutube,
-          healerWebsite,
-          startFormatted: reportDateRange.startFormatted,
-          endFormatted: reportDateRange.endFormatted,
-          twelveMonths: reportDateRange.twelveMonths,
-          qrCodeDataUrl: reportQrDataUrl,
-          qrCodeDirectUrl: reportQrDirectUrl,
-          watermarkOpacityPercent: watermarkSettings.opacityPercent,
-          watermarkEnabled: watermarkSettings.enabled,
-          selectedSections,
-          language,
-          aiReportSummary: aiReportSummary || undefined,
-        },
-        'blob'
-      );
+      const { blob, fileName } = await generateExactPreviewPdfBlob('blob');
       const pdfFile = new File([blob], fileName, { type: 'application/pdf' });
       if (
         typeof navigator !== 'undefined' &&
         navigator.canShare &&
         navigator.canShare({ files: [pdfFile] })
       ) {
+        const localizedTitle = await translateMultilineBlockAsync(
+          `${brandTitle} — ${activeProfile.name} Personalized PDF Report`,
+          language
+        );
         await navigator.share({
           files: [pdfFile],
-          title: `${brandTitle} — ${activeProfile.name} Personalized PDF Report`,
+          title: localizedTitle,
           text: shareText,
         });
         setShareToast(`PDF Report file (${fileName}) shared directly!`);

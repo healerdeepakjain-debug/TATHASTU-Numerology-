@@ -26,6 +26,9 @@ import {
   Tag,
   Eye,
   EyeOff,
+  Briefcase,
+  Compass,
+  Languages,
 } from 'lucide-react';
 import {
   useTathastu,
@@ -608,7 +611,7 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
               </div>
 
               <p className="text-xs sm:text-sm text-amber-100/90 leading-relaxed">
-                Welcome to <strong>{TATHASTU_APP_NAME}</strong> — the complete Spiritual &amp; Data-Driven Mystical Alignment Platform created by <strong>Healer Ddeepak Jain</strong>. Synchronize your Name, Mobile Number, Career Path, Marriage Compatibility, Parivar Milan, 9-Chakra Energy Centres, and Daily Auspicious Muhurat Timing through authentic Vedic Jyotish &amp; Chaldean Numerology.
+                Welcome to <strong>{TATHASTU_APP_NAME}</strong> — the complete Spiritual &amp; Data-Driven Mystical Alignment Platform created by <strong>Healer Ddeepak Jain</strong>. Synchronize your Name, Mobile Number, Career Path, Marriage Compatibility, <strong>Parivar 9-Chakra Milan</strong>, <strong>Business Partner Milan</strong>, <strong>Staff / Servant / Employee Milan (Money, Loyalty &amp; Trust Audit)</strong>, Daily Personalized Forecast, Auspicious Choghadiya &amp; Direct WhatsApp Alerts — in <strong>English, Hindi &amp; 10+ Native Indian Languages</strong>.
               </p>
             </div>
 
@@ -1508,19 +1511,19 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
       {/* HEALER DDEEPAK JAIN INTRODUCTION, 6 CORE MISSION PILLARS & FAMILY BENEFITS (PUBLIC LOGIN + INTRO PAGE) */}
       <HealerDeepakJainMissionShowcase isPublicLanding />
 
-      {/* 1. WHAT YOU WILL GET IN THIS APP (COMPLETE USES & 18-CHAPTER SPIRITUAL MODULES) */}
+      {/* 1. WHAT YOU WILL GET IN THIS APP (COMPLETE KEY FEATURES & LATEST UPDATES) */}
       <div className="space-y-4">
         <div className="bg-slate-900/95 border border-amber-500/35 rounded-3xl p-6 sm:p-8 space-y-5 shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-500/20 pb-4">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
-                Complete App Uses &amp; Spiritual Capabilities • इस ऐप में आपको क्या-क्या मिलेगा
+                Complete Key Features &amp; Latest Spiritual Capabilities • इस ऐप के प्रमुख फीचर्स एवं नई सुविधाएं
               </span>
               <h2 className="font-serif text-xl sm:text-2xl font-bold text-amber-100 mt-0.5">
-                What You Will Get Inside {TATHASTU_BRAND_NAME}
+                Key Features Inside {TATHASTU_BRAND_NAME}
               </h2>
               <p className="text-xs text-amber-200/80 mt-1">
-                Every profile receives real-time Vedic &amp; Chaldean calculations, a complete 38-page A4 printable spiritual report, and daily Good/Bad time notifications across Mobile, Tablet, Laptop, and Desktop.
+                Every profile receives real-time Vedic &amp; Chaldean calculations, Parivar, Business Partner &amp; Staff/Servant/Employee Milan, a complete print-ready A4 Spiritual Dossier in 11+ Indian Languages, and daily Personalized Forecast + Choghadiya WhatsApp updates across Mobile, Tablet, Laptop, and Desktop.
               </p>
             </div>
           </div>
@@ -1528,59 +1531,97 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
               {
-                icon: Flame,
-                title: '1. Real-Time Name Spelling Verifier & 3-Way Comparison',
-                desc: 'Test any name spelling in real time, compare your Original Name vs Selected Name A & Selected Name B (Losses vs Benefits), and apply the chosen name across your entire profile & career blueprint.',
+                icon: Briefcase,
+                highlightBadge: 'KEY HIGHLIGHT • BUSINESS',
+                title: '1. Business Partner Milan (Money, Loyalty, Trust & Clash Audit)',
+                desc: 'Dedicated non-family business compatibility engine evaluating Capital & Money Flow, Loyalty, Trust, Role Synergy, Enemy Number & Enemy Planet Clashes, Written Contract safeguards, and Business Harmony % with office Vastu & chakra remedies.',
               },
               {
-                icon: Phone,
-                title: '2. Advance Mobile Number Frequency & Triad Audit',
-                desc: 'Test any 10-digit mobile number with real-time Cosmic Harmony Index %, compare Original Number vs Selected Number A & B (Losses vs Gains), and audit all 9 adjacent digit pairs.',
-              },
-              {
-                icon: Sparkles,
-                title: '3. Universal Numeric Verifier & Self-Calculation Guide',
-                desc: 'Step-by-step Chaldean & digit calculation formula so clients can self-calculate and verify their best Vehicle Number, Flat/House/Plot Number, Bank Account & Business/Brand Name.',
+                icon: Users,
+                highlightBadge: 'KEY HIGHLIGHT • STAFF & WORKFORCE',
+                title: '2. Staff / Servant / Employee Milan (Money Honesty, Loyalty & Trust)',
+                desc: 'Specialized audit for domestic servants, office staff, drivers, accountants, managers, and workers—calculating Money Honesty %, Loyalty %, Trust & Boundary Score, Enemy Planet/Number Clashes, and Non-Family Harmony % without mixing them into family harmony.',
               },
               {
                 icon: HeartHandshake,
-                title: '4. 36-Guna Partner Milan & 9-Chakra Marriage Remedies',
-                desc: 'Complete Ashtakoot Guna Milan, post-marriage 9-Chakra alignment analysis (#1 Earth Star to #9 Soul Star), and targeted spiritual remedies clearly prescribed for Groom, Bride, and Both.',
+                highlightBadge: '9-CHAKRA FAMILY & MARRIAGE',
+                title: '3. 36-Guna Partner Milan & Parivar 9-Chakra Family Harmony',
+                desc: 'Complete Ashtakoot 36-Guna Marriage Milan plus multi-member Parivar Milan across all 9 Chakras (#1 Earth Star to #9 Soul Star), showing separate Family Harmony % and targeted remedies for Groom, Bride, Parents, Children, and Relatives.',
+              },
+              {
+                icon: Compass,
+                highlightBadge: 'DIRECT WHATSAPP FORECAST',
+                title: '4. Personalized Daily Forecast, Choghadiya & Direct WhatsApp Hub',
+                desc: 'Live Choghadiya (Rahu Kaal excluded), Today’s Success Score %, Lucky Numbers, Auspicious Power Window, Personalized Day Lucky Colour & Direction, Siddhi Mantra, Peak Power Day This Week (% Decision Index), and Career/Love/Vitality %—sent in 1 click on WhatsApp.',
+              },
+              {
+                icon: Flame,
+                title: '5. Real-Time Name Spelling Verifier & 3-Way Comparison',
+                desc: 'Test any name spelling in real time, compare Original Name vs Selected Name A & Selected Name B (Losses vs Benefits), and apply your chosen spelling across your entire profile, career blueprint, and A4 PDF dossier.',
+              },
+              {
+                icon: Phone,
+                title: '6. Advance Mobile Number Frequency, Triad & Lo Shu Audit',
+                desc: 'Audit any 10-digit mobile number with real-time Cosmic Harmony Index %, compare Original vs Selected Number A & B (Losses vs Gains), decode all 9 adjacent digit pairs, and inspect missing/repeated Lo Shu planes.',
+              },
+              {
+                icon: Sparkles,
+                title: '7. Universal Numeric Verifier & Self-Calculation Guide',
+                desc: 'Step-by-step Chaldean & digit calculation formula so clients can self-verify their luckiest Vehicle Number, Flat/House/Plot Number, Bank Account Number, and Business/Brand Name.',
               },
               {
                 icon: Bell,
-                title: '5. Complete Vedic Maha Dasha Timeline (Past, Present & Future)',
-                desc: 'Exact planetary Maha Dasha cycles from Birth Year onward—clearly highlighting Completed Past Cycles, Active Present Cycle, and Upcoming Future Cycles with detailed life predictions.',
+                title: '8. Dual Maha Dasha (120-Yr Parashari + 45-Yr Vedic Numerology)',
+                desc: 'Complete Past, Active Present, and Upcoming Future planetary Maha Dasha timelines combining 120-Year Parashari Vimshottari Dasha and 45-Year Vedic Numerology Dasha with exact period remedies.',
               },
               {
                 icon: Sun,
-                title: '6. Personalized Yoga Asanas, Pranayama & Multi-Faith Remedies',
-                desc: 'Visual Yoga Posture Card Gallery tailored to your birth chart & selected health concerns, plus Vedic, Lal Kitab, Jain, Islamic, Christian, Sikh & Buddhist remedial blueprints.',
+                title: '9. Personalized Yoga Asanas, Pranayama & Multi-Faith Remedies',
+                desc: 'Visual Yoga Posture Gallery tailored to your birth chart & health concerns, plus authentic Vedic, Lal Kitab, Jain, Islamic, Christian, Sikh & Buddhist remedial blueprints and Rudraksha/Gemstone prescriptions.',
               },
               {
                 icon: Calendar,
-                title: '7. All-India Festivals (2026–2030) & Daily Choghadiya Muhurat',
-                desc: '5-year Vikram Samvat pan-India festival directory with personalized Best Puja Muhurat, Bhadra/Rahu Kaal avoidance windows, and 6 daily push/WhatsApp alerts.',
+                title: '10. All-India Festivals (2026–2030) & Daily Auspicious Muhurat',
+                desc: '5-year Vikram Samvat pan-India festival directory with personalized Best Puja Muhurat, Bhadra/Rahu Kaal avoidance windows, live planetary Hora, and 6 daily automated notifications.',
               },
               {
-                icon: Volume2,
-                title: '8. Daily Personalized Vedic Mantras & Planetary Transits',
-                desc: 'Tailored Beej & Vedic mantras with audio pronunciation & japa counter, calibrated to your Mulank, Bhagyank, and live Gochar planetary transits.',
+                icon: Languages,
+                highlightBadge: '11+ INDIAN LANGUAGES',
+                title: '11. 11+ Native Indian Languages (App, Print & PDF Reports)',
+                desc: 'Switch seamlessly between English, Hinglish, Hindi, Marathi, Gujarati, Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam, Odia, and Assamese with spelling-verified native translation and crisp regional Noto Sans PDF fonts.',
               },
               {
                 icon: ShieldCheck,
-                title: '9. 38-Page A4 Spiritual Dossier (PDF Download & WhatsApp Share)',
-                desc: 'Generate a print-ready 38-page A4 Spiritual PDF Report with Sacred Shree Yantra plates, Healer white-label branding, zero blank space, and 1-click WhatsApp sharing.',
+                title: '12. Crisp Multi-Page A4 Spiritual Dossier (PDF & Healer White-Label)',
+                desc: 'Generate high-resolution, print-ready A4 Spiritual PDF Reports with Sacred Shree Yantra plates, Parivar/Business/Staff sections, Healer white-label branding & logo, QR deep links, and 1-click WhatsApp delivery.',
               },
             ].map((feature, idx) => {
               const Icon = feature.icon;
+              const isHighlighted = Boolean(feature.highlightBadge);
               return (
                 <div
                   key={idx}
-                  className="rounded-2xl border border-amber-500/25 bg-slate-950/90 p-4 space-y-2 shadow-md"
+                  className={`rounded-2xl border p-4 space-y-2 shadow-md transition-all ${
+                    isHighlighted
+                      ? 'border-amber-400/65 bg-gradient-to-br from-amber-950/35 via-slate-950 to-slate-950 ring-1 ring-amber-400/25'
+                      : 'border-amber-500/25 bg-slate-950/90'
+                  }`}
                 >
-                  <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
-                    <Icon className="w-4 h-4" />
+                  <div className="flex items-center justify-between gap-2">
+                    <div
+                      className={`w-9 h-9 rounded-xl border flex items-center justify-center ${
+                        isHighlighted
+                          ? 'bg-amber-500/25 border-amber-400/60 text-amber-300'
+                          : 'bg-amber-500/15 border-amber-500/30 text-amber-400'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    {feature.highlightBadge && (
+                      <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/50 text-[9px] font-black uppercase tracking-wider text-amber-300">
+                        {feature.highlightBadge}
+                      </span>
+                    )}
                   </div>
                   <h3 className="font-serif text-sm sm:text-base font-bold text-amber-100">{feature.title}</h3>
                   <p className="text-xs text-slate-300 leading-relaxed">{feature.desc}</p>
@@ -1599,23 +1640,23 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
             <span>Why This App Is Important for Clients &amp; Families</span>
           </div>
           <h3 className="font-serif text-lg sm:text-xl font-bold text-amber-100">
-            How Clients Benefit in Daily Life, Career, Health &amp; Finance
+            How Clients Benefit in Daily Life, Business, Staff &amp; Family Harmony
           </h3>
           <p className="text-xs text-slate-300 leading-relaxed">
-            In Vedic and Chaldean science, every letter of your name and every digit of your mobile, vehicle, house, and brand emits a specific planetary frequency. When these vibrations clash with your birth Mulank (Driver) and Bhagyank (Conductor), you face repeated delays, financial blockages, health stress, or relationship friction.
+            In Vedic and Chaldean science, every letter of your name, every digit of your mobile, and every person you partner with or hire carries a planetary frequency. Aligning your Name, Mobile, Family, Business Partners, and Staff/Servants/Employees eliminates hidden leaks, delays, and stress.
           </p>
           <ul className="space-y-2 text-xs text-amber-100/90">
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span><strong>Verify Business Partners &amp; Staff/Servants/Employees Before Trusting Money:</strong> Check Money Honesty %, Loyalty %, Trust Score, and Enemy Number/Planet clashes for every Business Partner or Staff/Worker separately from your Family Harmony %.</span>
+            </li>
             <li className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               <span><strong>Identify Hidden Losses &amp; Unlock Benefits:</strong> Clearly see what drawbacks your original name or mobile number carried and how Selected Name A/B or Mobile A/B transforms your career, business, and peace of mind.</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span><strong>Self-Calculate Before You Buy or Register:</strong> Use the built-in step-by-step Chaldean formula to verify any new car number, flat/plot number, bank account, or company brand name yourself.</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span><strong>Daily Auspicious Timing &amp; Health Sadhana:</strong> Act only during your personalized Shubh Choghadiya &amp; Hora, avoid Rahu Kaal, and practice visual Yoga Asanas &amp; Pranayama tailored to your health concerns.</span>
+              <span><strong>Daily Personalized Forecast, Lucky Colour &amp; Direction + 11+ Indian Languages:</strong> Receive Today’s Success Score %, Peak Power Day, Lucky Colour &amp; Direction, Choghadiya, and Career/Love/Vitality % in your preferred Indian language.</span>
             </li>
           </ul>
         </div>
@@ -1629,7 +1670,7 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
             How Healers Scale Their Practice with 100% White-Label Branding
           </h3>
           <p className="text-xs text-slate-300 leading-relaxed">
-            Preparing a comprehensive numerology, astro-vastu, mobile audit, 7-chakra marriage, and yoga remedy dossier manually takes hours per client. This platform automates the entire calculation and report generation process in seconds with complete mathematical precision.
+            Preparing a comprehensive numerology, astro-vastu, mobile audit, 9-chakra marriage &amp; parivar milan, business partner &amp; staff/employee audit, and yoga remedy dossier manually takes hours per client. This platform automates every calculation and multilingual PDF report in seconds.
           </p>
           <ul className="space-y-2 text-xs text-emerald-100/90">
             <li className="flex items-start gap-2">
@@ -1638,11 +1679,11 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span><strong>Instant 38-Page A4 PDF Dossiers &amp; 1-Click WhatsApp Delivery:</strong> Generate high-resolution, print-ready spiritual reports and send daily personalized Good/Bad time alerts directly to your clients on WhatsApp.</span>
+              <span><strong>1-Click Multilingual A4 PDF &amp; Rich Direct WhatsApp Delivery:</strong> Generate spelling-verified PDF dossiers in 11+ Indian languages and dispatch daily Auspicious Time (Choghadiya + Personalized Forecast + Lucky Colour &amp; Direction) or Day-According Remedies directly to clients on WhatsApp.</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span><strong>Cumulative Profile Plans:</strong> Upgrade seamlessly from 10 to 25 or 50+ profiles—new plan quotas automatically add to your existing client profiles without losing any saved data.</span>
+              <span><strong>Cumulative Profile Plans &amp; Complete Business/Staff Audits:</strong> Offer high-value Business Partner Milan and Staff/Servant/Employee Trust &amp; Loyalty consultations while seamlessly upgrading profile quotas without losing saved data.</span>
             </li>
           </ul>
         </div>
@@ -1658,31 +1699,31 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
             Frequently Asked Questions for Clients &amp; Spiritual Healers
           </h2>
           <p className="text-xs text-amber-200/80 mt-1">
-            Everything you need to know about registration, payment plans, name &amp; mobile selection, healer branding, and A4 PDF report downloads.
+            Everything you need to know about registration, Business Partner &amp; Staff/Servant/Employee Milan, multilingual Indian PDF reports, Direct WhatsApp forecasts, and healer branding.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[
             {
-              q: 'Q1. How do I register and activate my Client or Healer account?',
-              a: 'Select "Client Sign-Up" or "Healer Sign-Up", fill in your details, choose your preferred subscription plan, and click Register to confirm your plan and unlock your dashboard immediately.',
+              q: 'Q1. How do Business Partner Milan and Staff / Servant / Employee Milan work inside Parivar Milan?',
+              a: 'Inside the Parivar Milan module, you can add Family members, Business Partners, or Staff/Servants/Employees under dedicated heads. Business Partners and Staff/Workers are evaluated separately from Family Harmony % with dedicated Money Honesty %, Loyalty %, Trust Score, Enemy Number & Enemy Planet Clash checks, and practical workplace/home boundary remedies.',
             },
             {
-              q: 'Q2. How does the Real-Time Name Spelling & 3-Way Comparison work?',
-              a: 'Inside the Name Corrector module, you can type and test any name spelling in real time. Save up to two candidate spellings (Selected Name A & Selected Name B) to view a side-by-side comparison with your Original Name (showing what loss the old spelling caused vs. what benefits the new spelling brings). Clicking "Apply to My Profile" updates your entire profile, career alignment, aura remedies, and PDF report to the newly selected name.',
+              q: 'Q2. What details are sent in the 1-Click Direct WhatsApp Auspicious Time message?',
+              a: 'The Auspicious Time Direct WhatsApp button sends the selected day’s Shubh Choghadiya, Brahma/Abhijit Muhurat, and Rahu Kaal avoidance window along with Today’s Personalized Daily Forecast—including Success Score %, Lucky Numbers, Auspicious Power Window, Personalized Day Lucky Colour & Direction, Siddhi Mantra, Peak Power Day This Week (% Decision Index), and Career, Love & Vitality % details.',
             },
             {
-              q: 'Q3. Can I also test and compare different Mobile Numbers before changing my SIM?',
-              a: 'Yes! In the Mobile Number Auditor, you can test any 10-digit mobile number frequency in real time with its Cosmic Harmony Index %, compare your Original Mobile Number with Selected Number A and Selected Number B (Losses vs Benefits), and apply the final selected number to update all calculations across your report.',
+              q: 'Q3. Can I use the app and generate PDF reports in Hindi or other Indian regional languages?',
+              a: 'Yes! Switch the language selector to Hindi, Marathi, Gujarati, Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam, Odia, or Assamese. The live interface, WhatsApp messages, Print Preview, and exported A4 PDF reports automatically render in clean, spelling-verified native text with crisp regional fonts.',
             },
             {
-              q: 'Q4. Whose Healer Name and contact details appear on the exported A4 PDF Report?',
+              q: 'Q4. How do the Real-Time Name Spelling & Mobile Number 3-Way Comparisons work?',
+              a: 'In both Name Corrector and Mobile Auditor, you can test unlimited candidates in real time, save Selected Option A & B alongside your Original Name/Mobile to compare Losses vs. Benefits, and click "Apply to My Profile" to update all calculations and your A4 PDF dossier automatically.',
+            },
+            {
+              q: 'Q5. Whose Healer Name and contact details appear on the exported A4 PDF Report?',
               a: 'If a Spiritual Healer creates a client profile under their Healer Portal, that Healer’s own Name, Clinic Brand, Logo, and Contact/Social details appear on every page and footer of the report. If a Client creates their own profile directly or if Master Admin creates it, the default Master Healer name (Deepak Jain • Tathastu The Divine Light) is displayed.',
-            },
-            {
-              q: 'Q5. How can a Client calculate their own Lucky Vehicle, Flat, Plot, or Brand Number?',
-              a: 'The Universal Numeric Verifier includes a complete step-by-step Chaldean Letter-to-Number Chart (1 to 8) and digit reduction guide. Clients can see the exact letter + digit addition formula and test unlimited vehicle plates, house/flat numbers, bank account numbers, and business/brand names.',
             },
             {
               q: 'Q6. How do I get the official TATHASTU NUMEROLOGY App Download Link or QR Code?',

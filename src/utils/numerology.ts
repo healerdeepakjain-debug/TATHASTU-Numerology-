@@ -52,6 +52,7 @@ export const PLANETARY_PROFILES: Record<number, PlanetaryInfo> = {
     gemstone: 'Ruby (Manikya)',
     metal: 'Copper / Gold',
     luckyColor: 'Ruby Red, Golden Amber, Deep Orange',
+    luckyDirection: 'East (Purva)',
     luckyDays: ['Sunday', 'Monday', 'Thursday'],
     beejMantra: 'Om Hram Hreem Hroum Sah Suryaya Namah',
     soundFrequencyHz: '126.22 Hz (Solar Prana) & 528 Hz (Solfeggio Vitality)',
@@ -71,6 +72,7 @@ export const PLANETARY_PROFILES: Record<number, PlanetaryInfo> = {
     gemstone: 'Natural Pearl (Moti)',
     metal: 'Silver',
     luckyColor: 'Pristine White, Cream, Silver, Pale Green',
+    luckyDirection: 'North-West (Vayavya)',
     luckyDays: ['Monday', 'Sunday', 'Friday'],
     beejMantra: 'Om Shram Shreem Shroum Sah Chandraya Namah',
     soundFrequencyHz: '210.42 Hz (Synodic Moon) & 639 Hz (Emotional Peace)',
@@ -90,6 +92,7 @@ export const PLANETARY_PROFILES: Record<number, PlanetaryInfo> = {
     gemstone: 'Yellow Sapphire (Pukhraj)',
     metal: 'Gold / Brass',
     luckyColor: 'Bright Yellow, Saffron, Golden Ochre',
+    luckyDirection: 'North-East (Ishanya)',
     luckyDays: ['Thursday', 'Tuesday', 'Sunday'],
     beejMantra: 'Om Gram Greem Groum Sah Gurave Namah',
     soundFrequencyHz: '183.58 Hz (Jupiterian Grace) & 432 Hz / 852 Hz (Wisdom)',
@@ -109,6 +112,7 @@ export const PLANETARY_PROFILES: Record<number, PlanetaryInfo> = {
     gemstone: 'Hessonite Garnet (Gomed)',
     metal: 'Alloy / Mixed metals',
     luckyColor: 'Electric Blue, Smoky Grey, Metallic Bronze',
+    luckyDirection: 'South-West (Nairutya)',
     luckyDays: ['Saturday', 'Sunday', 'Monday'],
     beejMantra: 'Om Bhram Bhreem Bhroum Sah Rahave Namah',
     soundFrequencyHz: '207.36 Hz (Nodal Grounding) & 396 Hz / 741 Hz (Aura Detox)',
@@ -128,6 +132,7 @@ export const PLANETARY_PROFILES: Record<number, PlanetaryInfo> = {
     gemstone: 'Emerald (Panna)',
     metal: 'Bronze / Brass',
     luckyColor: 'Emerald Green, Mint, Jade, Turquoise',
+    luckyDirection: 'North (Uttara)',
     luckyDays: ['Wednesday', 'Friday', 'Thursday'],
     beejMantra: 'Om Bram Breem Broum Sah Budhaya Namah',
     soundFrequencyHz: '141.27 Hz (Mercurial Intellect) & 741 Hz (Throat Expression)',
@@ -147,6 +152,7 @@ export const PLANETARY_PROFILES: Record<number, PlanetaryInfo> = {
     gemstone: 'Diamond / White Zircon (Heera)',
     metal: 'Silver / Platinum',
     luckyColor: 'Diamond White, Rose Pink, Pastel Blue, Silver',
+    luckyDirection: 'South-East (Agneya)',
     luckyDays: ['Friday', 'Wednesday', 'Saturday'],
     beejMantra: 'Om Dram Dreem Droum Sah Shukraya Namah',
     soundFrequencyHz: '221.23 Hz (Venusian Magnetism) & 639 Hz (Heart & Luxury)',
@@ -166,6 +172,7 @@ export const PLANETARY_PROFILES: Record<number, PlanetaryInfo> = {
     gemstone: "Cat's Eye (Vaidurya)",
     metal: 'Silver / White metals',
     luckyColor: 'Smoky Grey, Sea Green, Light Yellow, White',
+    luckyDirection: 'North-East (Ishanya — Spiritual Axis)',
     luckyDays: ['Tuesday', 'Thursday', 'Sunday'],
     beejMantra: 'Om Sram Sreem Sroum Sah Ketave Namah',
     soundFrequencyHz: '136.10 Hz (Sacred Om Year) & 852 Hz / 963 Hz (Crown Awakening)',
@@ -185,6 +192,7 @@ export const PLANETARY_PROFILES: Record<number, PlanetaryInfo> = {
     gemstone: 'Blue Sapphire (Neelam) / Amethyst',
     metal: 'Iron / Dark Steel',
     luckyColor: 'Deep Navy Blue, Charcoal, Royal Purple, Black',
+    luckyDirection: 'West (Paschim)',
     luckyDays: ['Saturday', 'Friday', 'Wednesday'],
     beejMantra: 'Om Pram Preem Proum Sah Shanaischaraya Namah',
     soundFrequencyHz: '147.85 Hz (Saturnian Grounding) & 174 Hz / 396 Hz (Root Shield)',
@@ -204,6 +212,7 @@ export const PLANETARY_PROFILES: Record<number, PlanetaryInfo> = {
     gemstone: 'Red Coral (Moonga)',
     metal: 'Copper',
     luckyColor: 'Crimson Red, Scarlet, Coral, Maroon',
+    luckyDirection: 'South (Dakshin)',
     luckyDays: ['Tuesday', 'Sunday', 'Thursday'],
     beejMantra: 'Om Kram Kreem Kroum Sah Bhaumaya Namah',
     soundFrequencyHz: '144.72 Hz (Martian Courage) & 285 Hz / 528 Hz (Vitality Shield)',
@@ -1607,7 +1616,10 @@ export function getDailyPanchang(dateObj: Date = new Date(), mulank: number, bha
       : `Routine execution advised during ${currentHora} Hora; chant your Beej Mantra before high-stakes decisions.`;
 
   const affirmation = `I am aligned with the supreme cosmic grace of ${PLANETARY_PROFILES[mulank]?.planet || 'Surya'} and ${PLANETARY_PROFILES[bhagyank]?.planet || 'Brihaspati'}; abundance, health, and dharmic victory flow to me effortlessly.`;
-  const luckyColor = PLANETARY_PROFILES[mulank]?.luckyColor || 'Golden Amber';
+  const dayPlanetProfile = PLANETARY_PROFILES[personalDayNumber] || PLANETARY_PROFILES[mulank] || PLANETARY_PROFILES[1];
+  const luckyColor = dayPlanetProfile.luckyColor || 'Golden Amber';
+  const primaryLuckyColor = luckyColor.split(',')[0]?.trim() || luckyColor;
+  const luckyDirection = dayPlanetProfile.luckyDirection || 'East (Purva)';
 
   return {
     date: ist.isoDate,
@@ -1634,6 +1646,9 @@ export function getDailyPanchang(dateObj: Date = new Date(), mulank: number, bha
     luckyColor,
     luckyColorToday: luckyColor,
     todayLuckyColor: luckyColor,
+    primaryLuckyColor,
+    luckyDirection,
+    todayLuckyDirection: luckyDirection,
     todayBeejMantra: PLANETARY_PROFILES[currentLord]?.beejMantra || 'Om Namah Shivaya',
     dailyAffirmation: affirmation,
     affirmation,
@@ -1647,6 +1662,124 @@ export function getDailyPanchang(dateObj: Date = new Date(), mulank: number, bha
       : activeChoghadiya.quality === 'Neutral/Travel'
       ? 70
       : 42,
+  };
+}
+
+export interface PersonalizedDayForecast {
+  index: number;
+  dateString: string;
+  fullDateLabel: string;
+  shortDate: string;
+  dayName: string;
+  personalDay: number;
+  dayPlanet: string;
+  decisionIndex: number;
+  careerScore: number;
+  loveScore: number;
+  healthScore: number;
+  luckyHours: string;
+  luckyColor: string;
+  luckyColorFull: string;
+  luckyDirection: string;
+  luckyNumbers: number[];
+  mantra: string;
+  careerAdvice: string;
+  loveAdvice: string;
+  vitalityAdvice: string;
+}
+
+/**
+ * Shared single-source-of-truth engine for Today's Personalized Daily Forecast & 7-Day Cosmic Compass.
+ * Used by both WeeklyPredictions UI and Direct WhatsApp Auspicious Time dispatches so every score,
+ * lucky colour, lucky direction, siddhi mantra, peak power day, and life-dimension breakdown matches 100%.
+ */
+export function calculatePersonalizedDailyAndWeeklyForecast(
+  dob: string,
+  baseDate: Date = new Date()
+) {
+  const mulank = calculateMulank(dob);
+  const bhagyank = calculateBhagyank(dob);
+  const mulankData = PLANETARY_PROFILES[mulank] || PLANETARY_PROFILES[1];
+  const todayPanchang = getDailyPanchang(baseDate, mulank, bhagyank);
+
+  const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  const weeklyForecast: PersonalizedDayForecast[] = Array.from({ length: 7 }).map((_, idx) => {
+    const d = new Date(baseDate.getTime() + idx * 86400000);
+    const ist = getIstDateParts(d);
+    const dayName = daysOfWeek[ist.dayOfWeek] || 'Sunday';
+    const dateNum = ist.day;
+    const monthName = shortMonths[ist.month - 1] || 'Jan';
+
+    // Personal day number vibration (IST-consistent)
+    const universalDay = reduceToSingleDigit(dateNum + ist.month + reduceToSingleDigit(ist.year));
+    const personalDay = reduceToSingleDigit(universalDay + mulank + bhagyank);
+    const dayPlanet = PLANETARY_PROFILES[personalDay] || PLANETARY_PROFILES[1];
+    const dayPanchang = idx === 0 ? todayPanchang : getDailyPanchang(d, mulank, bhagyank);
+
+    // Compute scores
+    const isFriendly = mulankData.friendlyNumbers.includes(personalDay) || personalDay === mulank;
+    const baseScore = isFriendly ? 88 : personalDay === 8 || personalDay === 4 ? 62 : 75;
+
+    const careerScore = Math.min(98, baseScore + (idx % 3) * 4);
+    const loveScore = Math.min(95, baseScore + ((idx + 1) % 4) * 3);
+    const healthScore = Math.min(92, baseScore + ((idx + 2) % 3) * 2);
+    const decisionIndex = Math.round((careerScore + loveScore + healthScore) / 3);
+
+    const startH = 8 + ((idx * 2) % 6);
+    const endH = 10 + ((idx * 2) % 6);
+    const luckyHours = `${startH.toString().padStart(2, '0')}:30 - ${endH.toString().padStart(2, '0')}:30`;
+
+    return {
+      index: idx,
+      dateString: `${dayName}, ${monthName} ${dateNum}`,
+      fullDateLabel: `${dayName}, ${String(dateNum).padStart(2, '0')} ${monthName} ${ist.year}`,
+      shortDate: `${monthName} ${dateNum}`,
+      dayName,
+      personalDay,
+      dayPlanet: dayPlanet.planet || 'Sun',
+      decisionIndex,
+      careerScore,
+      loveScore,
+      healthScore,
+      luckyHours,
+      luckyColor: dayPlanet.luckyColor.split(',')[0]?.trim() || 'Gold',
+      luckyColorFull: dayPlanet.luckyColor || 'Golden Amber',
+      luckyDirection: dayPlanet.luckyDirection || 'East (Purva)',
+      luckyNumbers: dayPanchang.luckyNumbers,
+      mantra: dayPlanet.beejMantra || 'Om Namah Shivaya',
+      careerAdvice:
+        personalDay === 1 || personalDay === 5
+          ? 'Exceptional day for executive negotiations, pitch meetings, and closing high-value commercial deals.'
+          : personalDay === 3
+          ? 'Wisdom flows freely. Superb for consulting, teaching, legal review, and long-term strategic planning.'
+          : personalDay === 6
+          ? 'Diplomacy and luxury flourish. Good for marketing, creative arts, and client hospitality.'
+          : 'Focus on systematic completion of pending backlog; avoid starting risky speculative ventures.',
+      loveAdvice:
+        personalDay === 6 || personalDay === 2
+          ? 'Deep emotional warmth and romance. Ideal for celebrating milestones with your partner.'
+          : personalDay === 3 || personalDay === 9
+          ? 'Generous and passionate communication. Express appreciation openly to strengthen domestic harmony.'
+          : 'Calm, steady companionship. Give each other space for personal spiritual reflections.',
+      vitalityAdvice:
+        healthScore >= 80
+          ? 'High pranic vitality. Engage in outdoor exercise and deep yogic pranayama.'
+          : 'Pace your physical exertion; stay well-hydrated and favor light warm Ayurvedic meals.',
+    };
+  });
+
+  const todayForecast = weeklyForecast[0];
+  const peakDay = [...weeklyForecast].sort((a, b) => b.decisionIndex - a.decisionIndex)[0];
+
+  return {
+    mulank,
+    bhagyank,
+    todayPanchang,
+    weeklyForecast,
+    todayForecast,
+    peakDay,
   };
 }
 

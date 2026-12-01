@@ -52,6 +52,7 @@ export interface PlanetaryInfo {
   gemstone: string;
   metal: string;
   luckyColor: string;
+  luckyDirection: string;
   luckyDays: string[];
   beejMantra: string;
   soundFrequencyHz?: string;

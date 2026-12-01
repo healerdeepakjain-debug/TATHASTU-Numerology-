@@ -11,6 +11,7 @@
   body {
     background-color: #020617;
     color: #f8fafc;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Oriya', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
@@ -915,7 +916,7 @@ body .a4-sheet-page table {
    ============================================================================ */
 .a4-sheet-page,
 .a4-pdf-capture-mode .a4-sheet-page {
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Oriya', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-weight: 500;
   letter-spacing: 0.004em;
   -webkit-font-smoothing: antialiased;
@@ -937,7 +938,7 @@ body .a4-sheet-page table {
 .a4-sheet-page h1,
 .a4-sheet-page h2,
 .a4-sheet-page h3 {
-  font-family: 'Cinzel', 'Plus Jakarta Sans', 'Noto Sans Devanagari', Georgia, serif !important;
+  font-family: 'Cinzel', 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Oriya', Georgia, serif !important;
   letter-spacing: 0.015em;
   font-weight: 800;
 }
@@ -945,20 +946,20 @@ body .a4-sheet-page table {
 .a4-sheet-page .font-serif,
 .a4-sheet-page h4,
 .a4-sheet-page h5 {
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Oriya', -apple-system, BlinkMacSystemFont, sans-serif !important;
   letter-spacing: 0.008em;
   font-weight: 700;
 }
 
 .a4-sheet-page .font-mono {
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif !important;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Oriya', sans-serif !important;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 
 /* Crisp, comfortable editorial reading size with sharp line metrics */
 .a4-sheet-page .a4-page-main-content {
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Oriya', -apple-system, BlinkMacSystemFont, sans-serif !important;
   font-size: 11.8px !important;
   line-height: 1.42 !important;
   font-weight: 500;
@@ -1019,7 +1020,7 @@ body .a4-sheet-page table {
 }
 
 .a4-sheet-page .a4-page-main-content table th {
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif !important;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Oriya', sans-serif !important;
   font-size: 11.8px !important;
   line-height: 1.28 !important;
   font-weight: 800 !important;
@@ -1040,7 +1041,7 @@ body .a4-sheet-page table {
 
 .a4-sheet-page .a4-page-main-content .a4-index-table-head,
 .a4-sheet-page .a4-page-main-content .a4-index-table-head * {
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif !important;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Oriya', sans-serif !important;
   font-size: 12.2px !important;
   line-height: 1.25 !important;
   font-weight: 800 !important;

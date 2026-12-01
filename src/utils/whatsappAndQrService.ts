@@ -18,6 +18,7 @@ import {
   analyzeMobileNumber,
   getDailyPanchang,
   calculateCompatibility,
+  calculatePersonalizedDailyAndWeeklyForecast,
 } from './numerology';
 import { calculateVedicAstrologyFromBirth } from './astrologyAndCities';
 import { getBestUpcomingEventsNext12Months } from '../components/CosmicCalendar';
@@ -26,7 +27,7 @@ import { generateAdvanceMobileReport } from './advanceMobileReport';
 import { SANSKRit_BEEJ_DEVANAGARI } from '../components/DailyMantras';
 import {
   getCurrentLanguage,
-  translateMultilineBlock,
+  translateMultilineBlockAsync,
   validateAndNormalizeLocaleText,
 } from './i18n';
 
@@ -186,7 +187,21 @@ export function buildClientStatusAndAuspiciousUpdateBlock(profile: AstroProfileR
   const bPlanet = PLANETARY_PROFILES[b] || PLANETARY_PROFILES[9];
   const nameAnalysis = analyzeName(profile.name, m, b);
   const mobileAnalysis = analyzeMobileNumber(profile.mobile || '', m, b);
-  const panchang = getDailyPanchang(new Date(), m, b);
+  const {
+    todayPanchang: panchang,
+    todayForecast,
+    peakDay,
+  } = calculatePersonalizedDailyAndWeeklyForecast(profile.dob, new Date());
+  const advReport = generateAdvanceMobileReport(
+    profile.dob,
+    profile.mobile || '8899444444',
+    m,
+    b,
+    profile.tob || '09:30',
+    profile.lat ?? 28.6139,
+    profile.lng ?? 77.209
+  );
+  const lifeLuckyColoursText = advReport.luckyColours.join(', ');
 
   // Start 12-month validity from Today's Report Creation Date
   const startDate = new Date();
@@ -216,11 +231,28 @@ export function buildClientStatusAndAuspiciousUpdateBlock(profile: AstroProfileR
   ];
 
   const auspiciousTimeSummary = [
-    `⏰ *LIVE AUSPICIOUS TIME & RAHU KAAL UPDATE (${panchang.dateStr} IST):*`,
-    `• Good Time (Rahu Kaal Excluded): *${goodSlots || panchang.auspiciousTimings.join(', ')}*`,
+    `⏰ *LIVE AUSPICIOUS TIME, CHOGHADIYA & RAHU KAAL (${panchang.dateStr} IST):*`,
+    `• Good Time Choghadiya (Rahu Kaal Excluded): *${goodSlots || panchang.auspiciousTimings.join(', ')}*`,
     `• Bad Time to Avoid (Rahu Kaal): *${panchang.rahuKaalWindow.start} – ${panchang.rahuKaalWindow.end} IST*`,
-    `• Active Planetary Hora: *${panchang.currentHora}* | Lucky Color: *${panchang.luckyColor}*`,
-    `• Daily Vedic Planetary Mantra: *"${panchang.todayBeejMantra}"*`,
+    `• Active Planetary Hora: *${panchang.currentHora}* | Current Choghadiya: *${panchang.currentChoghadiya.name}*`,
+    ``,
+    `🌟 *TODAY'S PERSONALIZED DAILY FORECAST (${todayForecast.dateString}):*`,
+    `• Personal Day Vibration: *${todayForecast.personalDay} (${todayForecast.dayPlanet})*`,
+    `• Today's Success Score: *${todayForecast.decisionIndex}%*`,
+    `• Today's Lucky Numbers: *${panchang.luckyNumbers.join(', ')}*`,
+    `• Auspicious Power Window: *${todayForecast.luckyHours}*`,
+    `• Personalized Day Colour: *${todayForecast.luckyColor}* (${todayForecast.luckyColorFull})`,
+    `• Lucky Direction: *${todayForecast.luckyDirection}*`,
+    `• Today's Siddhi Mantra: *"${todayForecast.mantra}"* (Chant 27 or 108 times)`,
+    `• Peak Power Day This Week: *${peakDay.dateString}* (*${peakDay.decisionIndex}% Decision Index*)`,
+    ``,
+    `🎨 *LIFE LUCKY COLOUR:*`,
+    `• *${lifeLuckyColoursText}*`,
+    ``,
+    `📈 *DAILY LIFE ENERGY BREAKDOWN:*`,
+    `• Career & Commerce (*${todayForecast.careerScore}%*): ${todayForecast.careerAdvice}`,
+    `• Love & Family Bond (*${todayForecast.loveScore}%*): ${todayForecast.loveAdvice}`,
+    `• Vitality & Prana (*${todayForecast.healthScore}%*): ${todayForecast.vitalityAdvice}`,
     `• Personal Mulank & Bhagyank Mantra: *"${mPlanet.beejMantra}"* & *"${bPlanet.beejMantra}"* (108x)`,
   ];
 
@@ -248,8 +280,9 @@ export async function dispatchWhatsAppMessage(
   const targetPhone = formatIndianWhatsAppPhone(rawMobile);
   const config = loadWhatsAppApiConfig();
   const activeLang = getCurrentLanguage();
+  const translatedBlock = await translateMultilineBlockAsync(messageText, activeLang);
   const localizedMessage = validateAndNormalizeLocaleText(
-    translateMultilineBlock(messageText, activeLang),
+    translatedBlock,
     activeLang,
     { context: 'whatsapp' }
   ).sanitizedText;
@@ -498,17 +531,33 @@ export async function sendWhatsAppAuspiciousTimeUpdate(
 }
 
 /**
- * 4) TAB 1 — Focused WhatsApp: Auspicious Time & Lucky Colour of the Selected Day ONLY (Short & Clean)
+ * 4) TAB 1 — Focused WhatsApp: Auspicious Time (Choghadiya) + Today's Personalized Daily Forecast,
+ *    Personalized Lucky Colour & Direction, Siddhi Mantra, Peak Power Day This Week & Life Energy Breakdown
  */
 export async function sendWhatsAppAuspiciousTimeAndColor(
   profile: AstroProfileRecord,
   senderAccount: AccountRecord,
   targetDate?: Date
 ): Promise<{ ok: boolean }> {
-  const m = calculateMulank(profile.dob);
-  const b = calculateBhagyank(profile.dob);
   const dateToUse = targetDate || new Date();
-  const panchang = getDailyPanchang(dateToUse, m, b);
+  const {
+    mulank,
+    bhagyank,
+    todayPanchang: panchang,
+    todayForecast: forecast,
+    peakDay,
+  } = calculatePersonalizedDailyAndWeeklyForecast(profile.dob, dateToUse);
+  const advReport = generateAdvanceMobileReport(
+    profile.dob,
+    profile.mobile || '8899444444',
+    mulank,
+    bhagyank,
+    profile.tob || '09:30',
+    profile.lat ?? 28.6139,
+    profile.lng ?? 77.209
+  );
+  const lifeLuckyColoursText = advReport.luckyColours.join(', ');
+
   const dateLabel = dateToUse.toLocaleDateString('en-IN', {
     timeZone: 'Asia/Kolkata',
     weekday: 'long',
@@ -535,14 +584,30 @@ export async function sendWhatsAppAuspiciousTimeAndColor(
     `🕉️ *${brandTitle}*`,
     `Namaste *${profile.name}* Ji (${dateLabel})`,
     ``,
-    `⏰ *AUSPICIOUS TIME — ${dateLabel} (IST, Rahu Kaal Excluded):*`,
+    `⏰ *AUSPICIOUS TIME & CHOGHADIYA — ${dateLabel} (IST, Rahu Kaal Excluded):*`,
     `• Brahma Muhurat: ${panchang.brahmaMuhurat}`,
     `• Abhijit Muhurat: ${panchang.abhijitMuhurat}`,
     `• Shubh Choghadiya: ${auspiciousWindowText}`,
+    `• Active Hora: ${panchang.currentHora} | Choghadiya: ${panchang.currentChoghadiya.name}`,
     `• Avoid Rahu Kaal: ${panchang.rahuKaalWindow.start} – ${panchang.rahuKaalWindow.end} IST`,
     ``,
-    `🎨 *LUCKY COLOUR TO WEAR (${dateLabel}):*`,
-    `• ${panchang.todayLuckyColor}`,
+    `🌟 *TODAY'S PERSONALIZED DAILY FORECAST (${forecast.dateString}):*`,
+    `• Personal Day Vibration: *${forecast.personalDay} (${forecast.dayPlanet})*`,
+    `• Today's Success Score: *${forecast.decisionIndex}%*`,
+    `• Today's Lucky Numbers: *${panchang.luckyNumbers.join(', ')}*`,
+    `• Auspicious Power Window: *${forecast.luckyHours}*`,
+    `• Personalized Day Colour: *${forecast.luckyColor}* (${forecast.luckyColorFull})`,
+    `• Lucky Direction: *${forecast.luckyDirection}*`,
+    `• Today's Siddhi Mantra: *"${forecast.mantra}"* (Chant 27 or 108 times)`,
+    `• Peak Power Day This Week: *${peakDay.dateString}* (*${peakDay.decisionIndex}% Decision Index*)`,
+    ``,
+    `🎨 *LIFE LUCKY COLOUR:*`,
+    `• *${lifeLuckyColoursText}*`,
+    ``,
+    `📊 *DAILY LIFE ENERGY BREAKDOWN (${forecast.dateString}):*`,
+    `• Career & Commerce (*${forecast.careerScore}%*): ${forecast.careerAdvice}`,
+    `• Love & Family Bond (*${forecast.loveScore}%*): ${forecast.loveAdvice}`,
+    `• Vitality & Prana (*${forecast.healthScore}%*): ${forecast.vitalityAdvice}`,
     ``,
     `Blessings,`,
     `*${healerSig}*`,

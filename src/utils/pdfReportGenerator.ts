@@ -8,6 +8,8 @@ import {
   getCurrentLanguage,
   translateTextForLanguage,
   deepTranslateReportPayload,
+  deepTranslateReportPayloadAsync,
+  ensureRegionalFontLoaded,
   validateAndNormalizeLocaleText,
   validateDynamicAiReportContent,
 } from './i18n';
@@ -502,7 +504,7 @@ function installUnicodeCanvasTextRenderer(
       return s.length * fontSizePt * 0.21;
     }
     const fontSizePx = fontSizePt * (96 / 72);
-    mCtx.font = `${isBold ? '700' : '500'} ${fontSizePx}px "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Mangal", sans-serif`;
+    mCtx.font = `${isBold ? '700' : '500'} ${fontSizePx}px "Noto Sans Devanagari", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Oriya", "Kohinoor Devanagari", "Nirmala UI", "Mangal", sans-serif`;
     const widthMm = mCtx.measureText(s).width * (25.4 / 96);
     if (UNICODE_TEXT_WIDTH_CACHE.size > 10000) {
       UNICODE_TEXT_WIDTH_CACHE.clear();
@@ -607,7 +609,7 @@ function installUnicodeCanvasTextRenderer(
     const isBold = String(fontObj?.fontStyle || '').toLowerCase().includes('bold');
     const fontPx = fontSizePt * 0.352778 * pxPerMm;
 
-    ctx.font = `${isBold ? '700' : '500'} ${fontPx}px "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Mangal", sans-serif`;
+    ctx.font = `${isBold ? '700' : '500'} ${fontPx}px "Noto Sans Devanagari", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Oriya", "Kohinoor Devanagari", "Nirmala UI", "Mangal", sans-serif`;
     ctx.fillStyle = `rgb(${currentRgb[0]}, ${currentRgb[1]}, ${currentRgb[2]})`;
     ctx.textBaseline = 'alphabetic';
     const align = options?.align || 'left';
@@ -6264,7 +6266,17 @@ export async function generateAndExport18PagePdf(
     ...ctx,
     aiReportSummary: resolvedAiSummary,
   };
-  const pages = build18PageMasterDossier(resolvedCtx);
+  const targetLang = ctx.language || getCurrentLanguage();
+  await ensureRegionalFontLoaded(targetLang).catch(() => {});
+  const rawPages = build18PageMasterDossier(resolvedCtx);
+  const pages =
+    targetLang !== 'en' && targetLang !== 'en-hi'
+      ? validateDynamicAiReportContent(
+          await deepTranslateReportPayloadAsync(rawPages, targetLang),
+          targetLang,
+          { context: 'report' }
+        )
+      : rawPages;
   const totalChapters = pages.length;
 
   const doc = new jsPDF({

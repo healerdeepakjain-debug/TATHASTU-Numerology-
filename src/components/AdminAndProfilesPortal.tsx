@@ -3087,7 +3087,7 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
                       <span>WhatsApp Client Messaging Hub (Auspicious Time &amp; Day-According Remedies)</span>
                     </h4>
                     <p className="text-xs text-slate-300">
-                      Tab 1 sends concise Auspicious Time &amp; Lucky Colour ONLY. Tab 2 sends Day-According Remedies covering Personal, Partner Milan &amp; Parivar Milan.
+                      Tab 1 sends Auspicious Time (Choghadiya &amp; Rahu Kaal) + Today&apos;s Personalized Daily Forecast (Success Score, Lucky Numbers, Power Window, Personalized Lucky Colour &amp; Direction, Siddhi Mantra, Peak Power Day &amp; Career/Love/Vitality %). Tab 2 sends Day-According Remedies covering Personal, Partner Milan &amp; Parivar Milan.
                     </p>
                   </div>
                   <span className="px-3 py-1 rounded-full bg-emerald-950 border border-emerald-400/50 text-emerald-300 font-mono text-[10px] font-bold">
@@ -3550,7 +3550,7 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
                   <span>Direct WhatsApp API Connection Hub (Auspicious Time &amp; Day-According Remedies)</span>
                 </h3>
                 <p className="text-xs text-emerald-300/80">
-                  Tab 1 dispatches concise Auspicious Time &amp; Lucky Colour ONLY. Tab 2 dispatches Day-According Remedies covering Personal, Partner Milan &amp; Parivar Milan.
+                  Tab 1 dispatches Auspicious Time (Choghadiya &amp; Rahu Kaal) + Today&apos;s Personalized Daily Forecast (Success Score, Lucky Numbers, Power Window, Personalized Lucky Colour &amp; Direction, Siddhi Mantra, Peak Power Day &amp; Career/Love/Vitality %). Tab 2 dispatches Day-According Remedies covering Personal, Partner Milan &amp; Parivar Milan.
                 </p>
               </div>
               <div className="flex items-center gap-2">

@@ -78,6 +78,7 @@ export const HindiTranslationReview = {
     tab_calendar: 'शुभ मुहूर्त पंचांग',
     tab_weekly: 'दैनिक एवं साप्ताहिक भविष्यफल',
     tab_compatibility: 'वर-वधू मिलान एवं चक्र',
+    tab_parivar: 'परिवार एवं 9-चक्र मिलान',
     tab_festivals: 'भारतीय पर्व एवं पूजा मुहूर्त',
     tab_notifications: '6 दैनिक अलर्ट एवं व्हाट्सएप',
     tab_profiles: 'सेव प्रोफाइल एवं पोर्टल',
@@ -292,14 +293,23 @@ export const HindiTranslationReview = {
     [/जयेष्ठा/g, 'ज्येष्ठा'],
     [/लहसुनिया/g, 'लहसुनिया'],
     [/लहसूनिया/g, 'लहसुनिया'],
-    // Modern consistent anusvara normalization
+    // Additional audited Hindi orthographic & matra fixes
+    [/आर्शीवाद/g, 'आशीर्वाद'],
+    [/आशिर्वाद/g, 'आशीर्वाद'],
+    [/उज्वल/g, 'उज्ज्वल'],
+    [/उज्जवल/g, 'उज्ज्वल'],
+    [/बृहस्पती/g, 'बृहस्पति'],
+    [/परिवारिक/g, 'पारिवारिक'],
+    [/व्यावहारिकता/g, 'व्यावहारिकता'],
+    [/व्यक्तिगत/g, 'व्यक्तिगत'],
+    [/विश्वाश/g, 'विश्वास'],
+    [/ईमानदारि/g, 'ईमानदारी'],
+    [/वफादारि/g, 'वफादारी'],
+    [/हस्ताछर/g, 'हस्ताक्षर'],
     [/चन्द्र/g, 'चंद्र'],
-    [/मंगलवार/g, 'मंगलवार'],
     [/कुण्डली/g, 'कुंडली'],
     [/अंकशाष्त्र/g, 'अंकशास्त्र'],
-    [/बृहस्पती/g, 'बृहस्पति'],
-    // Fix stray Gujarati 'म' or Devanagari mixing inside Marathi/Hindi contexts
-    [/प्राणायाम/g, 'प्राणायाम'],
+    [/सम्पत्ति/g, 'संपत्ति'],
     // Clean up duplicate parenthetical echoes produced by partial translation: e.g. "सूर्य (सूर्य)" -> "सूर्य"
     [/([\u0900-\u097F]+)\s*\(\1\)/g, '$1'],
     // Clean redundant English/Hindi spaces around punctuation
@@ -328,20 +338,13 @@ export const HindiTranslationReview = {
     return { text: working, fixes };
   },
 
-  convertDevanagariToRegionalScript(text: string, targetLang: SupportedLanguage): string {
-    const targetBase = BRAHMIC_SCRIPT_BASE_MAP[targetLang];
-    if (!targetBase) return text;
-    let out = '';
-    for (let i = 0; i < text.length; i++) {
-      const code = text.charCodeAt(i);
-      if (code >= 0x0901 && code <= 0x096f) {
-        const offset = code - 0x0900;
-        out += String.fromCharCode(targetBase + offset);
-      } else {
-        out += text[i];
-      }
-    }
-    return out;
+  /**
+   * Deprecated mechanical Unicode-offset transliteration disabled intentionally:
+   * shifting Devanagari codepoints into Tamil/Telugu/Gurmukhi/Gujarati/Bengali/Kannada/Malayalam/Odia
+   * produces invalid glyphs and wrong spellings. Real native translation is handled via /api/translate/batch.
+   */
+  convertDevanagariToRegionalScript(text: string, _targetLang: SupportedLanguage): string {
+    return text;
   },
 };
 
@@ -400,7 +403,7 @@ export function validateAndNormalizeLocaleText(
     return `@@${idx}@@`;
   });
 
-  if (targetLang !== 'en' && targetLang !== 'en-hi') {
+  if (targetLang === 'hi') {
     // 1. Apply verified phrase pairs from HindiTranslationReview first
     if (HindiTranslationReview.exactMap[trimmed]) {
       working = HindiTranslationReview.exactMap[trimmed];
@@ -415,7 +418,7 @@ export function validateAndNormalizeLocaleText(
       }
     }
 
-    // 2. Apply main translator (which covers phrase maps & comprehensive word lexicon)
+    // 2. Apply main translator (which covers neural cache, exact maps & verified phrases)
     const translator = options.translatorFn || registeredCoreTranslator;
     if (translator) {
       const lines = working.split('\n');
@@ -427,39 +430,24 @@ export function validateAndNormalizeLocaleText(
       }
     }
 
-    // 3. Apply HindiTranslationReview extra word lexicon for any remaining standalone words
-    const afterExtraWords = working.replace(/\b([A-Za-z][A-Za-z']*)\b/g, (word) => {
-      if (word.length === 1 && word === word.toUpperCase()) return word;
-      const lower = word.toLowerCase().replace(/'s$/, '');
-      const hit = HindiTranslationReview.wordLexicon[lower];
-      if (hit) {
-        return BRAHMIC_SCRIPT_BASE_MAP[targetLang]
-          ? HindiTranslationReview.convertDevanagariToRegionalScript(hit, targetLang)
-          : hit;
-      }
-      return word;
-    });
-    if (afterExtraWords !== working) {
-      issuesFixed.push('review_lexicon_match');
-      working = afterExtraWords;
-    }
-
-    // 4. For Devanagari Hindi/Marathi or before regional conversion, run spelling review
-    if (targetLang === 'hi' || targetLang === 'mr') {
-      const spellRes = HindiTranslationReview.applySpellingFixes(working);
-      working = spellRes.text;
-      issuesFixed.push(...spellRes.fixes);
-    } else if (BRAHMIC_SCRIPT_BASE_MAP[targetLang]) {
-      // Ensure any residual Devanagari characters injected by phrase rules are converted to target script
-      if (/[\u0901-\u096f]/.test(working)) {
-        const spellFirst = HindiTranslationReview.applySpellingFixes(working);
-        working = HindiTranslationReview.convertDevanagariToRegionalScript(
-          spellFirst.text,
-          targetLang
-        );
-        issuesFixed.push('script_consistency_transliteration');
+    // 3. Apply Hindi orthographic spelling fixes (zero broken words)
+    const spellRes = HindiTranslationReview.applySpellingFixes(working);
+    working = spellRes.text;
+    issuesFixed.push(...spellRes.fixes);
+  } else if (targetLang !== 'en' && targetLang !== 'en-hi') {
+    // For Marathi, Gujarati, Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam, Odia, Assamese:
+    // Use ONLY authentic neural cache / verified exact native table — NEVER dump Hindi words or Unicode-shifted gibberish!
+    const translator = options.translatorFn || registeredCoreTranslator;
+    if (translator) {
+      const lines = working.split('\n');
+      const translatedLines = lines.map((line) => translator(line, targetLang));
+      const joined = translatedLines.join('\n');
+      if (joined !== working) {
+        issuesFixed.push('core_locale_translation');
+        working = joined;
       }
     }
+    working = working.normalize('NFC').replace(/\s+([,।?!:;])/g, '$1').replace(/[ ]{2,}/g, ' ');
   } else {
     // Even in 'en' or 'en-hi', still normalize any embedded Hindi spelling mistakes
     if (/[\u0900-\u097F]/.test(working)) {

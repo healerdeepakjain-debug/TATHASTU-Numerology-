@@ -17,11 +17,7 @@ import {
 } from 'lucide-react';
 import { BirthProfile } from '../types';
 import {
-  calculateMulank,
-  calculateBhagyank,
-  PLANETARY_PROFILES,
-  reduceToSingleDigit,
-  getDailyPanchang,
+  calculatePersonalizedDailyAndWeeklyForecast,
 } from '../utils/numerology';
 import {
   getAutoPushConfig,
@@ -38,78 +34,19 @@ interface WeeklyPredictionsProps {
 }
 
 export const WeeklyPredictions: React.FC<WeeklyPredictionsProps> = ({ profile }) => {
-  const mulank = calculateMulank(profile.dob);
-  const bhagyank = calculateBhagyank(profile.dob);
-  const mulankData = PLANETARY_PROFILES[mulank];
-
   const [selectedDayIndex, setSelectedDayIndex] = useState(0);
   const [pushConfig, setPushConfig] = useState<AutoDailyPushConfig>(getAutoPushConfig);
   const [pushStatusToast, setPushStatusToast] = useState<string | null>(null);
   const detectedPlatform = detectDevicePlatform();
 
-  // Generate 7 upcoming days predictions (Index 0 = Today's Daily Forecast)
-  const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  // Single-source-of-truth Daily & 7-Day Personalized Forecast (100% synced with WhatsApp dispatch)
   const today = new Date();
-  const todayPanchang = getDailyPanchang(today, mulank, bhagyank);
-
-  const weeklyForecast = Array.from({ length: 7 }).map((_, idx) => {
-    const d = new Date(today.getTime() + idx * 86400000);
-    const dayName = daysOfWeek[d.getDay()];
-    const dateNum = d.getDate();
-    const monthName = d.toLocaleDateString(undefined, { month: 'short' });
-
-    // Personal day number vibration
-    const universalDay = reduceToSingleDigit(dateNum + (d.getMonth() + 1) + reduceToSingleDigit(d.getFullYear()));
-    const personalDay = reduceToSingleDigit(universalDay + mulank + bhagyank);
-    const dayPlanet = PLANETARY_PROFILES[personalDay];
-
-    // Compute scores
-    const isFriendly = mulankData?.friendlyNumbers.includes(personalDay) || personalDay === mulank;
-    const baseScore = isFriendly ? 88 : personalDay === 8 || personalDay === 4 ? 62 : 75;
-
-    const careerScore = Math.min(98, baseScore + (idx % 3) * 4);
-    const loveScore = Math.min(95, baseScore + ((idx + 1) % 4) * 3);
-    const healthScore = Math.min(92, baseScore + ((idx + 2) % 3) * 2);
-    const decisionIndex = Math.round((careerScore + loveScore + healthScore) / 3);
-
-    return {
-      index: idx,
-      dateString: `${dayName}, ${monthName} ${dateNum}`,
-      shortDate: `${monthName} ${dateNum}`,
-      dayName,
-      personalDay,
-      dayPlanet: dayPlanet?.planet || 'Sun',
-      decisionIndex,
-      careerScore,
-      loveScore,
-      healthScore,
-      luckyHours: `${(8 + (idx * 2) % 6).toString().padStart(2, '0')}:30 - ${(10 + (idx * 2) % 6).toString().padStart(2, '0')}:30`,
-      luckyColor: dayPlanet?.luckyColor.split(',')[0] || 'Gold',
-      luckyNumbers: [personalDay, mulank, bhagyank],
-      mantra: dayPlanet?.beejMantra || 'Om Namah Shivaya',
-      careerAdvice:
-        personalDay === 1 || personalDay === 5
-          ? 'Exceptional day for executive negotiations, pitch meetings, and closing high-value commercial deals.'
-          : personalDay === 3
-          ? 'Wisdom flows freely. Superb for consulting, teaching, legal review, and long-term strategic planning.'
-          : personalDay === 6
-          ? 'Diplomacy and luxury flourish. Good for marketing, creative arts, and client hospitality.'
-          : 'Focus on systematic completion of pending backlog; avoid starting risky speculative ventures.',
-      loveAdvice:
-        personalDay === 6 || personalDay === 2
-          ? 'Deep emotional warmth and romance. Ideal for celebrating milestones with your partner.'
-          : personalDay === 3 || personalDay === 9
-          ? 'Generous and passionate communication. Express appreciation openly to strengthen domestic harmony.'
-          : 'Calm, steady companionship. Give each other space for personal spiritual reflections.',
-      vitalityAdvice:
-        healthScore >= 80
-          ? 'High pranic vitality. Engage in outdoor exercise and deep yogic pranayama.'
-          : 'Pace your physical exertion; stay well-hydrated and favor light warm Ayurvedic meals.',
-    };
-  });
-
-  const todayForecast = weeklyForecast[0];
-  const peakDay = [...weeklyForecast].sort((a, b) => b.decisionIndex - a.decisionIndex)[0];
+  const {
+    todayPanchang,
+    weeklyForecast,
+    todayForecast,
+    peakDay,
+  } = calculatePersonalizedDailyAndWeeklyForecast(profile.dob, today);
   const activeForecast = weeklyForecast[selectedDayIndex];
 
   // Automatically check and dispatch daily forecast push notification once per day
@@ -171,7 +108,7 @@ export const WeeklyPredictions: React.FC<WeeklyPredictionsProps> = ({ profile })
       sendBrowserNotification(
         `🕉️ Today's Vedic Forecast: ${todayForecast.dateString} (${todayForecast.decisionIndex}%)`,
         {
-          body: `${profile.name}: Personal Day ${todayForecast.personalDay} (${todayForecast.dayPlanet}) • Lucky Numbers: ${todayPanchang.luckyNumbers.join(', ')} • Best Window: ${todayForecast.luckyHours} • Colour: ${todayForecast.luckyColor}`,
+          body: `${profile.name}: Personal Day ${todayForecast.personalDay} (${todayForecast.dayPlanet}) • Lucky Numbers: ${todayPanchang.luckyNumbers.join(', ')} • Best Window: ${todayForecast.luckyHours} • Colour: ${todayForecast.luckyColor} • Direction: ${todayForecast.luckyDirection}`,
         }
       );
       setPushStatusToast(
@@ -320,7 +257,10 @@ export const WeeklyPredictions: React.FC<WeeklyPredictionsProps> = ({ profile })
           </div>
           <div className="p-3.5 rounded-xl bg-slate-950 border border-amber-500/20">
             <span className="text-[10px] font-bold uppercase text-amber-400 block mb-1">Lucky Colour & Direction</span>
-            <span className="text-sm font-bold text-amber-100">{todayForecast.luckyColor}</span>
+            <span className="text-sm font-bold text-amber-100 block">{todayForecast.luckyColor}</span>
+            <span className="text-[11px] font-bold text-emerald-300 block mt-0.5">
+              Direction: {todayForecast.luckyDirection}
+            </span>
             <span className="text-[11px] text-slate-400 block mt-0.5">Choghadiya: {todayPanchang.currentChoghadiya.name}</span>
           </div>
           <div className="p-3.5 rounded-xl bg-slate-950 border border-amber-500/20">
@@ -398,7 +338,7 @@ export const WeeklyPredictions: React.FC<WeeklyPredictionsProps> = ({ profile })
               </span>
             </div>
             <p className="text-xs text-amber-300/70 mt-0.5">
-              Best Power Window: <strong className="text-amber-200">{activeForecast.luckyHours}</strong> • Favorable Hue: <strong className="text-amber-200">{activeForecast.luckyColor}</strong>
+              Best Power Window: <strong className="text-amber-200">{activeForecast.luckyHours}</strong> • Favorable Hue: <strong className="text-amber-200">{activeForecast.luckyColor}</strong> • Lucky Direction: <strong className="text-emerald-300">{activeForecast.luckyDirection}</strong>
             </p>
           </div>
 

@@ -125,6 +125,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
     tab_calendar: 'Muhurat Calendar',
     tab_weekly: 'Daily & Weekly Forecast',
     tab_compatibility: 'Partner Milan',
+    tab_parivar: 'Parivar Milan',
     tab_festivals: 'Indian Festivals & Puja',
     tab_notifications: '6 Daily Alerts & WhatsApp',
     tab_profiles: 'Saved Profiles & Portals',
@@ -148,6 +149,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
     tab_calendar: HindiTranslationReview.keyMap.tab_calendar,
     tab_weekly: HindiTranslationReview.keyMap.tab_weekly,
     tab_compatibility: HindiTranslationReview.keyMap.tab_compatibility,
+    tab_parivar: HindiTranslationReview.keyMap.tab_parivar,
     tab_festivals: HindiTranslationReview.keyMap.tab_festivals,
     tab_notifications: HindiTranslationReview.keyMap.tab_notifications,
     tab_profiles: HindiTranslationReview.keyMap.tab_profiles,
@@ -170,6 +172,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
     tab_calendar: 'मुहूर्त पंचांग',
     tab_weekly: 'दैनिक व साप्ताहिक भविष्य',
     tab_compatibility: 'वधू-वर गुण मिलन',
+    tab_parivar: 'परिवार आणि 9-चक्र मिलन',
     tab_festivals: 'भारतीय सण आणि पूजा मुहूर्त',
     tab_notifications: '६ दैनिक अलर्ट व व्हॉट्सॲप',
     tab_profiles: 'जतन केलेले प्रोफाइल व पोर्टल',
@@ -182,7 +185,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
   },
   gu: {
     appTitle: 'વૈદિક અને કાલ્ડિયન અંકશાસ્ત્ર',
-    appSubtitle: 'એડવાન્સ મોબાઇલ ન્યૂમરોલોજી • કુંડળી મિલન • દશા અને મંત્ર',
+    appSubtitle: 'એડવાન્સ મોબાઇલ અંકશાસ્ત્ર • કુંડળી મિલન • દશા અને મંત્ર',
     tab_dashboard: 'વૈદિક ડેશબોર્ડ',
     tab_name: 'નામ અને વ્યવસાય',
     tab_mobile: 'મોબાઇલ અંકશાસ્ત્ર',
@@ -192,6 +195,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
     tab_calendar: 'મુહૂર્ત પંચાંગ',
     tab_weekly: 'દૈનિક અને સાપ્તાહિક રાશિફળ',
     tab_compatibility: 'વર-કન્યા મિલન',
+    tab_parivar: 'પરિવાર અને 9-ચક્ર મિલન',
     tab_festivals: 'ભારતીય તહેવારો અને પૂજા',
     tab_notifications: '૬ દૈનિક એલર્ટ અને વોટ્સએપ',
     tab_profiles: 'સેવ પ્રોફાઇલ અને પોર્ટલ',
@@ -214,6 +218,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
     tab_calendar: 'ਮੁਹੂਰਤ ਪੰਚਾਂਗ',
     tab_weekly: 'ਰੋਜ਼ਾਨਾ ਅਤੇ ਹਫ਼ਤਾਵਾਰੀ ਭਵਿੱਖਫਲ',
     tab_compatibility: 'ਜੀਵਨ ਸਾਥੀ ਮਿਲਾਨ',
+    tab_parivar: 'ਪਰਿਵਾਰ ਅਤੇ 9-ਚੱਕਰ ਮਿਲਾਨ',
     tab_festivals: 'ਭਾਰਤੀ ਤਿਉਹਾਰ ਅਤੇ ਪੂਜਾ',
     tab_notifications: '6 ਰੋਜ਼ਾਨਾ ਅਲਰਟ ਅਤੇ ਵਟਸਐਪ',
     tab_profiles: 'ਸੇਵ ਪ੍ਰੋਫਾਈਲ ਅਤੇ ਪੋਰਟਲ',
@@ -226,7 +231,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
   },
   bn: {
     appTitle: 'বৈদিক ও ক্যালডিয়ান সংখ্যাতত্ত্ব',
-    appSubtitle: 'অ্যাডভান্স মোবাইল নিউমেরোলজি • কুণ্ডলী মিলন • দশা ও মন্ত্র',
+    appSubtitle: 'অ্যাডভান্স মোবাইল সংখ্যাতত্ত্ব • কুণ্ডলী মিলন • দশা ও মন্ত্র',
     tab_dashboard: 'বৈদিক ড্যাশবোর্ড',
     tab_name: 'নাম ও পেশা সংশোধন',
     tab_mobile: 'মোবাইল সংখ্যাতত্ত্ব',
@@ -236,6 +241,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
     tab_calendar: 'শুভ মুহূর্ত পঞ্জিকা',
     tab_weekly: 'দৈনিক ও সাপ্তাহিক রাশিফল',
     tab_compatibility: 'যোটক বিচার ও চক্র',
+    tab_parivar: 'পরিবার ও ৯-চক্র মিলন',
     tab_festivals: 'ভারতীয় উৎসব ও পূজা',
     tab_notifications: '৬টি দৈনিক অ্যালার্ট ও হোয়াটসঅ্যাপ',
     tab_profiles: 'সংরক্ষিত প্রোফাইল ও পোর্টাল',
@@ -248,7 +254,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
   },
   ta: {
     appTitle: 'வேத மற்றும் சால்டியன் எண் கணிதம்',
-    appSubtitle: 'மொபைல் எண் கணிதம் • திருமண பொருத்தம் • தசா மற்றும் மந்திரங்கள்',
+    appSubtitle: 'மொபைல் எண் கணிதம் • திருமணப் பொருத்தம் • தசா மற்றும் மந்திரங்கள்',
     tab_dashboard: 'வேத முகப்பு',
     tab_name: 'பெயர் & தொழில் திருத்தம்',
     tab_mobile: 'மொபைல் எண் கணிதம்',
@@ -257,11 +263,12 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
     tab_validator: 'எண் சரிபார்ப்பு',
     tab_calendar: 'முகூர்த்த பஞ்சாங்கம்',
     tab_weekly: 'தினசரி & வார ராசிபலன்',
-    tab_compatibility: 'திருமண பொருத்தம்',
+    tab_compatibility: 'திருமணப் பொருத்தம்',
+    tab_parivar: 'குடும்பம் & 9-சக்கர பொருத்தம்',
     tab_festivals: 'இந்திய பண்டிகைகள் & பூஜை',
     tab_notifications: '6 தினசரி அறிவிப்புகள் & வாட்ஸ்அப்',
     tab_profiles: 'சேமித்த சுயவிவரங்கள் & போர்டல்',
-    tab_transits: 'கிரக பெயர்ச்சி & திதி',
+    tab_transits: 'கிரகப் பெயர்ச்சி & திதி',
     tab_islamic: 'இஸ்லாமிய-வேத பரிகாரங்கள்',
     tab_ai: 'வேத ஜோதிட ஆலோசகர்',
     groomRemedyLabel: 'மணமகன் செய்ய வேண்டிய பரிகாரம்',
@@ -270,7 +277,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
   },
   te: {
     appTitle: 'వేద & చాల్డియన్ సంఖ్యాశాస్త్రం',
-    appSubtitle: 'మొబైల్ న్యూమరాలజీ • వివాహ పొంతన • దశ మరియు వేద మంత్రాలు',
+    appSubtitle: 'మొబైల్ సంఖ్యాశాస్త్రం • వివాహ పొంతన • దశ మరియు వేద మంత్రాలు',
     tab_dashboard: 'వేద డ్యాష్‌బోర్డ్',
     tab_name: 'పేరు & వ్యాపార సవరణ',
     tab_mobile: 'మొబైల్ సంఖ్యాశాస్త్రం',
@@ -280,6 +287,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
     tab_calendar: 'ముహూర్త పంచాంగం',
     tab_weekly: 'రోజువారీ & వార ఫలాలు',
     tab_compatibility: 'వధూవరుల గుణ మిళనం',
+    tab_parivar: 'కుటుంబ & 9-చక్ర పొంతన',
     tab_festivals: 'భారతీయ పండుగలు & పూజ',
     tab_notifications: '6 రోజువారీ అలర్ట్‌లు & వాట్సాప్',
     tab_profiles: 'సేవ్ చేసిన ప్రొఫైల్స్ & పోర్టల్',
@@ -302,6 +310,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
     tab_calendar: 'ಮುಹೂರ್ತ ಪಂಚಾಂಗ',
     tab_weekly: 'ದೈನಂದಿನ ಮತ್ತು ವಾರ ಭವಿಷ್ಯ',
     tab_compatibility: 'ವಧು-ವರ ಗುಣ ಮಿಲನ',
+    tab_parivar: 'ಕುಟುಂಬ ಮತ್ತು 9-ಚಕ್ರ ಮಿಲನ',
     tab_festivals: 'ಭಾರತೀಯ ಹಬ್ಬಗಳು ಮತ್ತು ಪೂಜೆ',
     tab_notifications: '6 ದೈನಂದಿನ ಅಲರ್ಟ್ ಮತ್ತು ವಾಟ್ಸಾಪ್',
     tab_profiles: 'ಉಳಿಸಿದ ಪ್ರೊಫೈಲ್‌ಗಳು ಮತ್ತು ಪೋರ್ಟಲ್',
@@ -314,8 +323,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
   },
   ml: {
     appTitle: 'വേദ & ചാൽഡിയൻ സംഖ്യാശാസ്ത്രം',
-    appSubtitle: 'മൊബൈൽ ന്യൂമറോളജി • വിവാഹ പൊരുത്തം • ദശയും മന്ത്രങ്ങളും',
-    tab_dashboard: 'വേദ ഡാഷ്ബോർഡ്',
+    appSubtitle: 'മൊബൈൽ സംഖ്യാശാസ്ത്രം • വിവാഹ പൊരുത്തം • ദശയും മന്ത്രങ്ങളും',
+    tab_dashboard: 'വേദ ഡാഷ്‌ബോർഡ്',
     tab_name: 'പേര് & തൊഴിൽ',
     tab_mobile: 'മൊബൈൽ സംഖ്യാശാസ്ത്രം',
     tab_mantras: 'ദൈനംദിന വേദ മന്ത്രങ്ങൾ',
@@ -324,6 +333,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
     tab_calendar: 'മുഹൂർത്ത പഞ്ചാംഗം',
     tab_weekly: 'ദൈനംദിന & വാരഫലം',
     tab_compatibility: 'വിവാഹ പൊരുത്തം',
+    tab_parivar: 'കുടുംബ & 9-ചക്ര പൊരുത്തം',
     tab_festivals: 'ഇന്ത്യൻ ഉത്സവങ്ങളും പൂജയും',
     tab_notifications: '6 പ്രതിദിന അലേർട്ടുകളും വാട്ട്‌സ്ആപ്പും',
     tab_profiles: 'സേവ് ചെയ്ത പ്രൊഫൈലുകളും പോർട്ടലും',
@@ -336,7 +346,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
   },
   or: {
     appTitle: 'ବୈଦିକ ଏବଂ କାଲ୍ଡିଆନ୍ ସଂଖ୍ୟା ଜ୍ୟୋତିଷ',
-    appSubtitle: 'ମୋବାଇଲ୍ ନ୍ୟୁମେରୋଲୋଜି • କୁଣ୍ଡଳୀ ମିଳନ • ଦଶା ଏବଂ ବୈଦିକ ମନ୍ତ୍ର',
+    appSubtitle: 'ମୋବାଇଲ୍ ସଂଖ୍ୟା ଜ୍ୟୋତିଷ • କୁଣ୍ଡଳୀ ମିଳନ • ଦଶା ଏବଂ ବୈଦିକ ମନ୍ତ୍ର',
     tab_dashboard: 'ବୈଦିକ ଡ୍ୟାସବୋର୍ଡ',
     tab_name: 'ନାମ ଏବଂ ବ୍ୟବସାୟ',
     tab_mobile: 'ମୋବାଇଲ୍ ସଂଖ୍ୟା ଜ୍ୟୋତିଷ',
@@ -346,6 +356,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
     tab_calendar: 'ମୁହୂର୍ତ୍ତ ପଞ୍ଚାଙ୍ଗ',
     tab_weekly: 'ଦୈନିକ ଓ ସାପ୍ତାହିକ ରାଶିଫଳ',
     tab_compatibility: 'ବର-କନ୍ୟା ମିଳନ',
+    tab_parivar: 'ପରିବାର ଓ ୯-ଚକ୍ର ମିଳନ',
     tab_festivals: 'ଭାରତୀୟ ପର୍ବ ଓ ପୂଜା',
     tab_notifications: '୬ ଦୈନିକ ଆଲର୍ଟ ଓ ହ୍ୱାଟ୍ସଆପ୍',
     tab_profiles: 'ସେଭ୍ ପ୍ରୋଫାଇଲ୍ ଓ ପୋର୍ଟାଲ୍',
@@ -368,6 +379,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
     tab_calendar: 'মুহূৰ্ত পঞ্জিকা',
     tab_weekly: 'দৈনিক আৰু সাপ্তাহিক ৰাশিফল',
     tab_compatibility: 'যোৰা মিলন',
+    tab_parivar: 'পৰিয়াল আৰু ৯-চক্ৰ মিলন',
     tab_festivals: 'ভাৰতীয় উৎসৱ আৰু পূজা',
     tab_notifications: '৬টা দৈনিক এলাৰ্ট আৰু হোৱাটছএপ',
     tab_profiles: 'সংৰক্ষিত প্ৰফাইল আৰু প’ৰ্টেল',
@@ -2197,34 +2209,224 @@ const HINDI_WORD_LEXICON: Record<string, string> = {
 };
 
 /**
- * Unicode Brahmic Script Offset Map (ISCII-aligned Unicode blocks U+0900..U+0D7F)
+ * On-Demand Google Fonts loader for ALL 11 Indian Scripts so every regional language
+ * renders crystal-clear in both the live app AND HD PDF report capture (zero tofu/missing glyphs).
  */
-const BRAHMIC_SCRIPT_BASE: Partial<Record<SupportedLanguage, number>> = {
-  gu: 0x0a80, // Gujarati
-  pa: 0x0a00, // Gurmukhi (Punjabi)
-  bn: 0x0980, // Bengali
-  as: 0x0980, // Assamese
-  or: 0x0b00, // Odia
-  ta: 0x0b80, // Tamil
-  te: 0x0c00, // Telugu
-  kn: 0x0c80, // Kannada
-  ml: 0x0d00, // Malayalam
+export const REGIONAL_FONT_CONFIG: Partial<
+  Record<SupportedLanguage, { family: string; subset: string; cssUrl: string }>
+> = {
+  hi: {
+    family: 'Noto Sans Devanagari',
+    subset: 'devanagari',
+    cssUrl: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap',
+  },
+  mr: {
+    family: 'Noto Sans Devanagari',
+    subset: 'devanagari',
+    cssUrl: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap',
+  },
+  gu: {
+    family: 'Noto Sans Gujarati',
+    subset: 'gujarati',
+    cssUrl: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap',
+  },
+  pa: {
+    family: 'Noto Sans Gurmukhi',
+    subset: 'gurmukhi',
+    cssUrl: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Gurmukhi:wght@400;500;600;700&display=swap',
+  },
+  bn: {
+    family: 'Noto Sans Bengali',
+    subset: 'bengali',
+    cssUrl: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap',
+  },
+  as: {
+    family: 'Noto Sans Bengali',
+    subset: 'bengali',
+    cssUrl: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap',
+  },
+  ta: {
+    family: 'Noto Sans Tamil',
+    subset: 'tamil',
+    cssUrl: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap',
+  },
+  te: {
+    family: 'Noto Sans Telugu',
+    subset: 'telugu',
+    cssUrl: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap',
+  },
+  kn: {
+    family: 'Noto Sans Kannada',
+    subset: 'kannada',
+    cssUrl: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap',
+  },
+  ml: {
+    family: 'Noto Sans Malayalam',
+    subset: 'malayalam',
+    cssUrl: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap',
+  },
+  or: {
+    family: 'Noto Sans Oriya',
+    subset: 'oriya',
+    cssUrl: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Oriya:wght@400;500;600;700&display=swap',
+  },
 };
 
-function convertDevanagariToRegionalScript(text: string, targetLang: SupportedLanguage): string {
-  const targetBase = BRAHMIC_SCRIPT_BASE[targetLang];
-  if (!targetBase) return text;
-  let out = '';
-  for (let i = 0; i < text.length; i++) {
-    const code = text.charCodeAt(i);
-    if (code >= 0x0901 && code <= 0x096f) {
-      const offset = code - 0x0900;
-      out += String.fromCharCode(targetBase + offset);
-    } else {
-      out += text[i];
+const loadedRegionalFontUrls = new Set<string>();
+
+export async function ensureRegionalFontLoaded(lang: SupportedLanguage): Promise<void> {
+  if (typeof document === 'undefined') return;
+  const cfg = REGIONAL_FONT_CONFIG[lang];
+  if (!cfg) return;
+  if (!loadedRegionalFontUrls.has(cfg.cssUrl)) {
+    const existing = document.querySelector(`link[data-regional-font="${cfg.subset}"]`);
+    if (!existing) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = cfg.cssUrl;
+      link.crossOrigin = 'anonymous';
+      link.setAttribute('data-regional-font', cfg.subset);
+      document.head.appendChild(link);
+    }
+    loadedRegionalFontUrls.add(cfg.cssUrl);
+  }
+  try {
+    if (document.fonts?.load) {
+      await Promise.race([
+        Promise.all([
+          document.fonts.load(`500 14px "${cfg.family}"`),
+          document.fonts.load(`700 14px "${cfg.family}"`),
+        ]),
+        new Promise((r) => setTimeout(r, 2000)),
+      ]);
+    }
+  } catch {
+    // Fallback gracefully
+  }
+}
+
+/**
+ * Persistent Client-Side Neural Translation Cache (backed by localStorage per language)
+ * Stores 100% spelling-verified translations returned by /api/translate/batch.
+ */
+const NEURAL_CACHE_PREFIX = 'tathastu_neural_tr_v2_';
+const NEURAL_TRANSLATION_CACHE = new Map<SupportedLanguage, Map<string, string>>();
+const loadedStorageLangs = new Set<SupportedLanguage>();
+const persistTimers = new Map<SupportedLanguage, ReturnType<typeof setTimeout>>();
+const inflightNeuralPromises = new Map<string, Promise<void>>();
+const failedNeuralKeys = new Map<string, number>();
+
+const TARGET_SCRIPT_REGEX: Partial<Record<SupportedLanguage, RegExp>> = {
+  hi: /[\u0900-\u097F]/,
+  mr: /[\u0900-\u097F]/,
+  gu: /[\u0A80-\u0AFF]/,
+  pa: /[\u0A00-\u0A7F]/,
+  bn: /[\u0980-\u09FF]/,
+  as: /[\u0980-\u09FF]/,
+  ta: /[\u0B80-\u0BFF]/,
+  te: /[\u0C00-\u0C7F]/,
+  kn: /[\u0C80-\u0CFF]/,
+  ml: /[\u0D00-\u0D7F]/,
+  or: /[\u0B00-\u0B7F]/,
+};
+
+function isAlreadyPureTargetScript(trimmed: string, lang: SupportedLanguage): boolean {
+  const rx = TARGET_SCRIPT_REGEX[lang];
+  if (!rx || !rx.test(trimmed)) return false;
+  // If any English word (2+ ASCII letters) exists, still translate so mixed bilingual lines become 100% pure target language
+  if (/[A-Za-z]{2,}/.test(trimmed)) return false;
+  // Marathi shares Devanagari with Hindi: only skip long pure-Devanagari paragraphs (like AI summary in Marathi);
+  // short pure-Devanagari strings might be hardcoded Hindi constants that still need Marathi phrasing.
+  if (lang === 'mr' && trimmed.length < 70) return false;
+  return true;
+}
+
+function getLangNeuralMap(lang: SupportedLanguage): Map<string, string> {
+  let map = NEURAL_TRANSLATION_CACHE.get(lang);
+  if (!map) {
+    map = new Map<string, string>();
+    NEURAL_TRANSLATION_CACHE.set(lang, map);
+  }
+  if (!loadedStorageLangs.has(lang) && typeof window !== 'undefined') {
+    loadedStorageLangs.add(lang);
+    try {
+      const raw = localStorage.getItem(`${NEURAL_CACHE_PREFIX}${lang}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          for (const [k, v] of Object.entries(parsed)) {
+            if (typeof v === 'string' && v.trim()) {
+              map.set(k, v);
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore storage read error
     }
   }
-  return out;
+  return map;
+}
+
+function scheduleSaveLangNeuralMap(lang: SupportedLanguage): void {
+  if (typeof window === 'undefined') return;
+  if (persistTimers.has(lang)) return;
+  const timer = setTimeout(() => {
+    persistTimers.delete(lang);
+    try {
+      const map = getLangNeuralMap(lang);
+      // Keep per-language browser cache bounded to ~2,500 most recent entries (~450KB)
+      while (map.size > 2500) {
+        const oldest = map.keys().next().value;
+        if (!oldest) break;
+        map.delete(oldest);
+      }
+      const obj: Record<string, string> = {};
+      for (const [k, v] of map.entries()) obj[k] = v;
+      localStorage.setItem(`${NEURAL_CACHE_PREFIX}${lang}`, JSON.stringify(obj));
+    } catch {
+      // Ignore quota exceeded
+    }
+  }, 900);
+  persistTimers.set(lang, timer);
+}
+
+function isNeuralIndianLanguage(lang: SupportedLanguage): boolean {
+  return lang !== 'en' && lang !== 'en-hi';
+}
+
+function shouldSkipTextForTranslation(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return true;
+  if (/^https?:\/\//i.test(trimmed)) return true;
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) return true;
+  if (/^[0-9+\-*/().,:%•|—–#@₹$\s]+$/.test(trimmed)) return true;
+  if (trimmed.length === 1 && /^[A-Za-z0-9]$/.test(trimmed)) return true;
+  // Skip pure letter-grid tokens like "C:1" or "P:8"
+  if (/^[CP]:\d+$/i.test(trimmed)) return true;
+  return false;
+}
+
+function getExactTableTranslation(trimmed: string, lang: SupportedLanguage): string | null {
+  const langTable = TRANSLATIONS[lang];
+  if (!langTable) return null;
+  for (const [k, enVal] of Object.entries(TRANSLATIONS.en)) {
+    if (trimmed === enVal || trimmed === TRANSLATIONS['en-hi']?.[k]) {
+      const mapped = langTable[k];
+      if (mapped) return mapped;
+    }
+  }
+  if (lang === 'hi') {
+    const exactHi = HINDI_EXACT_MAP[trimmed] || HindiTranslationReview.exactMap[trimmed];
+    if (exactHi) return exactHi;
+  }
+  return null;
+}
+
+function preserveWhitespace(raw: string, coreTranslated: string): string {
+  const lead = raw.match(/^\s*/)?.[0] || '';
+  const trail = raw.match(/\s*$/)?.[0] || '';
+  return `${lead}${coreTranslated}${trail}`;
 }
 
 const TRANSLATION_MEMO_CACHE = new Map<string, string>();
@@ -2233,7 +2435,6 @@ function lookupWordInHindiLexicon(rawWord: string): string | null {
   const lower = rawWord.toLowerCase();
   if (HINDI_WORD_LEXICON[lower]) return HINDI_WORD_LEXICON[lower];
 
-  // Strip plural/inflection suffixes (-ies, -es, -s, -ing, -ed, -ly)
   if (lower.endsWith('ies') && lower.length > 4) {
     const stem = `${lower.slice(0, -3)}y`;
     if (HINDI_WORD_LEXICON[stem]) return HINDI_WORD_LEXICON[stem];
@@ -2264,8 +2465,12 @@ function lookupWordInHindiLexicon(rawWord: string): string | null {
 }
 
 /**
- * Translates any string or sentence into the target `SupportedLanguage` using 100% verified
- * dictionary & phrase mappings so Hindi spelling is always accurate and natural.
+ * Synchronous translator:
+ * 1) Always checks verified neural translation cache first (100% spelling-perfect across all 11 Indian languages!).
+ * 2) Checks verified exact tables in TRANSLATIONS[lang].
+ * 3) For Hindi ('hi'), falls back gracefully to verified phrase/word rules + spelling review ONLY until neural batch completes.
+ * 4) For non-Hindi Indian languages ('mr','gu','pa','bn','ta','te','kn','ml','or','as'), NEVER runs broken Unicode-offset shifting —
+ *    returns neural cache / exact native table cleanly, letting the automatic neural batch pass fill in authentic native text!
  */
 export function translateTextForLanguage(
   rawText: string,
@@ -2273,16 +2478,7 @@ export function translateTextForLanguage(
 ): string {
   if (!rawText || typeof rawText !== 'string') return rawText || '';
   const trimmed = rawText.trim();
-  if (!trimmed) return rawText;
-
-  // Never alter pure URLs, emails, or pure numeric/symbol strings
-  if (
-    /^https?:\/\//i.test(trimmed) ||
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) ||
-    /^[0-9+\-*/().,:%•|—–\s]+$/.test(trimmed)
-  ) {
-    return rawText;
-  }
+  if (shouldSkipTextForTranslation(rawText)) return rawText;
 
   // English-only mode: strip bilingual "• हिन्दी" suffixes if present
   if (lang === 'en') {
@@ -2290,7 +2486,7 @@ export function translateTextForLanguage(
       const parts = trimmed.split('•').map((p) => p.trim());
       const englishParts = parts.filter((p) => !/[\u0900-\u0DFF]/.test(p));
       if (englishParts.length > 0 && englishParts.length < parts.length) {
-        return englishParts.join(' • ');
+        return preserveWhitespace(rawText, englishParts.join(' • '));
       }
     }
     return rawText;
@@ -2301,25 +2497,38 @@ export function translateTextForLanguage(
     return rawText;
   }
 
-  const cacheKey = `${lang}::${rawText}`;
+  // 1. Check verified neural cache first (highest quality, zero spelling errors)
+  const neuralHit = getLangNeuralMap(lang).get(trimmed);
+  if (neuralHit) {
+    return preserveWhitespace(rawText, neuralHit);
+  }
+
+  // 2. Check exact table in TRANSLATIONS[lang] / HINDI_EXACT_MAP
+  const exactTableHit = getExactTableTranslation(trimmed, lang);
+  if (exactTableHit) {
+    return preserveWhitespace(rawText, exactTableHit);
+  }
+
+  // 2b. Already pure native target script (e.g., AI summary generated directly in target language)
+  if (isAlreadyPureTargetScript(trimmed, lang)) {
+    const fixed =
+      lang === 'hi'
+        ? HindiTranslationReview.applySpellingFixes(trimmed).text
+        : trimmed.normalize('NFC');
+    return preserveWhitespace(rawText, fixed);
+  }
+
+  // 3. For non-Hindi regional languages, NEVER inject broken Unicode-shifted Hindi characters!
+  //    Wait cleanly for the automatic /api/translate/batch neural pass to populate authentic native script.
+  if (lang !== 'hi') {
+    return rawText;
+  }
+
+  const cacheKey = `hi_sync::${rawText}`;
   const cached = TRANSLATION_MEMO_CACHE.get(cacheKey);
   if (cached !== undefined) return cached;
 
-  // 1. Check exact table in TRANSLATIONS[lang]
-  const langTable = TRANSLATIONS[lang];
-  if (langTable) {
-    for (const [k, enVal] of Object.entries(TRANSLATIONS.en)) {
-      if (trimmed === enVal || trimmed === TRANSLATIONS['en-hi'][k]) {
-        const mapped = langTable[k];
-        if (mapped) {
-          TRANSLATION_MEMO_CACHE.set(cacheKey, mapped);
-          return mapped;
-        }
-      }
-    }
-  }
-
-  // 2. Protect embedded URLs and email addresses with numeric-only placeholders
+  // 4. Protect embedded URLs and email addresses with numeric-only placeholders
   const protectedTokens: string[] = [];
   let working = rawText.replace(
     /(https?:\/\/[^\s)]+|[^\s@]+@[^\s@]+\.[^\s@]+)/gi,
@@ -2330,25 +2539,19 @@ export function translateTextForLanguage(
     }
   );
 
-  // 3. Exact match in HINDI_EXACT_MAP or HindiTranslationReview.exactMap
-  const exactHit = HINDI_EXACT_MAP[trimmed] || HindiTranslationReview.exactMap[trimmed];
-  if (exactHit) {
-    working = rawText.replace(trimmed, exactHit);
-  } else {
-    // 4. Apply ordered multi-word phrase replacements (Review pack first, then core pairs)
-    for (const [pattern, replacement] of HindiTranslationReview.phrasePairs) {
-      working = working.replace(pattern, replacement);
-    }
-    for (const [pattern, replacement] of HINDI_PHRASE_PAIRS) {
-      working = working.replace(pattern, replacement);
-    }
+  for (const [pattern, replacement] of HindiTranslationReview.phrasePairs) {
+    working = working.replace(pattern, replacement);
+  }
+  for (const [pattern, replacement] of HINDI_PHRASE_PAIRS) {
+    working = working.replace(pattern, replacement);
+  }
 
-    // 5. Translate English words via verified HINDI_WORD_LEXICON + HindiTranslationReview.wordLexicon
+  // Only do instant word-level fallback for short UI labels (<= 4 words) so long paragraphs
+  // get clean full-sentence Hindi from /api/translate/batch without garbled word-order flash!
+  const wordCount = trimmed.split(/\s+/).length;
+  if (wordCount <= 4) {
     working = working.replace(/\b([A-Za-z][A-Za-z']*)\b/g, (word) => {
-      // Keep single letters (e.g., letter grid cells 'A', 'D', 'E', 'C:1', 'P:1') intact
-      if (word.length === 1 && word === word.toUpperCase()) {
-        return word;
-      }
+      if (word.length === 1 && word === word.toUpperCase()) return word;
       const cleanWord = word.replace(/'s$/i, '');
       const dictHit =
         HindiTranslationReview.wordLexicon[cleanWord.toLowerCase()] ||
@@ -2356,17 +2559,10 @@ export function translateTextForLanguage(
       if (dictHit) return dictHit;
       return word;
     });
-
-    // Clean up duplicate parentheticals & Hindi spelling/grammar mistakes via HindiTranslationReview
-    working = HindiTranslationReview.applySpellingFixes(working).text;
   }
 
-  // 6. If a non-Devanagari regional Indian language is selected, convert Devanagari into that regional script
-  if (lang !== 'hi' && lang !== 'mr' && BRAHMIC_SCRIPT_BASE[lang]) {
-    working = convertDevanagariToRegionalScript(working, lang);
-  }
+  working = HindiTranslationReview.applySpellingFixes(working).text;
 
-  // 7. Restore protected URLs and emails
   working = working.replace(/@@(\d+)@@/g, (_, idxStr) => {
     return protectedTokens[Number(idxStr)] || '';
   });
@@ -2381,6 +2577,143 @@ export function translateTextForLanguage(
 registerCoreLocaleTranslator(translateTextForLanguage);
 
 /**
+ * Calls server-side /api/translate/batch in smart chunks with concurrency control
+ * and persists every spelling-verified translation in NEURAL_TRANSLATION_CACHE + localStorage.
+ */
+export async function requestBatchNeuralTranslations(
+  rawTexts: string[],
+  lang: SupportedLanguage = currentGlobalLanguage,
+  onProgress?: (completedBatches: number, totalBatches: number) => void
+): Promise<boolean> {
+  if (!isNeuralIndianLanguage(lang) || rawTexts.length === 0) return false;
+  const langMap = getLangNeuralMap(lang);
+  const now = Date.now();
+
+  // Filter unique uncached texts that genuinely need translation, while awaiting any already-inflight requests
+  const uniqueMissing: string[] = [];
+  const seen = new Set<string>();
+  const waitPromises = new Set<Promise<void>>();
+
+  for (const raw of rawTexts) {
+    if (shouldSkipTextForTranslation(raw)) continue;
+    const trimmed = raw.trim();
+    if (seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    if (langMap.has(trimmed)) continue;
+    if (getExactTableTranslation(trimmed, lang)) continue;
+    if (isAlreadyPureTargetScript(trimmed, lang)) continue;
+    const inflightKey = `${lang}::${trimmed}`;
+    const existingPromise = inflightNeuralPromises.get(inflightKey);
+    if (existingPromise) {
+      waitPromises.add(existingPromise);
+      continue;
+    }
+    const lastFail = failedNeuralKeys.get(inflightKey) || 0;
+    if (now - lastFail < 45_000) continue;
+    uniqueMissing.push(trimmed);
+  }
+
+  if (uniqueMissing.length === 0) {
+    if (waitPromises.size > 0) {
+      await Promise.all(Array.from(waitPromises));
+      return true;
+    }
+    return false;
+  }
+
+  // Build balanced chunks (~40 strings or ~5,500 chars per request)
+  const chunks: string[][] = [];
+  let currentChunk: string[] = [];
+  let currentChars = 0;
+
+  for (const text of uniqueMissing) {
+    if (
+      currentChunk.length >= 40 ||
+      (currentChunk.length > 0 && currentChars + text.length > 5500)
+    ) {
+      chunks.push(currentChunk);
+      currentChunk = [];
+      currentChars = 0;
+    }
+    currentChunk.push(text);
+    currentChars += text.length;
+  }
+  if (currentChunk.length > 0) chunks.push(currentChunk);
+
+  // Register a deferred promise per chunk so any concurrent caller (e.g. PDF export) awaits its completion
+  const chunkResolvers: Array<() => void> = [];
+  chunks.forEach((chunk, cIdx) => {
+    let resolveChunk!: () => void;
+    const chunkPromise = new Promise<void>((res) => {
+      resolveChunk = res;
+    });
+    chunkResolvers[cIdx] = resolveChunk;
+    for (const src of chunk) {
+      inflightNeuralPromises.set(`${lang}::${src}`, chunkPromise);
+    }
+  });
+
+  let anyUpdated = false;
+  let completedBatches = 0;
+  const totalBatches = chunks.length;
+  const CONCURRENCY = 3;
+  let nextIdx = 0;
+
+  const runWorker = async () => {
+    while (true) {
+      const idx = nextIdx++;
+      if (idx >= chunks.length) return;
+      const chunk = chunks[idx];
+      try {
+        const resp = await fetch('/api/translate/batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ language: lang, texts: chunk }),
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data?.ok && Array.isArray(data.translations)) {
+            for (let i = 0; i < chunk.length; i++) {
+              const src = chunk[i];
+              const trOut = data.translations[i];
+              if (typeof trOut === 'string' && trOut.trim()) {
+                const cleaned =
+                  lang === 'hi'
+                    ? HindiTranslationReview.applySpellingFixes(trOut.trim()).text
+                    : trOut.trim().normalize('NFC');
+                langMap.set(src, cleaned);
+                anyUpdated = true;
+              }
+            }
+          }
+        } else {
+          const failTs = Date.now();
+          for (const src of chunk) failedNeuralKeys.set(`${lang}::${src}`, failTs);
+        }
+      } catch {
+        const failTs = Date.now();
+        for (const src of chunk) failedNeuralKeys.set(`${lang}::${src}`, failTs);
+      } finally {
+        for (const src of chunk) inflightNeuralPromises.delete(`${lang}::${src}`);
+        chunkResolvers[idx]?.();
+        completedBatches += 1;
+        onProgress?.(completedBatches, totalBatches);
+      }
+    }
+  };
+
+  await Promise.all([
+    ...Array.from(waitPromises),
+    ...Array.from({ length: Math.min(CONCURRENCY, chunks.length) }, () => runWorker()),
+  ]);
+
+  if (anyUpdated) {
+    scheduleSaveLangNeuralMap(lang);
+  }
+  return anyUpdated || waitPromises.size > 0;
+}
+
+/**
  * Translates a multi-line message (such as WhatsApp share text or AI consultation output)
  * line by line into the active language while preserving URLs and formatting.
  */
@@ -2393,6 +2726,16 @@ export function translateMultilineBlock(
     .split('\n')
     .map((line) => translateTextForLanguage(line, lang))
     .join('\n');
+}
+
+export async function translateMultilineBlockAsync(
+  block: string,
+  lang: SupportedLanguage = currentGlobalLanguage
+): Promise<string> {
+  if (!block || !isNeuralIndianLanguage(lang)) return translateMultilineBlock(block, lang);
+  const lines = block.split('\n');
+  await requestBatchNeuralTranslations(lines, lang);
+  return lines.map((line) => translateTextForLanguage(line, lang)).join('\n');
 }
 
 /**
@@ -2448,12 +2791,55 @@ export function deepTranslateReportPayload<T>(
   return payload;
 }
 
+/**
+ * Async version of deepTranslateReportPayload that pre-translates every string in a report payload
+ * via /api/translate/batch so fallback vector PDF generation also receives 100% spelling-verified native text.
+ */
+export async function deepTranslateReportPayloadAsync<T>(
+  payload: T,
+  lang: SupportedLanguage = currentGlobalLanguage
+): Promise<T> {
+  if (!payload || !isNeuralIndianLanguage(lang)) {
+    return deepTranslateReportPayload(payload, lang);
+  }
+  const collected: string[] = [];
+  const walk = (node: any) => {
+    if (!node) return;
+    if (typeof node === 'string') {
+      if (
+        !node.startsWith('data:image/') &&
+        !node.startsWith('http://') &&
+        !node.startsWith('https://') &&
+        !shouldSkipTextForTranslation(node)
+      ) {
+        collected.push(node);
+      }
+      return;
+    }
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item);
+      return;
+    }
+    if (typeof node === 'object') {
+      for (const [k, v] of Object.entries(node)) {
+        if (!NON_TRANSLATABLE_OBJECT_KEYS.has(k)) walk(v);
+      }
+    }
+  };
+  walk(payload);
+  if (collected.length > 0) {
+    await requestBatchNeuralTranslations(collected, lang);
+  }
+  return deepTranslateReportPayload(payload, lang);
+}
+
 interface LanguageContextValue {
   language: SupportedLanguage;
   setLanguage: (lang: SupportedLanguage) => void;
   t: (key: string, fallback?: string) => string;
   tr: (text: string) => string;
   currentLanguageMeta: LanguageOption;
+  isTranslating: boolean;
 }
 
 const LanguageContext = createContext<LanguageContextValue>({
@@ -2462,6 +2848,7 @@ const LanguageContext = createContext<LanguageContextValue>({
   t: (key, fallback) => fallback || key,
   tr: (text) => text,
   currentLanguageMeta: INDIAN_LANGUAGES[0],
+  isTranslating: false,
 });
 
 // WeakMaps to track original React text nodes so switching between ANY languages is 100% reversible
@@ -2469,8 +2856,14 @@ const originalNodeTextMap = new WeakMap<Text, string>();
 const lastTranslatedNodeTextMap = new WeakMap<Text, string>();
 const originalElementAttrMap = new WeakMap<Element, { placeholder?: string; title?: string }>();
 
-function applyDomTreeTranslation(root: Node, lang: SupportedLanguage): void {
-  if (typeof document === 'undefined' || !root) return;
+function collectAndApplyDomTranslations(
+  root: Node,
+  lang: SupportedLanguage
+): { missingForNeural: string[] } {
+  const missingForNeural: string[] = [];
+  if (typeof document === 'undefined' || !root) return { missingForNeural };
+
+  const langNeuralMap = isNeuralIndianLanguage(lang) ? getLangNeuralMap(lang) : null;
 
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
@@ -2481,7 +2874,6 @@ function applyDomTreeTranslation(root: Node, lang: SupportedLanguage): void {
         tag === 'SCRIPT' ||
         tag === 'STYLE' ||
         tag === 'NOSCRIPT' ||
-        tag === 'OPTION' ||
         tag === 'TEXTAREA' ||
         parent.closest('[data-no-translate="true"]')
       ) {
@@ -2498,9 +2890,23 @@ function applyDomTreeTranslation(root: Node, lang: SupportedLanguage): void {
       const lastTranslated = lastTranslatedNodeTextMap.get(currentNode);
       let sourceText = originalNodeTextMap.get(currentNode);
 
-      if (sourceText === undefined || (lastTranslated !== undefined && currentVal !== lastTranslated)) {
+      if (
+        sourceText === undefined ||
+        (lastTranslated !== undefined && currentVal !== lastTranslated)
+      ) {
         sourceText = currentVal;
         originalNodeTextMap.set(currentNode, sourceText);
+      }
+
+      if (langNeuralMap && !shouldSkipTextForTranslation(sourceText)) {
+        const trimmedSrc = sourceText.trim();
+        if (
+          !langNeuralMap.has(trimmedSrc) &&
+          !getExactTableTranslation(trimmedSrc, lang) &&
+          !isAlreadyPureTargetScript(trimmedSrc, lang)
+        ) {
+          missingForNeural.push(trimmedSrc);
+        }
       }
 
       const nextVal = translateTextForLanguage(sourceText, lang);
@@ -2525,12 +2931,24 @@ function applyDomTreeTranslation(root: Node, lang: SupportedLanguage): void {
         originalElementAttrMap.set(el, saved);
       }
       if (saved.placeholder) {
+        if (langNeuralMap && !shouldSkipTextForTranslation(saved.placeholder)) {
+          const trimmedPh = saved.placeholder.trim();
+          if (!langNeuralMap.has(trimmedPh) && !getExactTableTranslation(trimmedPh, lang)) {
+            missingForNeural.push(trimmedPh);
+          }
+        }
         const nextPh = translateTextForLanguage(saved.placeholder, lang);
         if (el.getAttribute('placeholder') !== nextPh) {
           el.setAttribute('placeholder', nextPh);
         }
       }
       if (saved.title) {
+        if (langNeuralMap && !shouldSkipTextForTranslation(saved.title)) {
+          const trimmedTitle = saved.title.trim();
+          if (!langNeuralMap.has(trimmedTitle) && !getExactTableTranslation(trimmedTitle, lang)) {
+            missingForNeural.push(trimmedTitle);
+          }
+        }
         const nextTitle = translateTextForLanguage(saved.title, lang);
         if (el.getAttribute('title') !== nextTitle) {
           el.setAttribute('title', nextTitle);
@@ -2538,10 +2956,31 @@ function applyDomTreeTranslation(root: Node, lang: SupportedLanguage): void {
       }
     });
   }
+
+  return { missingForNeural };
+}
+
+/**
+ * Guaranteed full neural translation pass on any DOM container (e.g., all A4 PDF Report sheets)
+ * BEFORE html-to-image PDF capture or Print Preview printing!
+ */
+export async function ensureDomElementTranslated(
+  root: Node | null,
+  lang: SupportedLanguage = currentGlobalLanguage,
+  onProgress?: (completedBatches: number, totalBatches: number) => void
+): Promise<void> {
+  if (!root || !isNeuralIndianLanguage(lang)) return;
+  await ensureRegionalFontLoaded(lang);
+  const { missingForNeural } = collectAndApplyDomTranslations(root, lang);
+  if (missingForNeural.length > 0) {
+    await requestBatchNeuralTranslations(missingForNeural, lang, onProgress);
+    collectAndApplyDomTranslations(root, lang);
+  }
 }
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState<SupportedLanguage>(() => detectInitialLanguage());
+  const [isTranslating, setIsTranslating] = useState(false);
 
   const setLanguage = useCallback((nextLang: SupportedLanguage) => {
     setGlobalLanguage(nextLang);
@@ -2568,45 +3007,78 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (typeof document === 'undefined') return;
 
     document.documentElement.lang = language === 'en-hi' ? 'hi' : language;
+    if (isNeuralIndianLanguage(language)) {
+      void ensureRegionalFontLoaded(language);
+    }
 
+    let cancelled = false;
     let isApplying = false;
     let rafId: number | null = null;
+    let neuralDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const runPassAndQueueNeural = () => {
+      if (cancelled) return;
+      isApplying = true;
+      observer.disconnect();
+      let missing: string[] = [];
+      try {
+        const res = collectAndApplyDomTranslations(document.body, language);
+        missing = res.missingForNeural;
+      } finally {
+        observer.observe(document.body, {
+          childList: true,
+          subtree: true,
+        });
+        isApplying = false;
+      }
+
+      if (missing.length > 0 && isNeuralIndianLanguage(language)) {
+        if (neuralDebounceTimer) clearTimeout(neuralDebounceTimer);
+        neuralDebounceTimer = setTimeout(async () => {
+          if (cancelled) return;
+          setIsTranslating(true);
+          try {
+            const updated = await requestBatchNeuralTranslations(missing, language);
+            if (updated && !cancelled) {
+              isApplying = true;
+              observer.disconnect();
+              try {
+                collectAndApplyDomTranslations(document.body, language);
+              } finally {
+                observer.observe(document.body, {
+                  childList: true,
+                  subtree: true,
+                });
+                isApplying = false;
+              }
+            }
+          } finally {
+            if (!cancelled) setIsTranslating(false);
+          }
+        }, 140);
+      }
+    };
 
     const observer = new MutationObserver(() => {
       if (isApplying || rafId !== null) return;
       rafId = window.requestAnimationFrame(() => {
         rafId = null;
-        isApplying = true;
-        observer.disconnect();
-        try {
-          applyDomTreeTranslation(document.body, language);
-        } finally {
-          observer.observe(document.body, {
-            childList: true,
-            subtree: true,
-          });
-          isApplying = false;
-        }
+        runPassAndQueueNeural();
       });
     });
 
-    isApplying = true;
-    try {
-      applyDomTreeTranslation(document.body, language);
-    } finally {
-      isApplying = false;
-    }
-
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-    });
+    runPassAndQueueNeural();
 
     return () => {
+      cancelled = true;
       observer.disconnect();
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
       }
+      if (neuralDebounceTimer !== null) {
+        clearTimeout(neuralDebounceTimer);
+      }
+      setIsTranslating(false);
     };
   }, [language]);
 
@@ -2614,7 +3086,9 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     INDIAN_LANGUAGES.find((l) => l.code === language) || INDIAN_LANGUAGES[0];
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, tr, currentLanguageMeta }}>
+    <LanguageContext.Provider
+      value={{ language, setLanguage, t, tr, currentLanguageMeta, isTranslating }}
+    >
       {children}
     </LanguageContext.Provider>
   );

@@ -532,19 +532,19 @@ function buildClassicalVedicResponse(prompt: string, profileData: any): string {
 }
 
 const LANGUAGE_INSTRUCTION_MAP: Record<string, string> = {
-  hi: 'Standard pure Hindi in Devanagari script with accurate, orthographically correct Vedic & Chaldean terminology (no mixed English filler).',
-  mr: 'Standard Marathi in Devanagari script with authentic Vedic spiritual terminology.',
-  gu: 'Standard Gujarati in Gujarati script with authentic Vedic spiritual terminology.',
-  pa: 'Standard Punjabi in Gurmukhi script with authentic Vedic spiritual terminology.',
-  bn: 'Standard Bengali in Bengali script with authentic Vedic spiritual terminology.',
-  ta: 'Standard Tamil in Tamil script with authentic Vedic spiritual terminology.',
-  te: 'Standard Telugu in Telugu script with authentic Vedic spiritual terminology.',
-  kn: 'Standard Kannada in Kannada script with authentic Vedic spiritual terminology.',
-  ml: 'Standard Malayalam in Malayalam script with authentic Vedic spiritual terminology.',
-  or: 'Standard Odia in Odia script with authentic Vedic spiritual terminology.',
-  as: 'Standard Assamese in Assamese/Bengali script with authentic Vedic spiritual terminology.',
-  'en-hi': 'Bilingual English with key Vedic terms in Hindi (Devanagari).',
-  en: 'Clean, articulate English.',
+  hi: '100% pure, natural, orthographically spotless Standard Hindi (मानक हिंदी) in Devanagari script with accurate matras, anusvara, and authentic Vedic/Chaldean terminology (मूलांक, भाग्यांक, नामांक, राशि, नक्षत्र, महादशा, चौघड़िया, राहु काल, प्राणायाम, आभामंडल, वास्तु, रुद्राक्ष). Zero spelling mistakes and no awkward word-by-word English calques.',
+  mr: '100% pure, natural, orthographically spotless Standard Marathi (शुद्ध मराठी) in Devanagari script with authentic Marathi grammar, verbs (आहे, करा, मिळेल), and Marathi Vedic spiritual terminology. Never copy Hindi grammar or Hindi verbs.',
+  gu: '100% pure, natural, orthographically spotless Standard Gujarati (શુદ્ધ ગુજરાતી) in Gujarati script with authentic Gujarati grammar, vocabulary, and Vedic spiritual terminology. Never transliterate Hindi words mechanically.',
+  pa: '100% pure, natural, orthographically spotless Standard Punjabi (ਸ਼ੁੱਧ ਪੰਜਾਬੀ) in Gurmukhi script with authentic Punjabi grammar, tippi/bindi/addak accuracy, and Vedic spiritual terminology. Never transliterate Hindi words mechanically.',
+  bn: '100% pure, natural, orthographically spotless Standard Bengali (শুদ্ধ বাংলা) in Bengali script with authentic Bengali grammar, spelling, and Vedic spiritual terminology. Never transliterate Hindi words mechanically.',
+  ta: '100% pure, natural, orthographically spotless Standard Tamil (தூய தமிழ்) in Tamil script with authentic Tamil grammar, proper sandhi/spelling, and Tamil Vedic astrological terminology (ராசி, நட்சத்திரம், தசா, பரிகாரம்). Never write Hindi words in Tamil script.',
+  te: '100% pure, natural, orthographically spotless Standard Telugu (శుద్ధ తెలుగు) in Telugu script with authentic Telugu grammar, vattu/gunintam accuracy, and Telugu Vedic astrological terminology. Never transliterate Hindi words mechanically.',
+  kn: '100% pure, natural, orthographically spotless Standard Kannada (ಶುದ್ಧ ಕನ್ನಡ) in Kannada script with authentic Kannada grammar, ottakshara spelling accuracy, and Kannada Vedic astrological terminology. Never transliterate Hindi words mechanically.',
+  ml: '100% pure, natural, orthographically spotless Standard Malayalam (ശുദ്ധ മലയാളം) in Malayalam script with authentic Malayalam grammar, chillu/conjunct accuracy, and Malayalam Vedic astrological terminology. Never transliterate Hindi words mechanically.',
+  or: '100% pure, natural, orthographically spotless Standard Odia (ଶୁଦ୍ଧ ଓଡ଼ିଆ) in Odia script with authentic Odia grammar, spelling accuracy, and Odia Vedic astrological terminology. Never transliterate Hindi words mechanically.',
+  as: '100% pure, natural, orthographically spotless Standard Assamese (শুদ্ধ অসমীয়া) in Assamese script (using ৰ and ৱ properly) with authentic Assamese grammar and Vedic spiritual terminology. Never transliterate Hindi words mechanically.',
+  'en-hi': 'Clear, simple everyday English with key Vedic spiritual terms in accurate Devanagari Hindi (zero spelling mistakes).',
+  en: 'Clean, simple, articulate everyday English.',
 };
 
 const modelCooldownUntil = new Map<string, number>();
@@ -641,7 +641,7 @@ Format your response with clean markdown headings, bullet points, planetary mant
           return res.json({
             available: true,
             source: 'gemini',
-            text: response.text,
+            text: polishTranslatedOutput(response.text, String(language)),
           });
         }
       } catch (err: any) {
@@ -789,7 +789,7 @@ app.post('/api/gemini/report-summary', async (req, res) => {
       LANGUAGE_INSTRUCTION_MAP[language] || LANGUAGE_INSTRUCTION_MAP.en;
 
     const cacheKey = [
-      'v3-partner-chakras',
+      'v4-perfect-indic',
       profileSummary.name || '',
       profileSummary.dob || '',
       profileSummary.tob || '',
@@ -1017,7 +1017,18 @@ Return valid JSON matching the exact schema with:
       });
     }
 
-    const parsed = JSON.parse(rawText);
+    const rawParsed = JSON.parse(rawText);
+    const polishField = (val: any): any => {
+      if (typeof val === 'string') return polishTranslatedOutput(val, language);
+      if (Array.isArray(val)) return val.map(polishField);
+      if (val && typeof val === 'object') {
+        const out: Record<string, any> = {};
+        for (const [k, v] of Object.entries(val)) out[k] = polishField(v);
+        return out;
+      }
+      return val;
+    };
+    const parsed = polishField(rawParsed);
     if (reportSummaryServerCache.size >= 200) {
       const oldestKey = reportSummaryServerCache.keys().next().value;
       if (oldestKey) reportSummaryServerCache.delete(oldestKey);
@@ -1040,6 +1051,318 @@ Return valid JSON matching the exact schema with:
       error: isQuota
         ? 'Daily Free Tier AI quota reached. You can upgrade to a billing-enabled API key in Settings > Secrets for higher quota.'
         : error?.message || 'Failed to generate AI report summary.',
+    });
+  }
+});
+
+// ============================================================================
+// SPELLING-PERFECT NEURAL INDIAN LANGUAGE TRANSLATION ENGINE (PERSISTENT CACHE)
+// Translates App UI & Complete A4 Report PDF content into pure, natural,
+// zero-spelling-mistake Hindi, Marathi, Gujarati, Punjabi, Bengali, Tamil,
+// Telugu, Kannada, Malayalam, Odia & Assamese via Gemini 4 Flash.
+// ============================================================================
+const TRANSLATION_CACHE_FILE = path.resolve(__dirname, '.tathastu-translation-cache.json');
+const serverTranslationCache = new Map<string, string>();
+let translationCacheDirty = false;
+let translationPersistTimer: ReturnType<typeof setTimeout> | null = null;
+
+function loadTranslationCacheFromDisk(): void {
+  try {
+    if (!fs.existsSync(TRANSLATION_CACHE_FILE)) return;
+    const parsed = JSON.parse(fs.readFileSync(TRANSLATION_CACHE_FILE, 'utf-8'));
+    if (parsed && typeof parsed === 'object') {
+      for (const [k, v] of Object.entries(parsed)) {
+        if (typeof v === 'string' && v.trim()) {
+          serverTranslationCache.set(k, v);
+        }
+      }
+    }
+  } catch {
+    // Ignore disk read error
+  }
+}
+
+function schedulePersistTranslationCache(): void {
+  translationCacheDirty = true;
+  if (translationPersistTimer) return;
+  translationPersistTimer = setTimeout(() => {
+    translationPersistTimer = null;
+    if (!translationCacheDirty) return;
+    translationCacheDirty = false;
+    try {
+      while (serverTranslationCache.size > 35000) {
+        const oldest = serverTranslationCache.keys().next().value;
+        if (!oldest) break;
+        serverTranslationCache.delete(oldest);
+      }
+      const obj: Record<string, string> = {};
+      for (const [k, v] of serverTranslationCache.entries()) {
+        obj[k] = v;
+      }
+      fs.writeFileSync(TRANSLATION_CACHE_FILE, JSON.stringify(obj), 'utf-8');
+    } catch {
+      // Ignore disk write error in read-only environments
+    }
+  }, 1500);
+}
+
+loadTranslationCacheFromDisk();
+
+const SERVER_HINDI_ORTHOGRAPHY_FIXES: Array<[RegExp, string]> = [
+  [/हरा चरा/g, 'हरा चारा'],
+  [/मर्जरी-बितिलासन/g, 'मार्जरी-बितिलासन'],
+  [/नक्ष्त्र/g, 'नक्षत्र'],
+  [/प्रणायाम/g, 'प्राणायाम'],
+  [/काल्डीयन/g, 'काल्डियन'],
+  [/कैल्डियन/g, 'काल्डियन'],
+  [/ज्योतीष/g, 'ज्योतिष'],
+  [/मूहूर्त/g, 'मुहूर्त'],
+  [/आध्यत्मिक/g, 'आध्यात्मिक'],
+  [/अध्यात्मिक/g, 'आध्यात्मिक'],
+  [/स्वास्थय/g, 'स्वास्थ्य'],
+  [/सामांजस्य/g, 'सामंजस्य'],
+  [/अश्वनी/g, 'अश्विनी'],
+  [/आर्दरा/g, 'आर्द्रा'],
+  [/मृगशीर्ष/g, 'मृगशिरा'],
+  [/पुर्वाफाल्गुनी/g, 'पूर्वाफाल्गुनी'],
+  [/पुर्वाषाढा/g, 'पूर्वाषाढ़ा'],
+  [/पूर्वाषाढा/g, 'पूर्वाषाढ़ा'],
+  [/उत्तराषाढा/g, 'उत्तराषाढ़ा'],
+  [/जयेष्ठा/g, 'ज्येष्ठा'],
+  [/लहसूनिया/g, 'लहसुनिया'],
+  [/अंकशाष्त्र/g, 'अंकशास्त्र'],
+  [/बृहस्पती/g, 'बृहस्पति'],
+  [/आर्शीवाद/g, 'आशीर्वाद'],
+  [/आशिर्वाद/g, 'आशीर्वाद'],
+  [/उज्वल/g, 'उज्ज्वल'],
+  [/उज्जवल/g, 'उज्ज्वल'],
+  [/परिवारिक/g, 'पारिवारिक'],
+  [/विश्वाश/g, 'विश्वास'],
+  [/सम्पत्ति/g, 'संपत्ति'],
+  [/कुण्डली/g, 'कुंडली'],
+  [/चन्द्र/g, 'चंद्र'],
+  [/लक्ष्म्यै\s+नमह/g, 'लक्ष्म्यै नमः'],
+  [/([\u0900-\u097F]+)\s*\(\1\)/g, '$1'],
+  [/\s+([,।?!:;])/g, '$1'],
+  [/[ ]{2,}/g, ' '],
+];
+
+function polishTranslatedOutput(text: string, lang: string): string {
+  let out = String(text || '').normalize('NFC').trim();
+  if (!out) return out;
+  if (lang === 'hi') {
+    for (const [rx, rep] of SERVER_HINDI_ORTHOGRAPHY_FIXES) {
+      out = out.replace(rx, rep);
+    }
+  }
+  return out;
+}
+
+const VALID_TRANSLATION_LANGS = new Set([
+  'hi',
+  'mr',
+  'gu',
+  'pa',
+  'bn',
+  'ta',
+  'te',
+  'kn',
+  'ml',
+  'or',
+  'as',
+]);
+
+app.post('/api/translate/batch', async (req, res) => {
+  try {
+    const language = String(req.body?.language || '').trim();
+    const rawTexts = Array.isArray(req.body?.texts) ? req.body.texts : [];
+
+    if (!VALID_TRANSLATION_LANGS.has(language)) {
+      return res.json({
+        ok: true,
+        language,
+        translations: rawTexts.map((t: any) => String(t ?? '')),
+        source: 'passthrough',
+      });
+    }
+
+    const inputTexts: string[] = rawTexts
+      .slice(0, 80)
+      .map((t: any) => (typeof t === 'string' ? t : String(t ?? '')));
+
+    const results: Array<string | null> = new Array(inputTexts.length).fill(null);
+    const missingItems: Array<{ idx: number; text: string }> = [];
+
+    for (let i = 0; i < inputTexts.length; i++) {
+      const raw = inputTexts[i];
+      const trimmed = raw.trim();
+      if (
+        !trimmed ||
+        /^https?:\/\//i.test(trimmed) ||
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) ||
+        /^[0-9+\-*/().,:%•|—–#@₹$\s]+$/.test(trimmed) ||
+        (trimmed.length === 1 && /^[A-Z0-9]$/.test(trimmed))
+      ) {
+        results[i] = raw;
+        continue;
+      }
+
+      const key = `${language}::${trimmed}`;
+      const hit = serverTranslationCache.get(key);
+      if (hit) {
+        const lead = raw.match(/^\s*/)?.[0] || '';
+        const trail = raw.match(/\s*$/)?.[0] || '';
+        results[i] = `${lead}${hit}${trail}`;
+      } else {
+        missingItems.push({ idx: i, text: trimmed });
+      }
+    }
+
+    if (missingItems.length === 0) {
+      return res.json({
+        ok: true,
+        language,
+        translations: results.map((r, i) => (r !== null ? r : inputTexts[i])),
+        source: 'cache',
+      });
+    }
+
+    if (!ai) {
+      return res.status(503).json({
+        ok: false,
+        language,
+        error: 'Translation service API key not configured on server.',
+      });
+    }
+
+    const langDirective = LANGUAGE_INSTRUCTION_MAP[language];
+
+    const uniqueMissingMap = new Map<string, number[]>();
+    for (const item of missingItems) {
+      const list = uniqueMissingMap.get(item.text) || [];
+      list.push(item.idx);
+      uniqueMissingMap.set(item.text, list);
+    }
+    const uniqueEntries = Array.from(uniqueMissingMap.entries()).map(([text, indices], id) => ({
+      id,
+      text,
+      indices,
+    }));
+
+    const systemInstruction = `You are a master native linguist, proofreader, and classical Vedic Astrology & Chaldean Numerology translator.
+
+TARGET LANGUAGE: ${langDirective}
+
+STRICT ZERO-SPELLING-MISTAKE RULES:
+1. Translate EVERY item cleanly, naturally, and idiomatically into the exact target language and its authentic native script.
+2. Double-check EVERY single word for 100% spelling accuracy (matras, halants, anusvara, chandrabindu, vattu, ottakshara, chillu, sandhi, Assamese ৰ/ৱ, Punjabi tippi/bindi/addak). ZERO typos, ZERO broken characters, ZERO untranslated English sentences.
+3. Use simple, dignified, everyday layman language that any Indian family member can read effortlessly — while keeping classical astrological & numerological terms accurate in the target language.
+4. Preserve ALL numbers, dates, times, percentages, currency (₹), units (Hz, Ratti, Carat), emojis, bullet symbols (•), URLs, emails, and single-letter codes (like C:1, P:1, A/B) accurately.
+5. For Indian personal names (like Gautam Jain, Mamta Jain, Deepak Jain), transliterate them cleanly & accurately into the target script without altering the person's name. Keep brand identity dignified.
+6. For Sanskrit Beej Mantras (like "Om Namah Shivaya", "Om Shreem Hreem Kleem..."), write them in authentic, orthographically pure script of the target language.
+7. Return a JSON object with an "items" array containing { "id": number, "t": string } for EVERY single input id in exact 1-to-1 correspondence.`;
+
+    const payloadJson = JSON.stringify(
+      uniqueEntries.map((e) => ({ id: e.id, s: e.text }))
+    );
+
+    const translationSchema = {
+      type: Type.OBJECT,
+      properties: {
+        items: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              id: { type: Type.INTEGER },
+              t: { type: Type.STRING },
+            },
+            required: ['id', 't'],
+          },
+        },
+      },
+      required: ['items'],
+    };
+
+    const candidateModels = getAvailableGeminiModels([
+      'gemini-4-hydrogen',
+      'gemini-3.1-flash-lite',
+    ]);
+
+    let rawJsonText = '';
+    let lastErr: any = null;
+
+    for (const modelName of candidateModels) {
+      try {
+        const response = await ai.models.generateContent({
+          model: modelName,
+          contents: `Translate every item's "s" field accurately into the target language with ZERO spelling mistakes. Return matching "id" and translated "t" for all ${uniqueEntries.length} items:\n${payloadJson}`,
+          config: {
+            systemInstruction,
+            ...(modelName === 'gemini-4-hydrogen'
+              ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+              : {}),
+            responseMimeType: 'application/json',
+            responseSchema: translationSchema,
+          },
+        });
+        rawJsonText = (response.text || '').trim();
+        if (rawJsonText) break;
+      } catch (err: any) {
+        lastErr = err;
+        if (isQuotaExceededError(err)) {
+          recordModelQuotaCooldown(modelName, err);
+        }
+      }
+    }
+
+    if (!rawJsonText) {
+      return res.status(isQuotaExceededError(lastErr) ? 429 : 502).json({
+        ok: false,
+        language,
+        error: lastErr?.message || 'Unable to complete batch translation.',
+      });
+    }
+
+    const parsed = JSON.parse(rawJsonText) as { items?: Array<{ id: number; t: string }> };
+    const translatedById = new Map<number, string>();
+    if (Array.isArray(parsed?.items)) {
+      for (const entry of parsed.items) {
+        if (entry && typeof entry.id === 'number' && typeof entry.t === 'string' && entry.t.trim()) {
+          translatedById.set(entry.id, polishTranslatedOutput(entry.t, language));
+        }
+      }
+    }
+
+    let cacheUpdated = false;
+    for (const entry of uniqueEntries) {
+      const translated = translatedById.get(entry.id);
+      if (translated) {
+        serverTranslationCache.set(`${language}::${entry.text}`, translated);
+        cacheUpdated = true;
+        for (const origIdx of entry.indices) {
+          const raw = inputTexts[origIdx];
+          const lead = raw.match(/^\s*/)?.[0] || '';
+          const trail = raw.match(/\s*$/)?.[0] || '';
+          results[origIdx] = `${lead}${translated}${trail}`;
+        }
+      }
+    }
+
+    if (cacheUpdated) {
+      schedulePersistTranslationCache();
+    }
+
+    return res.json({
+      ok: true,
+      language,
+      translations: results.map((r, i) => (r !== null ? r : inputTexts[i])),
+      source: 'gemini',
+    });
+  } catch (err: any) {
+    return res.status(500).json({
+      ok: false,
+      error: err?.message || 'Batch translation error.',
     });
   }
 });

@@ -165,73 +165,118 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
     },
     {
       icon: Users,
-      badge: isHindi ? 'संकल्प ६ • पारिवारिक सामंजस्य एवं ९-चक्र मिलान' : 'Pillar 6 • Family Harmony & 9-Chakra Parivar Milan',
+      badge: isHindi ? 'संकल्प ६ • परिवार, व्यापार साझेदार एवं स्टाफ सामंजस्य' : 'Pillar 6 • Family, Business Partner & Staff Harmony',
       titleHi:
-        'हर परिवार के सदस्यों के बीच ९-चक्र ऊर्जा संतुलन और अटूट पारिवारिक प्रेम स्थापित करना',
+        'परिवार के ९-चक्र प्रेम के साथ-साथ व्यापार साझेदार (Business Partner) एवं स्टाफ/सेवक/कर्मचारी मिलान से विश्वास और सुरक्षा',
       titleEn:
-        'Harmonizing Every Family Bond Through 9-Chakra Parivar Milan & Sacred Remedies',
+        'Harmonizing Family Bonds, Business Partnerships & Staff / Employee Trust Through 9-Chakra Science',
       descHi:
-        'परिवार की सुख-शांति ही सच्ची समृद्धि की नींव है। अर्थ स्टार और सोल स्टार सहित संपूर्ण ९ चक्रों के निदान एवं शुद्ध वैदिक उपायों द्वारा माता-पिता, जीवनसाथी, संतान और भाई-बहनों के बीच आपसी सामंजस्य, समझ और प्रेम को मजबूत करना।',
+        'परिवार की सुख-शांति के लिए ९-चक्र पारिवारिक मिलान के साथ-साथ बिज़नेस पार्टनर व स्टाफ/सेवक/कर्मचारी के धन, ईमानदारी, वफादारी और विश्वास का अलग सटीक विश्लेषण ताकि घर व व्यापार दोनों सुरक्षित और समृद्ध रहें।',
       descEn:
-        'True prosperity begins with peace at home. Diagnosing all 9 Chakras—including Earth Star and Soul Star—between family members to heal generational blocks and nurture lifelong love, unity, and mutual respect.',
+        'Uniting 9-Chakra Parivar Milan for family peace with separate Money, Loyalty, Trust & Enemy Clash audits for Business Partners and Staff / Servants / Employees so both home and business stay protected and prosperous.',
       color: 'from-indigo-500/20 to-violet-600/10 border-indigo-500/40 text-indigo-300',
     },
   ];
 
-  const appModulesVisuals = [
+  const appModulesVisuals: Array<{
+    img: string;
+    highlightHi?: string;
+    highlightEn?: string;
+    titleHi: string;
+    titleEn: string;
+    descHi: string;
+    descEn: string;
+  }> = [
     {
       img: vedicYantraImg,
-      titleHi: 'वैदिक एवं कैल्डियन नाम और करियर सामंजस्य',
-      titleEn: 'Vedic & Chaldean Name & Career Harmony',
+      highlightHi: 'प्रमुख आकर्षण • बिज़नेस पार्टनर मिलान',
+      highlightEn: 'KEY HIGHLIGHT • BUSINESS PARTNER MILAN',
+      titleHi: 'बिज़नेस पार्टनर मिलान (धन, विश्वास, वफादारी एवं शत्रु ग्रह जांच)',
+      titleEn: 'Business Partner Milan (Money, Loyalty, Trust & Clash Audit)',
       descHi:
-        'आपके नाम के अक्षरों की ऊर्जा को मूलांक और भाग्यांक के साथ संतुलित कर करियर, व्यापार और मान-सम्मान में वृद्धि।',
+        'व्यापारिक साझेदारों के बीच पूंजी व धन प्रवाह, ईमानदारी, वफादारी, विश्वास स्कोर, शत्रु अंक/ग्रह टकराव, लिखित अनुबंध सुरक्षा और बिज़नेस सामंजस्य % का सटीक विश्लेषण।',
       descEn:
-        'Aligns your name vibration with your birth numbers to unlock career breakthroughs, business prosperity, and recognition.',
+        'Dedicated Business Partner compatibility evaluating Money Flow, Capital Synergy, Loyalty, Trust Score, Enemy Number/Planet clashes, Contract Safeguards, and Business Harmony %.',
     },
     {
       img: loShuCosmicImg,
-      titleHi: 'मोबाइल अंक ज्योतिष एवं लो-शू ग्रिड विश्लेषण',
-      titleEn: 'Mobile Numerology & Lo Shu Cosmic Grid',
+      highlightHi: 'प्रमुख आकर्षण • स्टाफ / सेवक / कर्मचारी मिलान',
+      highlightEn: 'KEY HIGHLIGHT • STAFF / SERVANT / EMPLOYEE MILAN',
+      titleHi: 'स्टाफ / सेवक / कर्मचारी मिलान (धन की ईमानदारी, वफादारी एवं विश्वास)',
+      titleEn: 'Staff / Servant / Employee Milan (Money Honesty, Loyalty & Trust)',
       descHi:
-        'मोबाइल नंबर के अंकों के जोड़े (Pairs), मिसिंग नंबर्स और रिपीटेड नंबर्स का गहरा विश्लेषण व तुरंत प्रभावी उपाय।',
+        'घरेलू सेवक, ऑफिस स्टाफ, अकाउंटेंट, ड्राइवर व कर्मचारियों का अलग गैर-पारिवारिक सामंजस्य %, धन की ईमानदारी, वफादारी, विश्वास और कार्यस्थल सीमाओं का गहन विश्लेषण एवं उपाय।',
       descEn:
-        'Decodes mobile digit pairs, missing Lo Shu planes, and karmic strengths with practical remedies.',
-    },
-    {
-      img: chakraMeditationImg,
-      titleHi: '९-चक्र ऊर्जा निदान, मंत्र एवं योग-प्राणायाम',
-      titleEn: '9-Chakra Healing, Vedic Mantras & Pranayama',
-      descHi:
-        'शरीर के सभी नौ चक्रों (अर्थ स्टार से सोल स्टार तक) की स्थिति, बीज मंत्र जाप, मुद्राएं और प्राणायाम से मानसिक शांति व शारीरिक स्वास्थ्य।',
-      descEn:
-        'Diagnoses all 9 energy centers (Earth Star to Soul Star) and prescribes seed mantras, mudras, and pranayama for complete mind-body balance.',
-    },
-    {
-      img: navagrahaImg,
-      titleHi: 'प्रतिदिन ६ शुभ-अशुभ समय अलर्ट एवं पंचांग',
-      titleEn: '6 Daily Good/Bad Time Alerts & Planetary Transits',
-      descHi:
-        'राहु काल, अभिजीत मुहूर्त और आपके मूलांक के अनुसार प्रतिदिन ६ बार लाइव समय अलर्ट ताकि हर महत्वपूर्ण कार्य शुभ समय पर हो।',
-      descEn:
-        'Live daily auspicious & caution windows tailored to your birth numbers so you take key actions at the right cosmic hour.',
+        'Specialized audit for Domestic Servants, Office Staff, Managers & Workers calculating Money Honesty %, Loyalty %, Trust & Boundaries, Enemy Clashes, and Non-Family Harmony %.',
     },
     {
       img: noorGeometryImg,
-      titleHi: 'पार्टनर मिलान एवं पारिवारिक सामंजस्य',
-      titleEn: 'Partner Milan & Parivar Family Harmony',
+      highlightHi: 'परिवार एवं विवाह मिलान',
+      highlightEn: 'FAMILY & MARRIAGE HARMONY',
+      titleHi: '३६-गुण पार्टनर मिलान एवं ९-चक्र परिवार मिलान',
+      titleEn: '36-Guna Partner Milan & 9-Chakra Parivar Family Harmony',
       descHi:
-        'जीवनसाथी एवं परिवार के सदस्यों के साथ ३६-गुण, मूलांक-भाग्यांक और ९-चक्र कम्पैटिबिलिटी का सटीक मिलान।',
+        'जीवनसाथी और परिवार के सभी सदस्यों के साथ ३६-गुण, मूलांक-भाग्यांक एवं ९-चक्र (अर्थ स्टार से सोल स्टार) सामंजस्य विश्लेषण और सटीक वैदिक उपाय।',
       descEn:
-        'Deep compatibility analysis combining Vedic 36-Guna, Chaldean numbers, and 9-Chakra emotional resonance.',
+        'Deep compatibility combining Vedic 36-Guna, Chaldean numbers, and 9-Chakra emotional resonance across spouse, parents, children, and relatives.',
+    },
+    {
+      img: navagrahaImg,
+      highlightHi: 'डायरेक्ट व्हाट्सएप एवं दैनिक भविष्यवाणी',
+      highlightEn: 'DIRECT WHATSAPP & DAILY FORECAST',
+      titleHi: 'शुभ चौघड़िया, व्यक्तिगत दैनिक भविष्यवाणी, लकी कलर-दिशा एवं व्हाट्सएप',
+      titleEn: 'Auspicious Choghadiya, Personalized Daily Forecast & Direct WhatsApp',
+      descHi:
+        'राहु काल रहित शुभ चौघड़िया के साथ आज का सक्सेस स्कोर %, लकी नंबर, पावर विंडो, व्यक्तिगत लकी कलर एवं दिशा, सिद्धि मंत्र, पीक पावर डे और करियर/प्रेम/स्वास्थ्य % सीधे व्हाट्सएप पर।',
+      descEn:
+        'Sends Shubh Choghadiya + Today’s Success Score %, Lucky Numbers, Power Window, Personalized Lucky Colour & Direction, Siddhi Mantra, Peak Power Day, and Career/Love/Vitality % directly on WhatsApp.',
+    },
+    {
+      img: vedicYantraImg,
+      titleHi: 'रियल-टाइम नाम स्पेलिंग, मोबाइल ऑडिट एवं यूनिवर्सल वेरिफायर',
+      titleEn: 'Name Spelling 3-Way Comparison, Mobile Triad & Vehicle/Flat Audit',
+      descHi:
+        'ओरिजिनल बनाम चुने गए नाम A/B और मोबाइल नंबर A/B की हानि-लाभ तुलना, ९ अंकों के जोड़े (Pairs), लो-शू ग्रिड और वाहन/फ्लैट/ब्रांड नंबर सत्यापन।',
+      descEn:
+        'Compare Original vs Selected Name A/B and Mobile A/B (Losses vs Benefits), decode 9 digit pairs & Lo Shu planes, and self-verify Vehicle, Flat/Plot & Brand numbers.',
+    },
+    {
+      img: chakraMeditationImg,
+      titleHi: '९-चक्र हीलिंग, वैदिक मंत्र, योग-प्राणायाम एवं सर्व-धर्म उपाय',
+      titleEn: '9-Chakra Healing, Vedic Mantras, Yoga & Multi-Faith Remedies',
+      descHi:
+        'सभी ९ चक्रों का निदान, बीज मंत्र जाप, स्वास्थ्य अनुसार योग आसन-प्राणायाम गैलरी तथा वैदिक, लाल किताब, जैन, इस्लामिक, सिख, ईसाई व बौद्ध उपाय।',
+      descEn:
+        'Diagnoses all 9 energy centers with personalized Yoga Asanas, Pranayama, Beej Mantras, Rudraksha/Gemstones, and authentic Multi-Faith remedial blueprints.',
+    },
+    {
+      img: navagrahaImg,
+      titleHi: 'दोहरी महादशा (१२०-वर्षीय विंशोत्तरी + ४५-वर्षीय अंक ज्योतिष) एवं पर्व',
+      titleEn: 'Dual Maha Dasha (120-Yr Vimshottari + 45-Yr Vedic) & 2026–2030 Festivals',
+      descHi:
+        'जन्म से भूत, वर्तमान और भविष्य की संपूर्ण महादशा समयरेखा, लाइव ग्रह गोचर तथा २०२६–२०३० के समस्त भारतीय त्योहारों के व्यक्तिगत शुभ पूजा मुहूर्त।',
+      descEn:
+        'Complete Past, Present & Future Dual Maha Dasha timelines, live Gochar planetary transits, and 5-year All-India Vikram Samvat festivals with personal Puja Muhurat.',
     },
     {
       img: spiritualBannerImg,
-      titleHi: 'आध्यात्मिक मास्टर डोज़ियर (Spiritual Master Dossier)',
-      titleEn: 'Spiritual Master Dossier',
+      highlightHi: '११+ भारतीय भाषाएं • शुद्ध अनुवाद',
+      highlightEn: '11+ NATIVE INDIAN LANGUAGES',
+      titleHi: '११+ भारतीय भाषाओं में ऐप, प्रिंट और क्रिस्प A4 पीडीएफ रिपोर्ट',
+      titleEn: '11+ Native Indian Languages Across Live App, Print & A4 PDF Reports',
       descHi:
-        'भविष्यवाणी, ईष्ट देव, रुद्राक्ष, क्रिस्टल और दैनिक दिनचर्या के साथ संपूर्ण व्यक्तिगत आध्यात्मिक मास्टर डोज़ियर।',
+        'हिंदी, मराठी, गुजराती, पंजाबी, बंगाली, तमिल, तेलुगु, कन्नड़, मलयालम, ओड़िया और असमिया में बिना किसी वर्तनी त्रुटि के शुद्ध अनुवाद व स्पष्ट क्षेत्रीय फ़ॉन्ट्स।',
       descEn:
-        'Complete personalized spiritual blueprint with multi-year forecast, remedies, and sacred guidance.',
+        'Switch seamlessly across Hindi, Marathi, Gujarati, Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam, Odia & Assamese with accurate native translation and crisp PDF fonts.',
+    },
+    {
+      img: spiritualBannerImg,
+      titleHi: 'व्हाइट-लेबल हीलर ब्रांडिंग एवं संपूर्ण A4 आध्यात्मिक मास्टर डोज़ियर',
+      titleEn: 'White-Label Healer Branding & Complete A4 Spiritual Master Dossier',
+      descHi:
+        'हीलर के अपने नाम, क्लिनिक लोगो, क्यूआर कोड और श्री यंत्र के साथ प्रिंट-रेडी A4 पीडीएफ रिपोर्ट—जिसे क्लाइंट्स के साथ १-क्लिक में डाउनलोड व शेयर किया जा सकता है।',
+      descEn:
+        'Generate high-resolution, print-ready A4 Spiritual Dossiers featuring Healer custom branding, Sacred Shree Yantra plates, QR deep links, and instant sharing.',
     },
   ];
 
@@ -434,34 +479,46 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {appModulesVisuals.map((item, idx) => (
-            <div
-              key={idx}
-              className="group rounded-2xl overflow-hidden border border-slate-800 hover:border-amber-500/50 bg-slate-950/80 flex flex-col transition-all duration-300 shadow-lg"
-            >
-              <div className="relative h-44 overflow-hidden bg-slate-900">
-                <img
-                  src={item.img}
-                  alt={isHindi ? item.titleHi : item.titleEn}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent" />
-                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/70 border border-amber-500/40 text-amber-300 text-[10px] font-bold uppercase tracking-wider">
-                  Module {idx + 1}
-                </span>
-              </div>
-              <div className="p-4 flex-1 flex flex-col justify-between">
-                <div>
-                  <h4 className="text-sm sm:text-base font-bold text-amber-300 mb-1.5">
-                    {isHindi ? item.titleHi : item.titleEn}
-                  </h4>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    {isHindi ? item.descHi : item.descEn}
-                  </p>
+          {appModulesVisuals.map((item, idx) => {
+            const hasHighlight = Boolean(item.highlightEn || item.highlightHi);
+            return (
+              <div
+                key={idx}
+                className={`group rounded-2xl overflow-hidden border flex flex-col transition-all duration-300 shadow-lg ${
+                  hasHighlight
+                    ? 'border-amber-400/70 bg-gradient-to-b from-amber-950/35 to-slate-950/95 ring-1 ring-amber-400/30'
+                    : 'border-slate-800 hover:border-amber-500/50 bg-slate-950/80'
+                }`}
+              >
+                <div className="relative h-44 overflow-hidden bg-slate-900">
+                  <img
+                    src={item.img}
+                    alt={isHindi ? item.titleHi : item.titleEn}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent" />
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/75 border border-amber-500/40 text-amber-300 text-[10px] font-bold uppercase tracking-wider">
+                    Feature {idx + 1}
+                  </span>
+                  {hasHighlight && (
+                    <span className="absolute bottom-3 left-3 right-3 px-2.5 py-1 rounded-md bg-amber-500/90 text-slate-950 text-[10px] font-black uppercase tracking-wider text-center shadow-md">
+                      ★ {isHindi ? item.highlightHi : item.highlightEn}
+                    </span>
+                  )}
+                </div>
+                <div className="p-4 flex-1 flex flex-col justify-between">
+                  <div>
+                    <h4 className="text-sm sm:text-base font-bold text-amber-300 mb-1.5">
+                      {isHindi ? item.titleHi : item.titleEn}
+                    </h4>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      {isHindi ? item.descHi : item.descEn}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
