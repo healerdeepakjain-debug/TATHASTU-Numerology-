@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Flame,
   Sparkles,
@@ -37,7 +37,7 @@ interface NameCorrectorProps {
   onUpdateProfileName: (
     newName: string,
     comparisonMeta?: { originalName?: string; selectedNameA?: string; selectedNameB?: string }
-  ) => void;
+  ) => Promise<{ ok: boolean; error?: string } | void> | void;
 }
 
 export const NameCorrector: React.FC<NameCorrectorProps> = ({
@@ -65,7 +65,29 @@ export const NameCorrector: React.FC<NameCorrectorProps> = ({
     profile.selectedNameB || initialSuggestions[1]?.suggestedName || `${profile.name}I`
   );
   const [copiedName, setCopiedName] = useState<string | null>(null);
-  const [appliedToast, setAppliedToast] = useState<string | null>(null);
+  const [appliedToast, setAppliedToast] = useState<{ type: 'success' | 'error'; text: string } | null>(
+    null
+  );
+  const [isApplying, setIsApplying] = useState(false);
+
+  useEffect(() => {
+    setInputName(profile.name);
+  }, [profile.id, profile.name]);
+
+  useEffect(() => {
+    setRealOriginalName(profile.originalName || profile.name);
+    if (profile.selectedNameA) {
+      setSelectedNameA(profile.selectedNameA);
+    }
+    if (profile.selectedNameB) {
+      setSelectedNameB(profile.selectedNameB);
+    }
+  }, [
+    profile.id,
+    profile.originalName,
+    profile.selectedNameA,
+    profile.selectedNameB,
+  ]);
 
   // Sync active profile name for downstream sections so applying a name updates everything immediately
   const activeFinalName = profile.name || inputName;
@@ -152,19 +174,32 @@ export const NameCorrector: React.FC<NameCorrectorProps> = ({
     setTimeout(() => setCopiedName(null), 2000);
   };
 
-  const handleApply = (name: string, nextNameA?: string, nextNameB?: string) => {
-    const cleanTarget = name.trim().toUpperCase();
-    if (!cleanTarget) return;
-    onUpdateProfileName(cleanTarget, {
-      originalName: realOriginalName,
-      selectedNameA: nextNameA ?? selectedNameA,
-      selectedNameB: nextNameB ?? selectedNameB,
-    });
-    setInputName(cleanTarget);
-    setAppliedToast(
-      `Profile name updated to "${cleanTarget}"! Entire profile, Career Alignment, Aura Remedies & PDF Report now use "${cleanTarget}".`
-    );
-    setTimeout(() => setAppliedToast(null), 4000);
+  const handleApply = async (name: string, nextNameA?: string, nextNameB?: string) => {
+    const cleanTarget = name.trim().replace(/\s+/g, ' ').toUpperCase();
+    if (!cleanTarget || isApplying) return;
+    setIsApplying(true);
+    try {
+      const result = await onUpdateProfileName(cleanTarget, {
+        originalName: realOriginalName,
+        selectedNameA: nextNameA ?? selectedNameA,
+        selectedNameB: nextNameB ?? selectedNameB,
+      });
+      if (result && result.ok === false) {
+        setAppliedToast({
+          type: 'error',
+          text: result.error || 'Unable to update profile name. Please try again.',
+        });
+      } else {
+        setInputName(cleanTarget);
+        setAppliedToast({
+          type: 'success',
+          text: `Profile name updated to "${cleanTarget}"! Entire profile, Career Alignment, Aura Remedies & PDF Report now use "${cleanTarget}".`,
+        });
+      }
+      setTimeout(() => setAppliedToast(null), 4000);
+    } finally {
+      setIsApplying(false);
+    }
   };
 
   return (
@@ -207,10 +242,20 @@ export const NameCorrector: React.FC<NameCorrectorProps> = ({
 
       {/* Applied Toast */}
       {appliedToast && (
-        <div className="p-3.5 bg-emerald-950/90 border border-emerald-500 text-emerald-200 rounded-xl text-xs font-semibold flex items-center justify-between animate-fade-in">
+        <div
+          className={`p-3.5 rounded-xl text-xs font-semibold flex items-center justify-between animate-fade-in border ${
+            appliedToast.type === 'error'
+              ? 'bg-rose-950/90 border-rose-500 text-rose-200'
+              : 'bg-emerald-950/90 border-emerald-500 text-emerald-200'
+          }`}
+        >
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>{appliedToast}</span>
+            {appliedToast.type === 'error' ? (
+              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            )}
+            <span>{appliedToast.text}</span>
           </span>
         </div>
       )}
@@ -244,16 +289,20 @@ export const NameCorrector: React.FC<NameCorrectorProps> = ({
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
-                disabled={!inputName.trim()}
-                onClick={() => {
-                  const val = inputName.trim().toUpperCase();
+                disabled={!inputName.trim() || isApplying}
+                onClick={async () => {
+                  const val = inputName.trim().replace(/\s+/g, ' ').toUpperCase();
                   setSelectedNameA(val);
-                  onUpdateProfileName(profile.name, {
+                  const res = await onUpdateProfileName(profile.name, {
                     originalName: realOriginalName,
                     selectedNameA: val,
                     selectedNameB,
                   });
-                  setAppliedToast(`Saved "${val}" as Selected Name A for Comparison!`);
+                  setAppliedToast(
+                    res && res.ok === false
+                      ? { type: 'error', text: res.error || 'Could not save Selected Name A.' }
+                      : { type: 'success', text: `Saved "${val}" as Selected Name A for Comparison!` }
+                  );
                   setTimeout(() => setAppliedToast(null), 2500);
                 }}
                 className="px-3.5 py-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold text-xs cursor-pointer transition-all"
@@ -262,16 +311,20 @@ export const NameCorrector: React.FC<NameCorrectorProps> = ({
               </button>
               <button
                 type="button"
-                disabled={!inputName.trim()}
-                onClick={() => {
-                  const val = inputName.trim().toUpperCase();
+                disabled={!inputName.trim() || isApplying}
+                onClick={async () => {
+                  const val = inputName.trim().replace(/\s+/g, ' ').toUpperCase();
                   setSelectedNameB(val);
-                  onUpdateProfileName(profile.name, {
+                  const res = await onUpdateProfileName(profile.name, {
                     originalName: realOriginalName,
                     selectedNameA,
                     selectedNameB: val,
                   });
-                  setAppliedToast(`Saved "${val}" as Selected Name B for Comparison!`);
+                  setAppliedToast(
+                    res && res.ok === false
+                      ? { type: 'error', text: res.error || 'Could not save Selected Name B.' }
+                      : { type: 'success', text: `Saved "${val}" as Selected Name B for Comparison!` }
+                  );
                   setTimeout(() => setAppliedToast(null), 2500);
                 }}
                 className="px-3.5 py-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/50 text-indigo-200 font-bold text-xs cursor-pointer transition-all"
@@ -280,13 +333,13 @@ export const NameCorrector: React.FC<NameCorrectorProps> = ({
               </button>
               <button
                 type="button"
-                disabled={!inputName.trim()}
-                onClick={() => inputName.trim() && handleApply(inputName.trim().toUpperCase())}
+                disabled={!inputName.trim() || isApplying}
+                onClick={() => inputName.trim() && void handleApply(inputName.trim().toUpperCase())}
                 className="px-4 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-amber-500 hover:from-emerald-400 hover:to-amber-400 disabled:opacity-40 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                 title="Select and apply this typed/searched name spelling to your active profile"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Apply to My Profile</span>
+                <span>{isApplying ? 'Applying...' : 'Apply to My Profile'}</span>
               </button>
               <button
                 type="button"

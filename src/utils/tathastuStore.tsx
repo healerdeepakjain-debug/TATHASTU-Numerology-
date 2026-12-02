@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   collection,
   doc,
@@ -1095,6 +1095,8 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [latestLiveBroadcastAlert, setLatestLiveBroadcastAlert] =
     useState<BroadcastNotificationRecord | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const localMutationEpochRef = useRef<number>(0);
+  const lastLocalMutationTsRef = useRef<number>(0);
 
   // Determine whether current environment is Mobile / Tablet / Standalone App (persistent login until explicit Logout)
   // vs Windows / Desktop Direct View (always opens on Introduction + Login page on fresh visit).
@@ -1460,10 +1462,18 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     // 3. Resilient 4-second background state poll for mobile networks that buffer SSE
     const pollInterval = window.setInterval(async () => {
+      const epochBeforeFetch = localMutationEpochRef.current;
       try {
         const res = await fetch('/api/realtime/state', { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
+          // Skip stale poll responses if a local write happened while this poll was in-flight
+          if (
+            localMutationEpochRef.current !== epochBeforeFetch ||
+            Date.now() - lastLocalMutationTsRef.current < 3000
+          ) {
+            return;
+          }
           if (data?.state) {
             applyRemoteRealtimeState(data.state, 'poll_sync');
           }
@@ -1482,11 +1492,13 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [applyRemoteRealtimeState]);
 
   const broadcastSync = useCallback(
-    (
+    async (
       nextAccounts: AccountRecord[],
       nextProfiles: AstroProfileRecord[],
       deleteIds?: string[]
     ) => {
+      localMutationEpochRef.current += 1;
+      lastLocalMutationTsRef.current = Date.now();
       localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(nextAccounts));
       localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(nextProfiles));
       if (typeof BroadcastChannel !== 'undefined') {
@@ -1494,7 +1506,7 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         bc.postMessage({ updatedAt: Date.now(), type: 'profiles_accounts_sync' });
         bc.close();
       }
-      pushServerRealtimeSync({
+      await pushServerRealtimeSync({
         action: 'accounts_profiles_sync',
         accounts: nextAccounts,
         profiles: nextProfiles,
@@ -2744,50 +2756,116 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const adminUpdateProfile = async (
     updatedProfile: AstroProfileRecord
   ): Promise<{ ok: boolean; error?: string }> => {
-    const cleanEmail = updatedProfile.email.trim().toLowerCase();
-    const cleanMobile = updatedProfile.mobile.replace(/\D/g, '').slice(-10);
+    const existingProfile = profiles.find((p) => p.id === updatedProfile.id);
+    const cleanName = (updatedProfile.name || existingProfile?.name || '').trim().slice(0, 120);
+    if (!cleanName) {
+      return { ok: false, error: 'A valid Full Name is required.' };
+    }
 
-    if (!cleanEmail || !cleanEmail.includes('@')) {
+    const prevEmail = (existingProfile?.email || '').trim().toLowerCase();
+    const prevMobile = (existingProfile?.mobile || '').replace(/\D/g, '').slice(-10);
+    const rawEmail = (updatedProfile.email ?? existingProfile?.email ?? '').trim().toLowerCase();
+    const rawMobile = (updatedProfile.mobile ?? existingProfile?.mobile ?? '')
+      .replace(/\D/g, '')
+      .slice(-10);
+
+    const isEmailChanged = !existingProfile || rawEmail !== prevEmail;
+    const isMobileChanged = !existingProfile || rawMobile !== prevMobile;
+
+    if (isEmailChanged && (!rawEmail || !rawEmail.includes('@'))) {
       return { ok: false, error: 'A valid Email Address is required.' };
     }
-    if (cleanMobile.length !== 10) {
+    if (isMobileChanged && rawMobile.length !== 10) {
       return { ok: false, error: 'A valid 10-digit Mobile Number is required.' };
     }
 
-    // Scoped block uniqueness: only disallow duplicates within the Client Profiles block
-    const duplicateProfile = profiles.find(
-      (p) =>
-        p.id !== updatedProfile.id &&
-        (p.email.trim().toLowerCase() === cleanEmail ||
-          p.mobile.replace(/\D/g, '').slice(-10) === cleanMobile)
-    );
-    if (duplicateProfile) {
-      return {
-        ok: false,
-        error: `Email or Mobile Number is already saved in Client Profiles ("${duplicateProfile.name}"). Same Email or Mobile cannot be saved twice in the Client Profile block!`,
-      };
+    // Scoped block uniqueness: only block duplicates when email or mobile is actually being changed
+    if (isEmailChanged || isMobileChanged) {
+      const duplicateProfile = profiles.find(
+        (p) =>
+          p.id !== updatedProfile.id &&
+          ((isEmailChanged && rawEmail && p.email.trim().toLowerCase() === rawEmail) ||
+            (isMobileChanged &&
+              rawMobile.length === 10 &&
+              p.mobile.replace(/\D/g, '').slice(-10) === rawMobile))
+      );
+      if (duplicateProfile) {
+        return {
+          ok: false,
+          error: `Email or Mobile Number is already saved in Client Profiles ("${duplicateProfile.name}"). Same Email or Mobile cannot be saved twice in the Client Profile block!`,
+        };
+      }
     }
 
+    const cleanEmail = rawEmail || prevEmail || 'client@tathastulight.com';
+    const cleanMobile =
+      rawMobile.length === 10 ? rawMobile : prevMobile || updatedProfile.mobile || TATHASTU_ADMIN_PHONE;
+
     const sanitizedProfile: AstroProfileRecord = {
+      ...(existingProfile || {}),
       ...updatedProfile,
+      name: cleanName,
       email: cleanEmail,
       mobile: cleanMobile,
     };
 
-    const nextProfiles = profiles.map((p) =>
-      p.id === sanitizedProfile.id ? sanitizedProfile : p
-    );
+    const existsInState = profiles.some((p) => p.id === sanitizedProfile.id);
+    const nextProfiles = existsInState
+      ? profiles.map((p) => (p.id === sanitizedProfile.id ? sanitizedProfile : p))
+      : [...profiles, sanitizedProfile];
+
     setProfiles(nextProfiles);
-    broadcastSync(accounts, nextProfiles);
+    await broadcastSync(accounts, nextProfiles);
 
     if (firebaseUser) {
       try {
-        await setDoc(doc(db, 'tathastu_profiles', sanitizedProfile.id), sanitizedProfile);
-        const sharedPayload = buildSharedReportPayload(
-          sanitizedProfile,
-          firebaseUser.uid,
-          accounts,
-          currentAccount
+        // Strictly allowlist keys permitted by firestore.rules (isValidAstroProfileRecord) and strip undefined values
+        const allowedProfileKeys = new Set([
+          'id',
+          'accountId',
+          'ownerUid',
+          'ownerRole',
+          'relationTag',
+          'name',
+          'dob',
+          'tob',
+          'pob',
+          'lat',
+          'lng',
+          'email',
+          'mobile',
+          'gender',
+          'isLocked',
+          'notificationsEnabled',
+          'notificationChannelsJson',
+          'partnerName',
+          'partnerDob',
+          'partnerTob',
+          'partnerPob',
+          'partnerLat',
+          'partnerLng',
+          'includePartnerMilan',
+          'includeParivarMilan',
+          'healthConcerns',
+          'originalName',
+          'selectedNameA',
+          'selectedNameB',
+          'originalMobile',
+          'selectedMobileA',
+          'selectedMobileB',
+          'parivarMembers',
+          'createdAtIso',
+        ]);
+        const firestoreProfilePayload = Object.fromEntries(
+          Object.entries(sanitizedProfile).filter(
+            ([key, val]) => val !== undefined && allowedProfileKeys.has(key)
+          )
+        );
+        await setDoc(doc(db, 'tathastu_profiles', sanitizedProfile.id), firestoreProfilePayload);
+        const sharedPayload = Object.fromEntries(
+          Object.entries(
+            buildSharedReportPayload(sanitizedProfile, firebaseUser.uid, accounts, currentAccount)
+          ).filter(([, val]) => val !== undefined)
         );
         await setDoc(doc(db, 'tathastu_shared_reports', sanitizedProfile.id), sharedPayload);
       } catch (error) {

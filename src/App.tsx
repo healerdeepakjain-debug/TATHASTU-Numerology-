@@ -667,17 +667,22 @@ function TathastuMainApp() {
   const handleUpdateProfileName = async (
     newName: string,
     comparisonMeta?: { originalName?: string; selectedNameA?: string; selectedNameB?: string }
-  ) => {
-    if (activeProfile) {
-      await adminUpdateProfile({
-        ...activeProfile,
-        originalName:
-          comparisonMeta?.originalName || activeProfile.originalName || activeProfile.name,
-        selectedNameA: comparisonMeta?.selectedNameA ?? activeProfile.selectedNameA,
-        selectedNameB: comparisonMeta?.selectedNameB ?? activeProfile.selectedNameB,
-        name: newName,
-      });
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const cleanName = newName.trim().replace(/\s+/g, ' ');
+    if (!cleanName) {
+      return { ok: false, error: 'Please enter a valid name spelling to apply.' };
     }
+    if (!activeProfile) {
+      return { ok: false, error: 'No active profile is currently selected.' };
+    }
+    return await adminUpdateProfile({
+      ...activeProfile,
+      originalName:
+        comparisonMeta?.originalName || activeProfile.originalName || activeProfile.name,
+      selectedNameA: comparisonMeta?.selectedNameA ?? activeProfile.selectedNameA,
+      selectedNameB: comparisonMeta?.selectedNameB ?? activeProfile.selectedNameB,
+      name: cleanName,
+    });
   };
 
   const handleUpdateProfileMobile = async (
@@ -874,6 +879,7 @@ function TathastuMainApp() {
 
             {activeTab === 'name-corrector' && (
               <NameCorrector
+                key={profile.id}
                 profile={profile}
                 onUpdateProfileName={handleUpdateProfileName}
               />

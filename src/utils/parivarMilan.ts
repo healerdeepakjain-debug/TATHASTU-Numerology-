@@ -1438,6 +1438,11 @@ export function calculateParivarMilanReport(
 
         const cGovRel = getPlanetaryRelationship(cMulank, bp.governingNumber);
         const mGovRel = getPlanetaryRelationship(mMulank, bp.governingNumber);
+        const cbGovRel = getPlanetaryRelationship(cBhagyank, bp.governingNumber);
+        const mbGovRel = getPlanetaryRelationship(mBhagyank, bp.governingNumber);
+        const govPlanetName = PLANETARY_PROFILES[bp.governingNumber]?.planet || 'Sun';
+        const cRashiShort = cAstro.rashi.split(' ')[0];
+        const mRashiShort = mAstro.rashi.split(' ')[0];
 
         const affectedPerson =
           status === 'Harmonious'
@@ -1451,16 +1456,122 @@ export function calculateParivarMilanReport(
         const cTraitsSimple = cPlanet.traits.slice(0, 2).join(' & ').toLowerCase();
         const mTraitsSimple = mPlanet.traits.slice(0, 2).join(' & ').toLowerCase();
 
+        const buildBusinessChakraPattern = (
+          chakraNum: number,
+          role: 'client' | 'partner',
+          personName: string,
+          pMulank: number,
+          pBhagyank: number,
+          pPlanetName: string,
+          pBhagyankPlanet: string,
+          pRashi: string,
+          pGovRel: 'friendly' | 'neutral' | 'inimical',
+          pBhagyankGovRel: 'friendly' | 'neutral' | 'inimical'
+        ): string => {
+          const isClient = role === 'client';
+          const roleLabel = isClient ? 'Lead Partner' : 'Business Partner';
+          const isStrong = pGovRel === 'friendly' || (pGovRel === 'neutral' && pBhagyankGovRel === 'friendly');
+          const isStrained = pGovRel === 'inimical';
+
+          switch (chakraNum) {
+            case 1: // Earth Star — Saturn (8): Business Stability, Office Foundation & Long-Term Commitment
+              return isStrong
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, ${pRashi}) grounds the Earth Star well under ${govPlanetName}: stays patient during slow setup phases, builds stable office infrastructure, and commits for long-term business roots.`
+                : isStrained
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, ${pRashi}) feels Earth Star friction with ${govPlanetName}: can grow restless with slow foundational work, shift priorities early, or expect quicker stability than the business base allows.`
+                : `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, ${pRashi}) brings steady Earth Star pacing under ${govPlanetName}: supports long-term office grounding once milestones, fixed overheads, and exit commitments are clearly agreed.`;
+
+            case 2: // Root — Rahu (4): Money Flow, Capital Safety, Profit-Sharing & Financial Trust
+              return isStrong
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, Bhagyank ${pBhagyank}) shows disciplined Root Chakra money habits with ${govPlanetName}: safeguards working capital, tracks receivables carefully, and prefers clean, auditable profit splits.`
+                : isStrained
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, Bhagyank ${pBhagyank}) carries Root Chakra financial tension with ${govPlanetName}: may push sudden spending, loose credit terms, or aggressive capital bets that need dual-signature controls.`
+                : `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, Bhagyank ${pBhagyank}) holds a practical Root Chakra cash approach under ${govPlanetName}: balances reinvestment and drawings smoothly when monthly P&L statements stay transparent.`;
+
+            case 3: // Sacral — Moon (2): Client Relationships, Business Creativity & Daily Teamwork
+              return isStrong
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, ${pRashi}) activates Sacral Chakra warmth under ${govPlanetName}: builds effortless rapport with clients, sparks fresh commercial ideas, and keeps day-to-day team morale adaptable.`
+                : isStrained
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, ${pRashi}) experiences Sacral Chakra mood swings with ${govPlanetName}: client handling or creative disagreements can feel personal under sales pressure unless feedback stays objective.`
+                : `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, ${pRashi}) contributes balanced Sacral Chakra energy under ${govPlanetName}: collaborates reliably on client servicing and creative campaigns when daily workflow responsibilities are divided cleanly.`;
+
+            case 4: // Solar Plexus — Mars (9): Decision Authority, Ego Balance, Leadership & Role Division
+              return isStrong
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, Bhagyank ${pBhagyank}) channels confident Solar Plexus authority with ${govPlanetName}: takes decisive commercial calls, owns KPI targets, and leads execution without micromanaging.`
+                : isStrained
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, Bhagyank ${pBhagyank}) triggers Solar Plexus power friction with ${govPlanetName}: strong pride or differing decision speeds can spark ego clashes over who holds final sign-off authority.`
+                : `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, Bhagyank ${pBhagyank}) exercises measured Solar Plexus leadership under ${govPlanetName}: respects shared decision power well when department boundaries and voting rights are defined upfront.`;
+
+            case 5: // Heart — Venus (6): Partner Loyalty, Honesty, Mutual Respect & Tough-Time Backing
+              return isStrong
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, ${pRashi}) radiates Heart Chakra loyalty under ${govPlanetName}: protects partner reputation in public, shares credit generously, and stands dependable during lean revenue months.`
+                : isStrained
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, ${pRashi}) faces Heart Chakra trust sensitivity with ${govPlanetName}: unspoken doubts about unequal effort or hidden expectations can quietly cool goodwill unless cleared through open check-ins.`
+                : `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, ${pRashi}) maintains fair Heart Chakra respect under ${govPlanetName}: keeps partnership loyalty steady as long as contribution, effort recognition, and mutual courtesy stay reciprocal.`;
+
+            case 6: // Throat — Mercury (5): Transparent Accounts, Clear Communication & Written Agreements
+              return isStrong
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, Bhagyank ${pBhagyank}) excels in Throat Chakra clarity under ${govPlanetName}: articulates pricing, vendor terms, and expectations directly while keeping partnership clauses well-documented.`
+                : isStrained
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, Bhagyank ${pBhagyank}) meets Throat Chakra communication gaps with ${govPlanetName}: blunt remarks, verbal assumptions, or skipped follow-ups can cause avoidable misunderstandings over terms.`
+                : `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, Bhagyank ${pBhagyank}) keeps structured Throat Chakra dialogue under ${govPlanetName}: communicates deals and accounts clearly when key decisions are confirmed via written minutes or messages.`;
+
+            case 7: // Third Eye — Ketu (7): Shared Business Vision, Market Strategy & Smart Risk-Taking
+              return isStrong
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, ${pRashi}) brings sharp Third Eye foresight under ${govPlanetName}: spots market shifts early, evaluates expansion risks calmly, and aligns strategy with realistic 3-to-5-year goals.`
+                : isStrained
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, ${pRashi}) encounters Third Eye strategy mismatch with ${govPlanetName}: may either over-analyze opportunities or leap on instinct without full market data, pulling expansion plans in another direction.`
+                : `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, ${pRashi}) applies balanced Third Eye judgment under ${govPlanetName}: combines practical numbers with intuition best when major expansion bets are reviewed with quarterly metrics.`;
+
+            case 8: // Crown — Jupiter (3): Business Ethics, Market Goodwill, Brand Reputation & Fair Dealings
+              return isStrong
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, Bhagyank ${pBhagyank} ${pBhagyankPlanet}) upholds high Crown Chakra ethics under ${govPlanetName}: prioritizes clean compliance, fair vendor/client dealings, and long-term brand prestige over shortcuts.`
+                : isStrained
+                ? `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, Bhagyank ${pBhagyank} ${pBhagyankPlanet}) experiences Crown Chakra governance tension with ${govPlanetName}: differing views on compliance rigor, shortcut margins, or brand positioning can create ethical friction.`
+                : `${personName} (${roleLabel} • Mulank ${pMulank} ${pPlanetName}, Bhagyank ${pBhagyank} ${pBhagyankPlanet}) supports dependable Crown Chakra standards under ${govPlanetName}: safeguards market goodwill and client trust when core company values are mutually codified.`;
+
+            case 9: // Soul Star — Sun (1): Long-Term Wealth Destiny, Shared Luck & Sustained Partnership Growth
+            default:
+              return isStrong
+                ? `${personName} (${roleLabel} • Bhagyank ${pBhagyank} ${pBhagyankPlanet}, Mulank ${pMulank} ${pPlanetName}) unlocks uplifting Soul Star momentum under ${govPlanetName}: draws timely opportunities, amplifies collective prosperity, and sustains multi-year legacy growth.`
+                : isStrained
+                ? `${personName} (${roleLabel} • Bhagyank ${pBhagyank} ${pBhagyankPlanet}, Mulank ${pMulank} ${pPlanetName}) carries karmic Soul Star testing with ${govPlanetName}: growth phases may arrive on a different timeline, requiring patience, fair equity structure, and disciplined scaling.`
+                : `${personName} (${roleLabel} • Bhagyank ${pBhagyank} ${pBhagyankPlanet}, Mulank ${pMulank} ${pPlanetName}) contributes steady Soul Star destiny energy under ${govPlanetName}: builds compounding enterprise value over time through consistent milestones and shared vision.`;
+          }
+        };
+
         const clientPatternDetail = isStaffOrWorker
           ? `As Employer (Mulank ${cMulank} ${cPlanet.planet}, Bhagyank ${cBhagyank} ${cbPlanet.planet}), ${clientProfile.name} ${relCtx.clientRoleStyle}. In ${domainText.toLowerCase()}, ${clientProfile.name} expects ${cTraitsSimple}.`
           : isBusinessPartner
-          ? `With Mulank ${cMulank} (${cPlanet.planet}) and Bhagyank ${cBhagyank} (${cbPlanet.planet}), ${clientProfile.name} ${relCtx.clientRoleStyle}. In ${domainText.toLowerCase()}, ${clientProfile.name} naturally relies on ${cTraitsSimple}.`
+          ? buildBusinessChakraPattern(
+              bp.chakraNumber,
+              'client',
+              clientProfile.name,
+              cMulank,
+              cBhagyank,
+              cPlanet.planet,
+              cbPlanet.planet,
+              cRashiShort,
+              cGovRel,
+              cbGovRel
+            )
           : `In this ${relCtx.bondLabel}, ${clientProfile.name} (Mulank ${cMulank} ${cPlanet.planet}, Bhagyank ${cBhagyank} ${cbPlanet.planet}) ${relCtx.clientRoleStyle} and handles ${domainText.toLowerCase()} with ${cTraitsSimple}.`;
 
         const memberPatternDetail = isStaffOrWorker
           ? `${member.name} (Servant / Staff / Worker • Mulank ${mMulank} ${mPlanet.planet}, Bhagyank ${mBhagyank} ${mbPlanet.planet}) ${relCtx.memberRoleStyle}. In ${domainText.toLowerCase()}, they act through ${mTraitsSimple}.`
           : isBusinessPartner
-          ? `${member.name} (Business Partner • Mulank ${mMulank} ${mPlanet.planet}, Bhagyank ${mBhagyank} ${mbPlanet.planet}) ${relCtx.memberRoleStyle}. In ${domainText.toLowerCase()}, they act through ${mTraitsSimple}.`
+          ? buildBusinessChakraPattern(
+              bp.chakraNumber,
+              'partner',
+              member.name,
+              mMulank,
+              mBhagyank,
+              mPlanet.planet,
+              mbPlanet.planet,
+              mRashiShort,
+              mGovRel,
+              mbGovRel
+            )
           : `As ${clientProfile.name}'s ${member.relation}, ${member.name} (Mulank ${mMulank} ${mPlanet.planet}, Bhagyank ${mBhagyank} ${mbPlanet.planet}) ${relCtx.memberRoleStyle} and responds in ${domainText.toLowerCase()} with ${mTraitsSimple}.`;
 
         let mutualFamilyIssue = '';
