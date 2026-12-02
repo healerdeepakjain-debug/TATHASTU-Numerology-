@@ -5731,28 +5731,40 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
       const modStart_parivarMilan = trackModuleStart();
 
       // PARIVAR OVERVIEW PAGE: Final Conclusive Family Harmony Graph + Collective Vastu & Gemstone/Rudraksha Plan
+      const parivarCount = parivarReport.memberResults.length;
       pages.push({
-        title: `Parivar Milan Overview — Family Harmony Graph, Collective Home Vastu & Rudraksha Charter (${parivarReport.memberResults.length} Saved Family Members)`,
+        title:
+          parivarCount > 0
+            ? `Parivar Milan Overview — Family Harmony Graph, Collective Home Vastu & Rudraksha Charter (${parivarCount} Saved Member(s))`
+            : 'Parivar Milan Overview — Collective Family, Business Partner & Staff Harmony Charter',
         headImg: IMG_PARTNER_FAMILY,
         headLabel: 'Parivar Harmony Graph',
         content: (
           <div className="space-y-2.5 text-xs">
             <div className="p-3 rounded-xl bg-slate-950/95 border border-amber-500/45 space-y-2 a4-no-clip">
-              <div className="a4-flex-safe border-b border-amber-500/30 pb-1.5">
+              <div className="flex items-start justify-between gap-2 flex-wrap border-b border-amber-500/30 pb-1.5">
                 <div className="min-w-0 flex-1">
                   <span className="text-[8px] font-mono uppercase tracking-widest text-amber-400 font-bold block">
                     FINAL CONCLUSIVE RESULT • PARIVAR HARMONY GRAPH
                   </span>
-                  <h4 className="font-serif text-[11px] font-bold text-amber-100">
-                    Comparative 9-Chakra &amp; Vedic Harmony of {activeProfile.name} with {parivarReport.memberResults.length} Family Member(s)
+                  <h4 className="font-serif text-[11px] font-bold text-amber-100 leading-snug">
+                    {parivarCount > 0
+                      ? `Comparative 9-Chakra & Vedic Harmony of ${activeProfile.name} with ${parivarCount} Saved Member(s)`
+                      : `9-Chakra & Vedic Harmony Charter for ${activeProfile.name} (Pending Member Entries)`}
                   </h4>
                 </div>
-                <span className="px-2.5 py-1 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-[8.5px] font-bold a4-badge-wrap a4-numeric-wrap">
-                  Overall Harmony: {parivarReport.averageFamilyHarmony}% ({parivarReport.familyCollectiveVerdict})
-                </span>
+                {parivarCount > 0 ? (
+                  <span className="px-2.5 py-1 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-[8.5px] font-bold a4-badge-wrap a4-numeric-wrap">
+                    Overall Harmony: {parivarReport.averageFamilyHarmony}% ({parivarReport.familyCollectiveVerdict})
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-1 rounded bg-amber-500/20 border border-amber-500/40 text-amber-200 font-mono text-[8.5px] font-bold a4-badge-wrap">
+                    Status: No Members Added Yet (Add up to 5 Members in Parivar Milan)
+                  </span>
+                )}
               </div>
 
-              {parivarReport.memberResults.length > 0 ? (
+              {parivarCount > 0 ? (
                 <div className="space-y-2 a4-list-wrap">
                   {parivarReport.memberResults.map((res, rIdx) => (
                     <div key={res.member.id} className="p-2 rounded-lg bg-slate-900/90 border border-amber-500/25 space-y-1 a4-no-clip">
@@ -5780,8 +5792,8 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
                   ))}
                 </div>
               ) : (
-                <div className="p-3 rounded-lg bg-slate-900 border border-amber-500/30 text-amber-200 text-[9px]">
-                  No individual family members have been saved yet. Save up to 5 family members in the Parivar Milan module to generate per-member 9-Chakra &amp; Vedic Astrology diagnostic sheets.
+                <div className="p-3 rounded-lg bg-slate-900 border border-amber-500/30 text-amber-200 text-[9px] leading-relaxed">
+                  No Family, Business Partner, or Staff members have been saved yet for {activeProfile.name}. Add up to 5 members inside the Parivar Milan module to generate your Comparative Harmony Graph and per-member 9-Chakra &amp; Vedic Astrology diagnostic sheets.
                 </div>
               )}
 

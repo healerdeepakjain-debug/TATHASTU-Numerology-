@@ -1048,7 +1048,7 @@ export function generateAdvanceMobileReport(
   let cursorYear = birthYear;
   let currentDashaNum = mulank >= 1 && mulank <= 9 ? mulank : 1;
 
-  for (let cycle = 0; cycle < 24; cycle++) {
+  for (let cycle = 0; cycle < 36; cycle++) {
     const duration = currentDashaNum; // Each Dasha N runs for N years
     const endYear = cursorYear + duration;
     const cycleStartMs = new Date(cursorYear, monthNum - 1, dayNum, 0, 0, 0).getTime();
@@ -1087,7 +1087,7 @@ export function generateAdvanceMobileReport(
 
     cursorYear = endYear;
     currentDashaNum = currentDashaNum === 9 ? 1 : currentDashaNum + 1;
-    if (cursorYear > Math.max(birthYear + 125, currentYear + 55)) break;
+    if (cursorYear > Math.max(birthYear + 165, currentYear + 95)) break;
   }
 
   const numPresentIdx = Math.max(
@@ -1095,7 +1095,7 @@ export function generateAdvanceMobileReport(
     allNumerologyCycles.findIndex((d) => d.isCurrent)
   );
   const numerologyPastCycles = allNumerologyCycles.slice(0, numPresentIdx);
-  const numerologyDashaTimeline = allNumerologyCycles.slice(numPresentIdx, numPresentIdx + 10);
+  const numerologyDashaTimeline = allNumerologyCycles.slice(numPresentIdx, numPresentIdx + 12);
 
   // ============================================================================
   // SYSTEM 2: 120-YEAR CLASSICAL PARASHARI VIMSHOTTARI MAHA DASHA
@@ -1150,7 +1150,7 @@ export function generateAdvanceMobileReport(
   const allVimshottariCycles: NumerologyDashaPeriod[] = [];
   let vimCursorMs = birthStartMs;
 
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 16; i++) {
     const lordIdx = (birthLordIdx + i) % 9;
     const lord = VIMSHOTTARI_LORDS[lordIdx];
     const effectiveYears = i === 0 ? birthBalanceYearsFloat : lord.years;
@@ -1226,7 +1226,7 @@ export function generateAdvanceMobileReport(
     allVimshottariCycles.findIndex((d) => d.isCurrent)
   );
   const vimshottariPastCycles = allVimshottariCycles.slice(0, vimPresentIdx);
-  const vimshottariDashaTimeline = allVimshottariCycles.slice(vimPresentIdx, vimPresentIdx + 9);
+  const vimshottariDashaTimeline = allVimshottariCycles.slice(vimPresentIdx, vimPresentIdx + 6);
 
   return {
     mobileNumber: cleanDigits,

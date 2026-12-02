@@ -163,6 +163,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       includePartnerMilan: Boolean(formData.includePartnerMilan),
       healthConcerns: Array.isArray(formData.healthConcerns) ? formData.healthConcerns : [],
       pob: cityQuery,
+      bodyWeightKg:
+        formData.bodyWeightKg != null &&
+        Number.isFinite(formData.bodyWeightKg) &&
+        formData.bodyWeightKg >= 10 &&
+        formData.bodyWeightKg <= 250
+          ? Math.round(formData.bodyWeightKg * 10) / 10
+          : undefined,
       rashi: autoAstro.rashi,
       sunSign: autoAstro.sunSign,
       nakshatra: autoAstro.nakshatra,
@@ -442,6 +449,27 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   />
                 </div>
               </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-emerald-300 mb-1">
+                Client Body Weight (kg) — For Exact Gemstone / Stone Carat &amp; Ratti Recommendation
+              </label>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={formData.bodyWeightKg != null ? String(formData.bodyWeightKg) : ''}
+                onChange={(e) => {
+                  const cleaned = e.target.value.replace(/[^\d.]/g, '');
+                  const parsed = Number(cleaned);
+                  setFormData((prev) => ({
+                    ...prev,
+                    bodyWeightKg: cleaned && Number.isFinite(parsed) ? parsed : undefined,
+                  }));
+                }}
+                placeholder="e.g. 65 (kg)"
+                className="w-full sm:w-64 bg-slate-950 border border-emerald-500/35 rounded-xl px-3.5 py-2 text-xs font-mono text-amber-100 focus:outline-none focus:border-emerald-400"
+              />
             </div>
           </div>
 

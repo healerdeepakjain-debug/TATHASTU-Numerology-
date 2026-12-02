@@ -229,6 +229,7 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
   const [adminRegLat, setAdminRegLat] = useState<number>(28.6139);
   const [adminRegLng, setAdminRegLng] = useState<number>(77.2090);
   const [adminRegGender, setAdminRegGender] = useState<'male' | 'female' | 'other'>('male');
+  const [adminRegBodyWeightKg, setAdminRegBodyWeightKg] = useState('');
   const [adminRegEmail, setAdminRegEmail] = useState('');
   const [adminRegMobile, setAdminRegMobile] = useState('');
   const [adminRegPassword, setAdminRegPassword] = useState('tathastu123');
@@ -781,6 +782,12 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
       lat: adminRegLat,
       lng: adminRegLng,
       gender: adminRegGender,
+      bodyWeightKg:
+        adminRegRole === 'client' &&
+        adminRegBodyWeightKg.trim() !== '' &&
+        Number.isFinite(Number(adminRegBodyWeightKg))
+          ? Number(adminRegBodyWeightKg)
+          : undefined,
       email: adminRegEmail,
       mobile: adminRegMobile,
       password: adminRegPassword,
@@ -817,6 +824,7 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
     setAdminRegDob('');
     setAdminRegTob('09:30');
     setAdminRegPob('');
+    setAdminRegBodyWeightKg('');
     setAdminRegEmail('');
     setAdminRegMobile('');
     setAdminRegHealerBrand('');
@@ -3309,6 +3317,22 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
                         inputClassName="w-full bg-slate-950 border border-amber-500/35 rounded-xl pl-9 pr-8 py-2 text-xs text-amber-100 focus:outline-none focus:border-amber-400"
                       />
                     </div>
+
+                    <div>
+                      <label className="text-[11px] font-bold text-amber-300 block mb-1">
+                        Client Body Weight (kg) — For Exact Stone / Gemstone Carat Recommendation
+                      </label>
+                      <input
+                        type="number"
+                        min={10}
+                        max={250}
+                        step="0.5"
+                        value={adminRegBodyWeightKg}
+                        onChange={(e) => setAdminRegBodyWeightKg(e.target.value)}
+                        placeholder="e.g. 68 (kg)"
+                        className="w-full bg-slate-950 border border-amber-500/35 rounded-xl px-3 py-2 text-xs text-amber-100 focus:outline-none focus:border-amber-400"
+                      />
+                    </div>
                   </>
                 )}
 
@@ -5207,6 +5231,12 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
               lat: adminRegLat,
               lng: adminRegLng,
               gender: adminRegGender,
+              bodyWeightKg:
+                adminRegRole === 'client' &&
+                adminRegBodyWeightKg.trim() !== '' &&
+                Number.isFinite(Number(adminRegBodyWeightKg))
+                  ? Number(adminRegBodyWeightKg)
+                  : undefined,
               email: adminRegEmail,
               mobile: adminRegMobile,
               password: adminRegPassword,

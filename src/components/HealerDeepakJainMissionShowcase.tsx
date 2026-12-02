@@ -194,8 +194,8 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
   }> = [
     {
       img: IMG_BUSINESS_PARTNER,
-      highlightHi: 'प्रमुख आकर्षण • बिज़नेस पार्टनर मिलान',
-      highlightEn: 'KEY HIGHLIGHT • BUSINESS PARTNER MILAN',
+      highlightHi: 'बिज़नेस पार्टनर मिलान',
+      highlightEn: 'BUSINESS PARTNER MILAN',
       titleHi: 'बिज़नेस पार्टनर मिलान (धन, विश्वास, वफादारी एवं शत्रु ग्रह जांच)',
       titleEn: 'Business Partner Milan (Money, Loyalty, Trust & Clash Audit)',
       descHi:
@@ -205,8 +205,8 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
     },
     {
       img: IMG_STAFF_EMPLOYEE,
-      highlightHi: 'प्रमुख आकर्षण • स्टाफ / सेवक / कर्मचारी मिलान',
-      highlightEn: 'KEY HIGHLIGHT • STAFF / SERVANT / EMPLOYEE MILAN',
+      highlightHi: 'स्टाफ / सेवक / कर्मचारी मिलान',
+      highlightEn: 'STAFF / SERVANT / EMPLOYEE MILAN',
       titleHi: 'स्टाफ / सेवक / कर्मचारी मिलान (धन की ईमानदारी, वफादारी एवं विश्वास)',
       titleEn: 'Staff / Servant / Employee Milan (Money Honesty, Loyalty & Trust)',
       descHi:
@@ -238,6 +238,8 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
     },
     {
       img: IMG_NAME_MOBILE_PROPERTY,
+      highlightHi: 'नाम, मोबाइल एवं संपत्ति ऑडिट',
+      highlightEn: 'NAME, MOBILE & PROPERTY AUDIT',
       titleHi: 'रियल-टाइम नाम स्पेलिंग, मोबाइल ऑडिट एवं यूनिवर्सल वेरिफायर',
       titleEn: 'Name Spelling 3-Way Comparison, Mobile Triad & Vehicle/Flat Audit',
       descHi:
@@ -247,6 +249,8 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
     },
     {
       img: IMG_NINE_CHAKRA_INTERFAITH,
+      highlightHi: '९-चक्र हीलिंग एवं सर्व-धर्म उपाय',
+      highlightEn: '9-CHAKRA HEALING & MULTI-FAITH REMEDIES',
       titleHi: '९-चक्र हीलिंग, वैदिक मंत्र, योग-प्राणायाम एवं सर्व-धर्म उपाय',
       titleEn: '9-Chakra Healing, Vedic Mantras, Yoga & Multi-Faith Remedies',
       descHi:
@@ -256,6 +260,8 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
     },
     {
       img: IMG_DUAL_DASHA_FESTIVALS,
+      highlightHi: 'दोहरी महादशा एवं २०२६–२०३० पर्व',
+      highlightEn: 'DUAL MAHA DASHA & 2026–2030 FESTIVALS',
       titleHi: 'दोहरी महादशा (१२०-वर्षीय विंशोत्तरी + ४५-वर्षीय अंक ज्योतिष) एवं पर्व',
       titleEn: 'Dual Maha Dasha (120-Yr Vimshottari + 45-Yr Vedic) & 2026–2030 Festivals',
       descHi:
@@ -276,6 +282,8 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
     },
     {
       img: IMG_WHITE_LABEL_DOSSIER,
+      highlightHi: 'व्हाइट-लेबल ब्रांडिंग एवं A4 डोज़ियर',
+      highlightEn: 'WHITE-LABEL BRANDING & A4 DOSSIER',
       titleHi: 'व्हाइट-लेबल हीलर ब्रांडिंग एवं संपूर्ण A4 आध्यात्मिक मास्टर डोज़ियर',
       titleEn: 'White-Label Healer Branding & Complete A4 Spiritual Master Dossier',
       descHi:

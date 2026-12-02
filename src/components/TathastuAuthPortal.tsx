@@ -119,6 +119,7 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
   const [regLat, setRegLat] = useState<number>(28.6139);
   const [regLng, setRegLng] = useState<number>(77.2090);
   const [regGender, setRegGender] = useState<'male' | 'female' | 'other'>('male');
+  const [regBodyWeightKg, setRegBodyWeightKg] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regMobile, setRegMobile] = useState('');
   const [regPassword, setRegPassword] = useState('');
@@ -301,6 +302,10 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
       lat: regLat,
       lng: regLng,
       gender: regGender,
+      bodyWeightKg:
+        selectedRole === 'client' && regBodyWeightKg.trim() !== '' && Number.isFinite(Number(regBodyWeightKg))
+          ? Number(regBodyWeightKg)
+          : undefined,
       email: regEmail,
       mobile: regMobile,
       password: regPassword,
@@ -1027,6 +1032,20 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
                             inputClassName="w-full bg-slate-900 border border-amber-500/35 rounded-xl pl-9 pr-8 py-2 text-xs text-amber-100 focus:outline-none focus:border-amber-400"
                           />
                         </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-emerald-300 block mb-1">
+                            Client Body Weight (kg) — For Exact Stone / Gemstone Carat Recommendation
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            value={regBodyWeightKg}
+                            onChange={(e) => setRegBodyWeightKg(e.target.value.replace(/[^\d.]/g, ''))}
+                            placeholder="e.g. 65 (kg)"
+                            className="w-full bg-slate-900 border border-emerald-500/35 rounded-xl px-3.5 py-2 text-xs font-mono text-amber-100 focus:outline-none focus:border-emerald-400"
+                          />
+                        </div>
                       </>
                     )}
 
@@ -1534,13 +1553,13 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
             {[
               {
                 icon: Briefcase,
-                highlightBadge: 'KEY HIGHLIGHT • BUSINESS',
+                highlightBadge: 'BUSINESS PARTNER MILAN',
                 title: '1. Business Partner Milan (Money, Loyalty, Trust & Clash Audit)',
                 desc: 'Dedicated non-family business compatibility engine evaluating Capital & Money Flow, Loyalty, Trust, Role Synergy, Enemy Number & Enemy Planet Clashes, Written Contract safeguards, and Business Harmony % with office Vastu & chakra remedies.',
               },
               {
                 icon: Users,
-                highlightBadge: 'KEY HIGHLIGHT • STAFF & WORKFORCE',
+                highlightBadge: 'STAFF & WORKFORCE MILAN',
                 title: '2. Staff / Servant / Employee Milan (Money Honesty, Loyalty & Trust)',
                 desc: 'Specialized audit for domestic servants, office staff, drivers, accountants, managers, and workers—calculating Money Honesty %, Loyalty %, Trust & Boundary Score, Enemy Planet/Number Clashes, and Non-Family Harmony % without mixing them into family harmony.',
               },
@@ -1558,31 +1577,37 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
               },
               {
                 icon: Flame,
+                highlightBadge: '3-WAY NAME SPELLING AUDIT',
                 title: '5. Real-Time Name Spelling Verifier & 3-Way Comparison',
                 desc: 'Test any name spelling in real time, compare Original Name vs Selected Name A & Selected Name B (Losses vs Benefits), and apply your chosen spelling across your entire profile, career blueprint, and A4 PDF dossier.',
               },
               {
                 icon: Phone,
+                highlightBadge: 'MOBILE TRIAD & LO SHU AUDIT',
                 title: '6. Advance Mobile Number Frequency, Triad & Lo Shu Audit',
                 desc: 'Audit any 10-digit mobile number with real-time Cosmic Harmony Index %, compare Original vs Selected Number A & B (Losses vs Gains), decode all 9 adjacent digit pairs, and inspect missing/repeated Lo Shu planes.',
               },
               {
                 icon: Sparkles,
+                highlightBadge: 'VEHICLE, FLAT & BRAND VERIFIER',
                 title: '7. Universal Numeric Verifier & Self-Calculation Guide',
                 desc: 'Step-by-step Chaldean & digit calculation formula so clients can self-verify their luckiest Vehicle Number, Flat/House/Plot Number, Bank Account Number, and Business/Brand Name.',
               },
               {
                 icon: Bell,
+                highlightBadge: 'DUAL MAHA DASHA TIMELINE',
                 title: '8. Dual Maha Dasha (120-Yr Parashari + 45-Yr Vedic Numerology)',
                 desc: 'Complete Past, Active Present, and Upcoming Future planetary Maha Dasha timelines combining 120-Year Parashari Vimshottari Dasha and 45-Year Vedic Numerology Dasha with exact period remedies.',
               },
               {
                 icon: Sun,
+                highlightBadge: 'YOGA, PRANAYAMA & MULTI-FAITH',
                 title: '9. Personalized Yoga Asanas, Pranayama & Multi-Faith Remedies',
                 desc: 'Visual Yoga Posture Gallery tailored to your birth chart & health concerns, plus authentic Vedic, Lal Kitab, Jain, Islamic, Christian, Sikh & Buddhist remedial blueprints and Rudraksha/Gemstone prescriptions.',
               },
               {
                 icon: Calendar,
+                highlightBadge: '2026–2030 FESTIVALS & MUHURAT',
                 title: '10. All-India Festivals (2026–2030) & Daily Auspicious Muhurat',
                 desc: '5-year Vikram Samvat pan-India festival directory with personalized Best Puja Muhurat, Bhadra/Rahu Kaal avoidance windows, live planetary Hora, and 6 daily automated notifications.',
               },
@@ -1594,6 +1619,7 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
               },
               {
                 icon: ShieldCheck,
+                highlightBadge: 'WHITE-LABEL A4 PDF DOSSIER',
                 title: '12. Crisp Multi-Page A4 Spiritual Dossier (PDF & Healer White-Label)',
                 desc: 'Generate high-resolution, print-ready A4 Spiritual PDF Reports with Sacred Shree Yantra plates, Parivar/Business/Staff sections, Healer white-label branding & logo, QR deep links, and 1-click WhatsApp delivery.',
               },
@@ -1765,6 +1791,10 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
               lat: regLat,
               lng: regLng,
               gender: regGender,
+              bodyWeightKg:
+                selectedRole === 'client' && regBodyWeightKg.trim() !== '' && Number.isFinite(Number(regBodyWeightKg))
+                  ? Number(regBodyWeightKg)
+                  : undefined,
               email: regEmail,
               mobile: regMobile,
               password: regPassword,

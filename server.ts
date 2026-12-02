@@ -1950,6 +1950,13 @@ function activatePayuOrderOnServer(txnid: string): {
       email: newAccount.email,
       mobile: newAccount.mobile,
       gender: payload.gender || 'male',
+      bodyWeightKg:
+        payload.bodyWeightKg !== undefined &&
+        Number.isFinite(Number(payload.bodyWeightKg)) &&
+        Number(payload.bodyWeightKg) >= 10 &&
+        Number(payload.bodyWeightKg) <= 250
+          ? Math.round(Number(payload.bodyWeightKg) * 10) / 10
+          : undefined,
       isLocked: true,
       notificationsEnabled: true,
       notificationChannelsJson: DEFAULT_SERVER_NOTIF_PREFS,

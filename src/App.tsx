@@ -439,6 +439,12 @@ function TathastuMainApp() {
             lat: payload.lat,
             lng: payload.lng,
             gender: payload.gender || 'male',
+            bodyWeightKg:
+              payload.role === 'client' &&
+              payload.bodyWeightKg !== undefined &&
+              Number.isFinite(Number(payload.bodyWeightKg))
+                ? Number(payload.bodyWeightKg)
+                : undefined,
             email: payload.email || order.email,
             mobile: payload.mobile || order.phone,
             password: payload.password || 'tathastu123',

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Gem,
   Sparkles,
@@ -768,46 +768,26 @@ export function calculatePartnerMilanRatnaRecommendations(
 }
 
 export const GemstoneRecommendation: React.FC<GemstoneRecommendationProps> = ({ profile }) => {
-  const { activeProfile, adminUpdateProfile } = useTathastu();
-  const initialWeight = activeProfile?.bodyWeightKg || profile.bodyWeightKg || 65;
-  const [bodyWeightInput, setBodyWeightInput] = useState<string>(String(initialWeight));
+  const { activeProfile } = useTathastu();
   const [copiedMantraKey, setCopiedMantraKey] = useState<string | null>(null);
   const [selectedCardKey, setSelectedCardKey] = useState<'life' | 'destiny' | 'rashi' | 'transit'>('life');
 
-  useEffect(() => {
-    const nextW = activeProfile?.bodyWeightKg || profile.bodyWeightKg || 65;
-    setBodyWeightInput(String(nextW));
-  }, [profile.id]);
-
-  const parsedWeight = Number(bodyWeightInput);
+  const savedProfileWeight =
+    activeProfile && activeProfile.id === profile.id
+      ? activeProfile.bodyWeightKg ?? profile.bodyWeightKg
+      : profile.bodyWeightKg;
   const effectiveBodyWeightKg =
-    Number.isFinite(parsedWeight) && parsedWeight >= 10 && parsedWeight <= 250
-      ? parsedWeight
+    typeof savedProfileWeight === 'number' &&
+    Number.isFinite(savedProfileWeight) &&
+    savedProfileWeight >= 10 &&
+    savedProfileWeight <= 250
+      ? savedProfileWeight
       : 65;
 
   const gemData = useMemo(
     () => calculateGemstoneRecommendationsForProfile(profile, effectiveBodyWeightKg),
     [profile, effectiveBodyWeightKg]
   );
-
-  const handleWeightChange = (rawVal: string) => {
-    const cleaned = rawVal.replace(/[^\d.]/g, '');
-    setBodyWeightInput(cleaned);
-    const num = Number(cleaned);
-    if (
-      cleaned !== '' &&
-      Number.isFinite(num) &&
-      num >= 10 &&
-      num <= 250 &&
-      activeProfile &&
-      activeProfile.id === profile.id
-    ) {
-      adminUpdateProfile({
-        ...activeProfile,
-        bodyWeightKg: Math.round(num * 10) / 10,
-      });
-    }
-  };
 
   const handleCopyMantra = (key: string, text: string) => {
     navigator.clipboard.writeText(text);
@@ -878,27 +858,22 @@ export const GemstoneRecommendation: React.FC<GemstoneRecommendationProps> = ({ 
           </p>
         </div>
 
-        {/* Interactive Body Weight -> Ratti/Carat Calculator Box */}
+        {/* Read-Only Client Profile Body Weight -> Prescribed Ratti/Carat Display */}
         <div className="bg-slate-950/90 border border-amber-500/35 rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center gap-3.5 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300">
               <Scale className="w-4 h-4" />
             </div>
             <div>
-              <label className="text-[10px] uppercase tracking-wider font-bold text-amber-400 block">
-                Your Body Weight (kg)
-              </label>
-              <div className="flex items-center gap-2 mt-0.5">
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={bodyWeightInput}
-                  placeholder="e.g. 65"
-                  onChange={(e) => handleWeightChange(e.target.value)}
-                  className="w-20 bg-slate-900 border border-amber-500/40 rounded-lg px-2 py-1 text-xs font-mono font-bold text-amber-100 focus:outline-none focus:border-amber-400"
-                />
-                <span className="text-xs text-slate-400">kg</span>
-              </div>
+              <span className="text-[10px] uppercase tracking-wider font-bold text-amber-400 block">
+                Client Body Weight
+              </span>
+              <span className="text-sm font-mono font-extrabold text-amber-100 block">
+                {effectiveBodyWeightKg} kg
+              </span>
+              <span className="text-[10px] text-slate-400 block">
+                {savedProfileWeight ? 'Saved in Client Profile' : 'Default (Edit in Client Profile)'}
+              </span>
             </div>
           </div>
 

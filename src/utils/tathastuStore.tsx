@@ -983,6 +983,7 @@ interface TathastuContextValue {
     lat?: number;
     lng?: number;
     gender?: 'male' | 'female' | 'other';
+    bodyWeightKg?: number;
     email: string;
     mobile: string;
     password: string;
@@ -2207,6 +2208,12 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         email: cleanEmail,
         mobile: cleanMobile,
         gender: params.gender || 'male',
+        ...(params.bodyWeightKg != null &&
+        Number.isFinite(params.bodyWeightKg) &&
+        params.bodyWeightKg >= 10 &&
+        params.bodyWeightKg <= 250
+          ? { bodyWeightKg: Math.round(params.bodyWeightKg * 10) / 10 }
+          : {}),
         isLocked: true,
         notificationsEnabled: true,
         notificationChannelsJson: JSON.stringify(DEFAULT_SIX_NOTIFICATION_CHANNELS),

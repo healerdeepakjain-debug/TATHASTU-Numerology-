@@ -1141,20 +1141,44 @@ export function calculateCareerAndAuraProfile(
   const bData = businessDatabase[bhagyank] || businessDatabase[5];
   const nData = businessDatabase[namank] || bData;
 
-  // Combine top perfect businesses from Mulank, Bhagyank & Namank (6-7 distinct high-yield business options)
+  // Combine top perfect businesses from Mulank, Bhagyank, Namank & friendly planets (always 8 distinct high-yield business options)
   const perfectBusinesses = [
     ...mData.perfect.slice(0, 4).map((p) => ({ ...p, governingPlanet: `${mPlanet.planet} (Mulank ${mulank})` })),
     ...bData.perfect
       .filter((bp) => !mData.perfect.slice(0, 4).some((mp) => mp.field === bp.field))
-      .slice(0, 3)
+      .slice(0, 4)
       .map((p) => ({ ...p, governingPlanet: `${bPlanet.planet} (Bhagyank ${bhagyank})` })),
   ];
-  if (perfectBusinesses.length < 6) {
+  if (perfectBusinesses.length < 8) {
     const extraFromNamank = nData.perfect
       .filter((np) => !perfectBusinesses.some((pb) => pb.field === np.field))
-      .slice(0, 6 - perfectBusinesses.length)
+      .slice(0, 8 - perfectBusinesses.length)
       .map((p) => ({ ...p, governingPlanet: `${PLANETARY_PROFILES[namank]?.planet || bPlanet.planet} (Namank ${namank})` }));
     perfectBusinesses.push(...extraFromNamank);
+  }
+  if (perfectBusinesses.length < 8) {
+    const friendlyPool = Array.from(
+      new Set([
+        ...(mPlanet.friendlyNumbers || []),
+        ...(bPlanet.friendlyNumbers || []),
+        1, 3, 5, 6, 9, 2, 4, 7, 8,
+      ])
+    );
+    for (const fNum of friendlyPool) {
+      if (perfectBusinesses.length >= 8) break;
+      const fData = businessDatabase[fNum];
+      const fPlanet = PLANETARY_PROFILES[fNum];
+      if (!fData) continue;
+      for (const fp of fData.perfect) {
+        if (perfectBusinesses.length >= 8) break;
+        if (!perfectBusinesses.some((pb) => pb.field === fp.field)) {
+          perfectBusinesses.push({
+            ...fp,
+            governingPlanet: `${fPlanet?.planet || 'Friendly'} (Supportive #${fNum})`,
+          });
+        }
+      }
+    }
   }
 
   // Combine rich Executive, Corporate, Govt & Specialist Job Roles (12-16 unique options)

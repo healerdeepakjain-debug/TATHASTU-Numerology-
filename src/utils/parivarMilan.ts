@@ -1946,7 +1946,9 @@ export function calculateParivarMilanReport(
       : null;
 
   const familyCollectiveVerdict =
-    averageFamilyHarmony >= 80
+    memberResults.length === 0
+      ? 'No Members Added Yet — Add Family, Business Partner or Staff Members in Parivar Milan'
+      : averageFamilyHarmony >= 80
       ? 'Very Strong & Peaceful Collective Harmony'
       : averageFamilyHarmony >= 70
       ? 'Good & Supportive Overall Harmony'
@@ -1956,7 +1958,9 @@ export function calculateParivarMilanReport(
 
   const collectiveHomeVastuAndParivarRemedy = `Simple Collective Peace & Vastu Routine for ${clientProfile.name}: Keep a clean White Selenite Tower and Rose Quartz crystal in the North-East prayer corner (for peace and warm bonding), keep a small bowl of Himalayan Rock Salt or Black Tourmaline in the South-West (to absorb stress), mop the home with a pinch of rock salt water on Saturdays, and chant "Om Sarve Bhavantu Sukhinah" + "${cbPlanet.beejMantra}" (27x) for overall protection and harmony.`;
 
-  const collectiveGemstoneAndRudrakshaRemedy = `Simple Ratna & Rudraksha Guidance: Keeping an energized Gauri Shankar Rudraksha & 5-Mukhi Rudraksha at the North-East prayer altar (and Citrine/7-Mukhi Rudraksha in the office for Business Partners) gently supports peace, trust, and steady wealth for ${clientProfile.name} and all ${memberResults.length || 1} saved members.`;
+  const collectiveGemstoneAndRudrakshaRemedy = `Simple Ratna & Rudraksha Guidance: Keeping an energized Gauri Shankar Rudraksha & 5-Mukhi Rudraksha at the North-East prayer altar (and Citrine/7-Mukhi Rudraksha in the office for Business Partners) gently supports peace, trust, and steady wealth for ${clientProfile.name}${
+    memberResults.length > 0 ? ` and all ${memberResults.length} saved member(s)` : ' and your family & workplace'
+  }.`;
 
   return {
     clientName: clientProfile.name,
