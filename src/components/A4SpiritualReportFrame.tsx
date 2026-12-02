@@ -129,12 +129,20 @@ import {
 } from '../firebase';
 
 import a4DivineEnergyBg from '../assets/images/a4_divine_energy_watermark_1794229222633.jpg';
-import chakraHealingArt from '../assets/images/chakra_healing_meditation_art_1794229223170.jpg';
-import spiritualReportBanner from '../assets/images/spiritual_energy_report_banner_1794229220638.jpg';
-import vedicNameCareerYantra from '../assets/images/vedic_name_career_yantra_1794305504547.jpg';
-import mobileLoShuGridArt from '../assets/images/mobile_lo_shu_cosmic_grid_1794305505049.jpg';
-import planetaryTransitsArt from '../assets/images/planetary_transits_navagraha_1794305507441.jpg';
-import islamicNoorArt from '../assets/images/islamic_vedic_noor_geometry_1794305507170.jpg';
+import {
+  IMG_NINE_CHAKRA_INTERFAITH as chakraHealingArt,
+  IMG_WHITE_LABEL_DOSSIER as spiritualReportBanner,
+  IMG_NAME_MOBILE_PROPERTY as vedicNameCareerYantra,
+  IMG_NAME_MOBILE_PROPERTY as mobileLoShuGridArt,
+  IMG_DUAL_DASHA_FESTIVALS as planetaryTransitsArt,
+  IMG_NINE_CHAKRA_INTERFAITH as islamicNoorArt,
+  IMG_BUSINESS_PARTNER,
+  IMG_STAFF_EMPLOYEE,
+  IMG_PARTNER_FAMILY,
+  IMG_AUSPICIOUS_WHATSAPP,
+  IMG_DUAL_DASHA_FESTIVALS,
+  IMG_INDIAN_LANGUAGES,
+} from '../utils/featureArtwork';
 
 interface A4SpiritualReportFrameProps {
   sectionTitle: string;
@@ -852,9 +860,12 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         [TATHASTU_LOGO_PATH, 160],
         [chakraHealingArt, 320],
         [vedicNameCareerYantra, 320],
-        [mobileLoShuGridArt, 320],
         [planetaryTransitsArt, 320],
-        [islamicNoorArt, 320],
+        [IMG_BUSINESS_PARTNER, 320],
+        [IMG_STAFF_EMPLOYEE, 320],
+        [IMG_PARTNER_FAMILY, 320],
+        [IMG_AUSPICIOUS_WHATSAPP, 320],
+        [IMG_INDIAN_LANGUAGES, 320],
         ['/assets/aistudio/wp8754154_d55216c3.jpg', 160],
       ];
       staticAssets.forEach(([url, dim]) => {
@@ -4374,7 +4385,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         const partNo = Math.floor(mOffset / 4) + 1;
         pages.push({
           title: `Page 11.${partNo}: 12-Month Personalized Forecast — Months ${startM} to ${endM} (${reportDateRange.startFormatted} – ${reportDateRange.endFormatted})`,
-          headImg: spiritualReportBanner,
+          headImg: IMG_AUSPICIOUS_WHATSAPP,
           headLabel: `12M Forecast (M${startM}–M${endM})`,
           content: (
             <div className="space-y-2 text-xs">
@@ -4502,7 +4513,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
 
       pages.push({
         title: 'Page 13: Complete 7-Day Weekly Per-Day Planetary Rhythm (Sunday to Saturday) with Vedic Mantra Chants',
-        headImg: spiritualReportBanner,
+        headImg: IMG_AUSPICIOUS_WHATSAPP,
         headLabel: '7-Day Planetary Rhythm',
         content: (
           <div className="space-y-1.5 text-xs a4-compact-7day">
@@ -5005,7 +5016,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
       // PAGE 19: Groom & Bride Complete Natal Details + Visual Ashtakoot Guna Milan Chart Box + Marital Name Harmonizer
       pages.push({
         title: `Page 19: Partner Milan — Groom (${groomProfile.name}) & Bride (${brideProfile.name}) Details & Ashtakoot Guna Milan Chart`,
-        headImg: chakraHealingArt,
+        headImg: IMG_PARTNER_FAMILY,
         headLabel: 'Ashtakoot Milan Chart',
         content: (
           <div className="space-y-1.5 text-xs">
@@ -5263,7 +5274,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         const kTotalParts = Math.ceil(partnerMilan.dimensions.length / 4);
         pages.push({
           title: `Page 19B-${kPart}: Partner Milan — Ashtakoot Koota Diagnostics & Remedies (Kootas ${kOffset + 1}–${kOffset + kChunk.length} • Part ${kPart} of ${kTotalParts})`,
-          headImg: chakraHealingArt,
+          headImg: IMG_PARTNER_FAMILY,
           headLabel: `Kootas ${kOffset + 1}–${kOffset + kChunk.length}`,
           content: (
             <div className="space-y-2 text-xs a4-koota-enlarged flex flex-col flex-1">
@@ -5337,7 +5348,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
 
         pages.push({
           title: `Page 20-${cPart}: Partner Milan — 9-Chakra Marital Diagnostics, Aura Scan & Remedies (${rangeLabel} • Part ${cPart} of ${cTotalParts})`,
-          headImg: chakraHealingArt,
+          headImg: IMG_PARTNER_FAMILY,
           headLabel: `${rangeLabel} Diagnostics`,
           content: (
             <div className="space-y-1.5 text-xs">
@@ -5438,7 +5449,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
       // PAGE 21B: Partner Milan — Relationship Harmony Verdict & Groom's Full Step-by-Step Precious Stone Guide
       pages.push({
         title: `Page 21B: Partner Milan — Relationship Harmony Verdict & Groom (${groomProfile.name}) Precious Stone Guide`,
-        headImg: chakraHealingArt,
+        headImg: IMG_PARTNER_FAMILY,
         headLabel: 'Groom Harmony Ratna',
         content: (
           <div className="space-y-2 text-xs">
@@ -5562,7 +5573,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
       // PAGE 21C: Partner Milan — Bride's Full Step-by-Step Precious Stone Guide, Couple Strengths, Frictions, Rudraksha & Bedroom Crystal Synergy
       pages.push({
         title: `Page 21C: Partner Milan — Bride (${brideProfile.name}) Precious Stone Guide, Couple Strengths, Rudraksha & Bedroom Synergy`,
-        headImg: chakraHealingArt,
+        headImg: IMG_PARTNER_FAMILY,
         headLabel: 'Bride Ratna & Synergy',
         content: (
           <div className="space-y-2 text-xs">
@@ -5722,7 +5733,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
       // PARIVAR OVERVIEW PAGE: Final Conclusive Family Harmony Graph + Collective Vastu & Gemstone/Rudraksha Plan
       pages.push({
         title: `Parivar Milan Overview — Family Harmony Graph, Collective Home Vastu & Rudraksha Charter (${parivarReport.memberResults.length} Saved Family Members)`,
-        headImg: chakraHealingArt,
+        headImg: IMG_PARTNER_FAMILY,
         headLabel: 'Parivar Harmony Graph',
         content: (
           <div className="space-y-2.5 text-xs">
@@ -5810,7 +5821,11 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
             : res.isBusinessPartner
             ? `Business Partner #${idx + 1}: ${res.member.name} — Money, Loyalty, Trust & Enemy Number/Planet Audit`
             : `Parivar Milan Member #${idx + 1}: ${res.member.name} (${res.member.relation}) — Vedic Astrology, Enemy Check & Ratna/Rudraksha`,
-          headImg: chakraHealingArt,
+          headImg: res.isStaffOrWorker
+            ? IMG_STAFF_EMPLOYEE
+            : res.isBusinessPartner
+            ? IMG_BUSINESS_PARTNER
+            : IMG_PARTNER_FAMILY,
           headLabel: res.isStaffOrWorker
             ? `Staff / Worker #${idx + 1}`
             : res.isBusinessPartner
@@ -6047,7 +6062,11 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
               : res.isBusinessPartner
               ? `Business Partner #${idx + 1}: ${res.member.name} — Business Chakra & Office Remedies${totalParts > 1 ? ` (Part ${partNum} of ${totalParts})` : ''}`
               : `Parivar Milan Member #${idx + 1}: ${res.member.name} (${res.member.relation}) — Chakra Harmony Remedies${totalParts > 1 ? ` (Part ${partNum} of ${totalParts})` : ''}`,
-            headImg: chakraHealingArt,
+            headImg: res.isStaffOrWorker
+              ? IMG_STAFF_EMPLOYEE
+              : res.isBusinessPartner
+              ? IMG_BUSINESS_PARTNER
+              : IMG_PARTNER_FAMILY,
             headLabel: `Chakra Remedies • ${res.member.name}`,
             content: (
               <div className="space-y-2.5 text-xs">
@@ -6209,7 +6228,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
 
         pages.push({
           title: `Page 22-${fPart}: Next 12 Months All-India Festivals — 4-Window Puja Muhurats & Remedies (${fOffset + 1}–${fOffset + fChunk.length} • Part ${fPart} of ${fTotalParts})`,
-          headImg: spiritualReportBanner,
+          headImg: IMG_DUAL_DASHA_FESTIVALS,
           headLabel: `Festivals (${fOffset + 1}–${fOffset + fChunk.length}) • ${fPart}/${fTotalParts}`,
           content: (
             <div className="space-y-2 text-xs a4-festivals-fullpage flex flex-col flex-1">

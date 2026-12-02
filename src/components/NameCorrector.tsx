@@ -30,7 +30,7 @@ import {
   calculateVedicAstrologyFromBirth,
 } from '../utils/astrologyAndCities';
 import { calculateNameAndPersonalGrowthRatnaRecommendation } from './GemstoneRecommendation';
-import vedicNameCareerYantra from '../assets/images/vedic_name_career_yantra_1794305504547.jpg';
+import { IMG_NAME_MOBILE_PROPERTY } from '../utils/featureArtwork';
 
 interface NameCorrectorProps {
   profile: BirthProfile;
@@ -1183,9 +1183,9 @@ export const NameCorrector: React.FC<NameCorrectorProps> = ({
 
           <div className="lg:col-span-4 rounded-2xl overflow-hidden border-2 border-amber-400/50 bg-slate-950 shadow-xl">
             <img
-              src={vedicNameCareerYantra}
-              alt="Sacred Chaldean & Vedic Name Sri Yantra"
-              className="w-full h-44 object-cover"
+              src={IMG_NAME_MOBILE_PROPERTY}
+              alt="Name Comparison, Mobile & Property Audit Artwork"
+              className="w-full aspect-square object-cover"
             />
             <div className="p-3 text-center">
               <div className="text-xs font-bold text-amber-200">

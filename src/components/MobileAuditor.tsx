@@ -28,6 +28,7 @@ import {
 import { calculateCareerAndAuraProfile } from '../utils/astrologyAndCities';
 import { generateAdvanceMobileReport } from '../utils/advanceMobileReport';
 import { InteractiveLoShuGrid } from './InteractiveLoShuGrid';
+import { IMG_NAME_MOBILE_PROPERTY } from '../utils/featureArtwork';
 
 interface MobileAuditorProps {
   profile: BirthProfile;
@@ -258,17 +259,24 @@ export const MobileAuditor: React.FC<MobileAuditorProps> = ({
       {/* Sacred Banner */}
       <div className="bg-gradient-to-r from-amber-950/40 via-slate-900 to-slate-950 border border-amber-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
-              <Phone className="w-3.5 h-3.5 text-amber-400" />
-              <span>Real-Time Mobile Frequency • Cosmic Harmony Index • 3-Way SIM Comparison • Maha Dasha</span>
+          <div className="flex items-start sm:items-center gap-4">
+            <img
+              src={IMG_NAME_MOBILE_PROPERTY}
+              alt="Name, Mobile Triad & Property Audit"
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-amber-400/60 shadow-xl shrink-0"
+            />
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
+                <Phone className="w-3.5 h-3.5 text-amber-400" />
+                <span>Real-Time Mobile Frequency • Cosmic Harmony Index • 3-Way SIM Comparison • Maha Dasha</span>
+              </div>
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100">
+                Advance Mobile Numerology &amp; Vedic Chart Diagnostics
+              </h1>
+              <p className="text-sm text-amber-200/70 max-w-3xl">
+                Test any mobile number frequency in real time with its <strong>Cosmic Harmony Index %</strong>, compare your <strong>Client Original Number</strong> with <strong>Selected Number A</strong> &amp; <strong>Selected Number B</strong> (Losses vs Benefits), and click <strong>Apply to My Profile</strong> to update your entire profile and A4 PDF report.
+              </p>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100">
-              Advance Mobile Numerology &amp; Vedic Chart Diagnostics
-            </h1>
-            <p className="text-sm text-amber-200/70 max-w-3xl">
-              Test any mobile number frequency in real time with its <strong>Cosmic Harmony Index %</strong>, compare your <strong>Client Original Number</strong> with <strong>Selected Number A</strong> &amp; <strong>Selected Number B</strong> (Losses vs Benefits), and click <strong>Apply to My Profile</strong> to update your entire profile and A4 PDF report.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">

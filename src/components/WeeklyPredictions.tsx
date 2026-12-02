@@ -28,6 +28,7 @@ import {
   detectDevicePlatform,
   AutoDailyPushConfig,
 } from '../utils/notifications';
+import { IMG_AUSPICIOUS_WHATSAPP } from '../utils/featureArtwork';
 
 interface WeeklyPredictionsProps {
   profile: BirthProfile;
@@ -127,17 +128,24 @@ export const WeeklyPredictions: React.FC<WeeklyPredictionsProps> = ({ profile })
       {/* Banner */}
       <div className="bg-gradient-to-r from-amber-950/40 via-slate-900 to-slate-950 border border-amber-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
-              <Compass className="w-3.5 h-3.5 text-amber-400" />
-              <span>Daily & 7-Day Cosmic Decision Compass • Cross-Device Push Alerts</span>
+          <div className="flex items-start sm:items-center gap-4">
+            <img
+              src={IMG_AUSPICIOUS_WHATSAPP}
+              alt="Auspicious Choghadiya, Daily Forecast & Direct WhatsApp"
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-amber-400/60 shadow-xl shrink-0"
+            />
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
+                <Compass className="w-3.5 h-3.5 text-amber-400" />
+                <span>Daily & 7-Day Cosmic Decision Compass • Cross-Device Push Alerts</span>
+              </div>
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100">
+                Daily & Weekly Astrological & Numerological Forecast
+              </h1>
+              <p className="text-sm text-amber-200/70 max-w-2xl">
+                Real-time Daily Panchang & Numerological Forecast paired with your 7-Day Weekly Cosmic Compass and automated daily push notifications for Android, iOS, Windows, Desktop, and Tablet.
+              </p>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100">
-              Daily & Weekly Astrological & Numerological Forecast
-            </h1>
-            <p className="text-sm text-amber-200/70 max-w-2xl">
-              Real-time Daily Panchang & Numerological Forecast paired with your 7-Day Weekly Cosmic Compass and automated daily push notifications for Android, iOS, Windows, Desktop, and Tablet.
-            </p>
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-950/90 border border-amber-500/30 text-center shrink-0">

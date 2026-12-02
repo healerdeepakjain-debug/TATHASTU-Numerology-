@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { BirthProfile } from '../types';
 import { calculateIslamicVedicReport } from '../utils/islamicVedicRemedies';
-import islamicNoorArt from '../assets/images/islamic_vedic_noor_geometry_1794305507170.jpg';
+import { IMG_NINE_CHAKRA_INTERFAITH } from '../utils/featureArtwork';
 
 interface IslamicVedicRemediesProps {
   profile: BirthProfile;
@@ -23,12 +23,12 @@ export const IslamicVedicRemedies: React.FC<IslamicVedicRemediesProps> = ({ prof
 
   return (
     <div className="space-y-6 pb-12 animate-fade-in">
-      {/* Hero Banner with Islamic-Vedic Noor Geometry Artwork */}
+      {/* Hero Banner with 9-Chakra & Interfaith Harmony Artwork */}
       <div className="relative overflow-hidden rounded-3xl border border-amber-500/40 bg-slate-900 shadow-2xl">
         <img
-          src={islamicNoorArt}
-          alt="Sacred Islamic-Vedic Noor Geometry"
-          className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none"
+          src={IMG_NINE_CHAKRA_INTERFAITH}
+          alt="9-Chakra Healing & Interfaith Harmony"
+          className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
         />
         <div className="relative z-10 p-6 sm:p-8 bg-gradient-to-r from-slate-950/95 via-slate-950/85 to-emerald-950/85">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
@@ -45,11 +45,11 @@ export const IslamicVedicRemedies: React.FC<IslamicVedicRemediesProps> = ({ prof
               </p>
             </div>
 
-            <div className="lg:col-span-4 rounded-2xl overflow-hidden border-2 border-amber-400/60 bg-slate-950 shadow-xl">
+            <div className="lg:col-span-4 rounded-2xl overflow-hidden border-2 border-amber-400/60 bg-slate-950 shadow-xl max-w-[260px] mx-auto w-full">
               <img
-                src={islamicNoorArt}
-                alt="Sacred Noor Geometry"
-                className="w-full h-40 object-cover"
+                src={IMG_NINE_CHAKRA_INTERFAITH}
+                alt="9-Chakra Healing & Interfaith Harmony"
+                className="w-full aspect-square object-cover"
               />
               <div className="p-3 text-center bg-slate-950">
                 <div className="text-xs font-bold text-amber-200">

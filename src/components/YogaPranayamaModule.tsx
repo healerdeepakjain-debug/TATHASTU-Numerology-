@@ -25,6 +25,7 @@ import {
   PranayamaDiagramType,
   YogaPosturePrescription,
 } from '../utils/yogaPranayamaData';
+import { IMG_NINE_CHAKRA_INTERFAITH } from '../utils/featureArtwork';
 
 interface YogaPranayamaModuleProps {
   profile: BirthProfile;
@@ -540,21 +541,28 @@ export const YogaPranayamaModule: React.FC<YogaPranayamaModuleProps> = ({
         <div className="absolute -left-16 -bottom-16 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 mb-5 border-b border-amber-500/20 relative z-10">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold uppercase tracking-wider mb-2">
-              <HeartPulse className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Vedic Yoga-Chikitsa & Prana-Jyotish Sadhana Engine</span>
+          <div className="flex items-start sm:items-center gap-4">
+            <img
+              src={IMG_NINE_CHAKRA_INTERFAITH}
+              alt="9-Chakra Healing, Yoga & Pranayama"
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-amber-400/60 shadow-xl shrink-0"
+            />
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold uppercase tracking-wider mb-2">
+                <HeartPulse className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Vedic Yoga-Chikitsa & Prana-Jyotish Sadhana Engine</span>
+              </div>
+              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100">
+                Personalized Vedic Yoga & Pranayama Sadhana
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 mt-1">
+                Calibrated for <strong className="text-amber-300">{profile.name}</strong> • Mulank{' '}
+                <strong className="text-amber-200">{yogaPlan.mulank}</strong> • Bhagyank{' '}
+                <strong className="text-amber-200">{yogaPlan.bhagyank}</strong> • Janma Rashi:{' '}
+                <strong className="text-emerald-300">{yogaPlan.rashi}</strong> ({yogaPlan.nakshatra} Pada{' '}
+                {yogaPlan.pada})
+              </p>
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100">
-              Personalized Vedic Yoga & Pranayama Sadhana
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 mt-1">
-              Calibrated for <strong className="text-amber-300">{profile.name}</strong> • Mulank{' '}
-              <strong className="text-amber-200">{yogaPlan.mulank}</strong> • Bhagyank{' '}
-              <strong className="text-amber-200">{yogaPlan.bhagyank}</strong> • Janma Rashi:{' '}
-              <strong className="text-emerald-300">{yogaPlan.rashi}</strong> ({yogaPlan.nakshatra} Pada{' '}
-              {yogaPlan.pada})
-            </p>
           </div>
 
           {/* Sub-navigation switcher */}

@@ -46,9 +46,11 @@ import { PayUPaymentModal } from './PayUPaymentModal';
 import { CityAutocompleteInput } from './CityAutocompleteInput';
 import { BirthTimeAmPmInput, formatTime12HourAmPm } from './BirthTimeAmPmInput';
 import { HealerDeepakJainMissionShowcase } from './HealerDeepakJainMissionShowcase';
-import a4DivineEnergyBg from '../assets/images/a4_divine_energy_watermark_1794229222633.jpg';
-import chakraHealingArt from '../assets/images/chakra_healing_meditation_art_1794229223170.jpg';
 import spiritualReportBanner from '../assets/images/spiritual_energy_report_banner_1794229220638.jpg';
+import {
+  IMG_NINE_CHAKRA_INTERFAITH,
+  IMG_WHITE_LABEL_DOSSIER,
+} from '../utils/featureArtwork';
 
 interface TathastuAuthPortalProps {
   onAuthenticated?: (role?: UserRole) => void;
@@ -619,9 +621,9 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
             <div className="lg:col-span-5 grid grid-cols-2 gap-3">
               <div className="rounded-2xl overflow-hidden border border-amber-500/40 bg-slate-950 shadow-lg">
                 <img
-                  src={chakraHealingArt}
-                  alt="9-Chakra Spiritual Healing"
-                  className="w-full h-36 sm:h-44 object-cover"
+                  src={IMG_NINE_CHAKRA_INTERFAITH}
+                  alt="9-Chakra Spiritual Healing & Interfaith Harmony"
+                  className="w-full aspect-square object-cover"
                 />
                 <div className="p-3">
                   <div className="text-xs font-bold text-amber-200">9-Chakra &amp; Aura Alignment</div>
@@ -633,9 +635,9 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
 
               <div className="rounded-2xl overflow-hidden border border-amber-500/40 bg-slate-950 shadow-lg">
                 <img
-                  src={a4DivineEnergyBg}
-                  alt="Sacred Vedic & Chaldean Yantra"
-                  className="w-full h-36 sm:h-44 object-cover"
+                  src={IMG_WHITE_LABEL_DOSSIER}
+                  alt="White-Label Healer Branding & A4 Spiritual Dossiers"
+                  className="w-full aspect-square object-cover"
                 />
                 <div className="p-3">
                   <div className="text-xs font-bold text-amber-200">A4 Spiritual Dossiers</div>

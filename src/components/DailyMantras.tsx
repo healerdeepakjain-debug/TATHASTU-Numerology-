@@ -22,6 +22,7 @@ import {
 } from '../utils/numerology';
 import { calculateVedicAstrologyFromBirth } from '../utils/astrologyAndCities';
 import { generateAdvanceMobileReport } from '../utils/advanceMobileReport';
+import { IMG_NINE_CHAKRA_INTERFAITH } from '../utils/featureArtwork';
 
 interface DailyMantrasProps {
   profile: BirthProfile;
@@ -240,17 +241,24 @@ export const DailyMantras: React.FC<DailyMantrasProps> = ({ profile }) => {
       {/* Sacred Banner */}
       <div className="bg-gradient-to-r from-amber-950/50 via-slate-900 to-slate-950 border border-amber-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
-              <Flame className="w-3.5 h-3.5 text-amber-400" />
-              <span>Personalized Mantra Shastra • Birth Chart + Active Gochar Transits</span>
+          <div className="flex items-start sm:items-center gap-4">
+            <img
+              src={IMG_NINE_CHAKRA_INTERFAITH}
+              alt="9-Chakra Healing & Daily Vedic Mantras"
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-amber-400/60 shadow-xl shrink-0"
+            />
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
+                <Flame className="w-3.5 h-3.5 text-amber-400" />
+                <span>Personalized Mantra Shastra • Birth Chart + Active Gochar Transits</span>
+              </div>
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100">
+                Daily Vedic Mantras Tailored to Your Birth Chart & Transits
+              </h1>
+              <p className="text-sm text-amber-200/70 max-w-3xl">
+                Prescribed daily sound vibrations calibrated specifically for <strong>{profile.name}</strong> by cross-referencing your Natal Rashi (<strong>{autoAstro.rashi}</strong>), Nakshatra (<strong>{autoAstro.nakshatra}</strong>), Mulank (<strong>{mulank}</strong>), Bhagyank (<strong>{bhagyank}</strong>), Active Maha Dasha (<strong>{activeDasha.planet}</strong>), and current 2026 Planetary Gochar.
+              </p>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100">
-              Daily Vedic Mantras Tailored to Your Birth Chart & Transits
-            </h1>
-            <p className="text-sm text-amber-200/70 max-w-3xl">
-              Prescribed daily sound vibrations calibrated specifically for <strong>{profile.name}</strong> by cross-referencing your Natal Rashi (<strong>{autoAstro.rashi}</strong>), Nakshatra (<strong>{autoAstro.nakshatra}</strong>), Mulank (<strong>{mulank}</strong>), Bhagyank (<strong>{bhagyank}</strong>), Active Maha Dasha (<strong>{activeDasha.planet}</strong>), and current 2026 Planetary Gochar.
-            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5 bg-slate-950/90 p-3.5 rounded-2xl border border-amber-500/30 shrink-0 text-center">

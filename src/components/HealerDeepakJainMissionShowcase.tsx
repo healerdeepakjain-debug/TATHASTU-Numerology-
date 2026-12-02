@@ -30,12 +30,17 @@ import {
 } from '../utils/tathastuStore';
 import { useLanguage } from '../utils/i18n';
 
-import spiritualBannerImg from '../assets/images/spiritual_energy_report_banner_1794229220638.jpg';
-import chakraMeditationImg from '../assets/images/chakra_healing_meditation_art_1794229223170.jpg';
-import vedicYantraImg from '../assets/images/vedic_name_career_yantra_1794305504547.jpg';
-import loShuCosmicImg from '../assets/images/mobile_lo_shu_cosmic_grid_1794305505049.jpg';
-import navagrahaImg from '../assets/images/planetary_transits_navagraha_1794305507441.jpg';
-import noorGeometryImg from '../assets/images/islamic_vedic_noor_geometry_1794305507170.jpg';
+import {
+  IMG_BUSINESS_PARTNER,
+  IMG_STAFF_EMPLOYEE,
+  IMG_PARTNER_FAMILY,
+  IMG_AUSPICIOUS_WHATSAPP,
+  IMG_NAME_MOBILE_PROPERTY,
+  IMG_NINE_CHAKRA_INTERFAITH,
+  IMG_DUAL_DASHA_FESTIVALS,
+  IMG_INDIAN_LANGUAGES,
+  IMG_WHITE_LABEL_DOSSIER,
+} from '../utils/featureArtwork';
 
 interface HealerDeepakJainMissionShowcaseProps {
   isPublicLanding?: boolean;
@@ -188,7 +193,7 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
     descEn: string;
   }> = [
     {
-      img: vedicYantraImg,
+      img: IMG_BUSINESS_PARTNER,
       highlightHi: 'प्रमुख आकर्षण • बिज़नेस पार्टनर मिलान',
       highlightEn: 'KEY HIGHLIGHT • BUSINESS PARTNER MILAN',
       titleHi: 'बिज़नेस पार्टनर मिलान (धन, विश्वास, वफादारी एवं शत्रु ग्रह जांच)',
@@ -199,7 +204,7 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
         'Dedicated Business Partner compatibility evaluating Money Flow, Capital Synergy, Loyalty, Trust Score, Enemy Number/Planet clashes, Contract Safeguards, and Business Harmony %.',
     },
     {
-      img: loShuCosmicImg,
+      img: IMG_STAFF_EMPLOYEE,
       highlightHi: 'प्रमुख आकर्षण • स्टाफ / सेवक / कर्मचारी मिलान',
       highlightEn: 'KEY HIGHLIGHT • STAFF / SERVANT / EMPLOYEE MILAN',
       titleHi: 'स्टाफ / सेवक / कर्मचारी मिलान (धन की ईमानदारी, वफादारी एवं विश्वास)',
@@ -210,7 +215,7 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
         'Specialized audit for Domestic Servants, Office Staff, Managers & Workers calculating Money Honesty %, Loyalty %, Trust & Boundaries, Enemy Clashes, and Non-Family Harmony %.',
     },
     {
-      img: noorGeometryImg,
+      img: IMG_PARTNER_FAMILY,
       highlightHi: 'परिवार एवं विवाह मिलान',
       highlightEn: 'FAMILY & MARRIAGE HARMONY',
       titleHi: '३६-गुण पार्टनर मिलान एवं ९-चक्र परिवार मिलान',
@@ -221,7 +226,7 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
         'Deep compatibility combining Vedic 36-Guna, Chaldean numbers, and 9-Chakra emotional resonance across spouse, parents, children, and relatives.',
     },
     {
-      img: navagrahaImg,
+      img: IMG_AUSPICIOUS_WHATSAPP,
       highlightHi: 'डायरेक्ट व्हाट्सएप एवं दैनिक भविष्यवाणी',
       highlightEn: 'DIRECT WHATSAPP & DAILY FORECAST',
       titleHi: 'शुभ चौघड़िया, व्यक्तिगत दैनिक भविष्यवाणी, लकी कलर-दिशा एवं व्हाट्सएप',
@@ -232,7 +237,7 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
         'Sends Shubh Choghadiya + Today’s Success Score %, Lucky Numbers, Power Window, Personalized Lucky Colour & Direction, Siddhi Mantra, Peak Power Day, and Career/Love/Vitality % directly on WhatsApp.',
     },
     {
-      img: vedicYantraImg,
+      img: IMG_NAME_MOBILE_PROPERTY,
       titleHi: 'रियल-टाइम नाम स्पेलिंग, मोबाइल ऑडिट एवं यूनिवर्सल वेरिफायर',
       titleEn: 'Name Spelling 3-Way Comparison, Mobile Triad & Vehicle/Flat Audit',
       descHi:
@@ -241,7 +246,7 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
         'Compare Original vs Selected Name A/B and Mobile A/B (Losses vs Benefits), decode 9 digit pairs & Lo Shu planes, and self-verify Vehicle, Flat/Plot & Brand numbers.',
     },
     {
-      img: chakraMeditationImg,
+      img: IMG_NINE_CHAKRA_INTERFAITH,
       titleHi: '९-चक्र हीलिंग, वैदिक मंत्र, योग-प्राणायाम एवं सर्व-धर्म उपाय',
       titleEn: '9-Chakra Healing, Vedic Mantras, Yoga & Multi-Faith Remedies',
       descHi:
@@ -250,7 +255,7 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
         'Diagnoses all 9 energy centers with personalized Yoga Asanas, Pranayama, Beej Mantras, Rudraksha/Gemstones, and authentic Multi-Faith remedial blueprints.',
     },
     {
-      img: navagrahaImg,
+      img: IMG_DUAL_DASHA_FESTIVALS,
       titleHi: 'दोहरी महादशा (१२०-वर्षीय विंशोत्तरी + ४५-वर्षीय अंक ज्योतिष) एवं पर्व',
       titleEn: 'Dual Maha Dasha (120-Yr Vimshottari + 45-Yr Vedic) & 2026–2030 Festivals',
       descHi:
@@ -259,7 +264,7 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
         'Complete Past, Present & Future Dual Maha Dasha timelines, live Gochar planetary transits, and 5-year All-India Vikram Samvat festivals with personal Puja Muhurat.',
     },
     {
-      img: spiritualBannerImg,
+      img: IMG_INDIAN_LANGUAGES,
       highlightHi: '११+ भारतीय भाषाएं • शुद्ध अनुवाद',
       highlightEn: '11+ NATIVE INDIAN LANGUAGES',
       titleHi: '११+ भारतीय भाषाओं में ऐप, प्रिंट और क्रिस्प A4 पीडीएफ रिपोर्ट',
@@ -270,7 +275,7 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
         'Switch seamlessly across Hindi, Marathi, Gujarati, Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam, Odia & Assamese with accurate native translation and crisp PDF fonts.',
     },
     {
-      img: spiritualBannerImg,
+      img: IMG_WHITE_LABEL_DOSSIER,
       titleHi: 'व्हाइट-लेबल हीलर ब्रांडिंग एवं संपूर्ण A4 आध्यात्मिक मास्टर डोज़ियर',
       titleEn: 'White-Label Healer Branding & Complete A4 Spiritual Master Dossier',
       descHi:
@@ -490,18 +495,18 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
                     : 'border-slate-800 hover:border-amber-500/50 bg-slate-950/80'
                 }`}
               >
-                <div className="relative h-44 overflow-hidden bg-slate-900">
+                <div className="relative aspect-square overflow-hidden bg-slate-900">
                   <img
                     src={item.img}
                     alt={isHindi ? item.titleHi : item.titleEn}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent" />
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/75 border border-amber-500/40 text-amber-300 text-[10px] font-bold uppercase tracking-wider">
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/80 border border-amber-500/40 text-amber-300 text-[10px] font-bold uppercase tracking-wider shadow-md">
                     Feature {idx + 1}
                   </span>
                   {hasHighlight && (
-                    <span className="absolute bottom-3 left-3 right-3 px-2.5 py-1 rounded-md bg-amber-500/90 text-slate-950 text-[10px] font-black uppercase tracking-wider text-center shadow-md">
+                    <span className="absolute bottom-3 left-3 right-3 px-2.5 py-1 rounded-md bg-amber-500/95 text-slate-950 text-[10px] font-black uppercase tracking-wider text-center shadow-md">
                       ★ {isHindi ? item.highlightHi : item.highlightEn}
                     </span>
                   )}

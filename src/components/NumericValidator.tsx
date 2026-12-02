@@ -20,6 +20,7 @@ import {
   PLANETARY_PROFILES,
   validateNumericEntity,
 } from '../utils/numerology';
+import { IMG_NAME_MOBILE_PROPERTY } from '../utils/featureArtwork';
 
 interface NumericValidatorProps {
   profile: BirthProfile;
@@ -58,17 +59,24 @@ export const NumericValidator: React.FC<NumericValidatorProps> = ({ profile }) =
       {/* Banner */}
       <div className="bg-gradient-to-r from-amber-950/40 via-slate-900 to-slate-950 border border-amber-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400" />
-              <span>Real-Time Numeric Cross-Referencing Engine</span>
+          <div className="flex items-start sm:items-center gap-4">
+            <img
+              src={IMG_NAME_MOBILE_PROPERTY}
+              alt="Name, Mobile, Vehicle & Property Audit"
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-amber-400/60 shadow-xl shrink-0"
+            />
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400" />
+                <span>Real-Time Numeric Cross-Referencing Engine</span>
+              </div>
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100">
+                Universal Numeric Vibration Verifier
+              </h1>
+              <p className="text-sm text-amber-200/70 max-w-2xl">
+                Cross-reference any numeric or alphanumeric value—including Vehicle Registration Plates, Flat & House Numbers, Company Brand Names, or Contact Lines—against your Mulank ({mulank}) and Bhagyank ({bhagyank}) for real-time verification of auspicious alignment.
+              </p>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100">
-              Universal Numeric Vibration Verifier
-            </h1>
-            <p className="text-sm text-amber-200/70 max-w-2xl">
-              Cross-reference any numeric or alphanumeric value—including Vehicle Registration Plates, Flat & House Numbers, Company Brand Names, or Contact Lines—against your Mulank ({mulank}) and Bhagyank ({bhagyank}) for real-time verification of auspicious alignment.
-            </p>
           </div>
 
           <div className="flex items-center gap-3 bg-slate-950/80 px-4 py-3 rounded-2xl border border-amber-500/30">

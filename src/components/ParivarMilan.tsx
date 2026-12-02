@@ -10,6 +10,11 @@ import {
 import { CityAutocompleteInput } from './CityAutocompleteInput';
 import { BirthTimeAmPmInput } from './BirthTimeAmPmInput';
 import {
+  IMG_PARTNER_FAMILY,
+  IMG_BUSINESS_PARTNER,
+  IMG_STAFF_EMPLOYEE,
+} from '../utils/featureArtwork';
+import {
   Users,
   UserPlus,
   Save,
@@ -354,21 +359,28 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
       {/* Top Hero Banner & Page Mode Switcher */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950/90 to-slate-900 border-2 border-amber-500/40 p-6 sm:p-8 shadow-2xl">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-black uppercase tracking-widest">
-              <Users className="w-3.5 h-3.5" />
-              <span>PARIVAR MILAN • 9-CHAKRA FAMILY HARMONY DIAGNOSTICS</span>
+          <div className="flex items-start sm:items-center gap-4 max-w-3xl">
+            <img
+              src={IMG_PARTNER_FAMILY}
+              alt="Parivar Milan & 9-Chakra Family Harmony"
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-amber-400/60 shadow-xl shrink-0"
+            />
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-black uppercase tracking-widest">
+                <Users className="w-3.5 h-3.5" />
+                <span>PARIVAR MILAN • 9-CHAKRA FAMILY HARMONY DIAGNOSTICS</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-serif font-black text-white tracking-wide">
+                Parivar Milan & Complete 9-Chakra Family Diagnostics
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Calculate <strong className="text-amber-300">{profile.name}</strong>’s mutual energetic harmony, karmic issues, and Vedic remedies with up to{' '}
+                <strong className="text-amber-300">5 Family Members</strong> across{' '}
+                <strong className="text-emerald-300">All 9 Chakras</strong> — including{' '}
+                <span className="text-amber-200 font-semibold">1. Earth Star Chakra (Vasundhara)</span> &{' '}
+                <span className="text-violet-300 font-semibold">9. Soul Star Chakra (Atma-Tara)</span>.
+              </p>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-serif font-black text-white tracking-wide">
-              Parivar Milan & Complete 9-Chakra Family Diagnostics
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Calculate <strong className="text-amber-300">{profile.name}</strong>’s mutual energetic harmony, karmic issues, and Vedic remedies with up to{' '}
-              <strong className="text-amber-300">5 Family Members</strong> across{' '}
-              <strong className="text-emerald-300">All 9 Chakras</strong> — including{' '}
-              <span className="text-amber-200 font-semibold">1. Earth Star Chakra (Vasundhara)</span> &{' '}
-              <span className="text-violet-300 font-semibold">9. Soul Star Chakra (Atma-Tara)</span>.
-            </p>
           </div>
 
           {/* Step Tabs: Step 1 (Add Family Members) & Step 2 (SAVE & CALCULATE / Results Page) */}
@@ -1159,8 +1171,26 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                   >
                     {/* Member Header & Overall Summary */}
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-800">
-                      <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-start gap-4">
+                        <img
+                          src={
+                            res.isBusinessPartner
+                              ? IMG_BUSINESS_PARTNER
+                              : res.isStaffOrWorker
+                              ? IMG_STAFF_EMPLOYEE
+                              : IMG_PARTNER_FAMILY
+                          }
+                          alt={
+                            res.isBusinessPartner
+                              ? 'Business Partner Harmony'
+                              : res.isStaffOrWorker
+                              ? 'Staff & Employee Harmony'
+                              : 'Parivar Family Harmony'
+                          }
+                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-amber-400/60 shadow-lg shrink-0"
+                        />
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
                           <span
                             className={`px-3 py-1 rounded-full font-black text-xs uppercase ${
                               res.isStaffOrWorker
@@ -1192,6 +1222,7 @@ export const ParivarMilan: React.FC<ParivarMilanProps> = ({ profile, onUpdatePro
                         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                           {res.executiveSummary}
                         </p>
+                        </div>
                       </div>
 
                       <div className="bg-slate-950 border-2 border-amber-500/40 rounded-2xl p-4 text-center shrink-0 min-w-[185px]">

@@ -26,6 +26,7 @@ import {
 } from '../utils/astrologyAndCities';
 import { sendWhatsAppFestivalMuhurat } from '../utils/whatsappAndQrService';
 import { useTathastu } from '../utils/tathastuStore';
+import { IMG_DUAL_DASHA_FESTIVALS } from '../utils/featureArtwork';
 
 interface IndianFestivalsCalendarProps {
   profile: BirthProfile;
@@ -121,26 +122,33 @@ export const IndianFestivalsCalendar: React.FC<IndianFestivalsCalendarProps> = (
       {/* Sacred Banner */}
       <div className="bg-gradient-to-r from-amber-950/50 via-slate-900 to-slate-950 border border-amber-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
-              <Flame className="w-3.5 h-3.5 text-amber-400" />
-              <span>
+          <div className="flex items-start sm:items-center gap-4">
+            <img
+              src={IMG_DUAL_DASHA_FESTIVALS}
+              alt="Dual Maha Dasha & All-India Festivals"
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-amber-400/60 shadow-xl shrink-0"
+            />
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
+                <Flame className="w-3.5 h-3.5 text-amber-400" />
+                <span>
+                  {selectedHorizon === 'next12m'
+                    ? `Next 12 Months from Profile Save Date (${horizonRangeLabel})`
+                    : `Sanatan Vikram Samvat Panchang (${selectedYear})`}
+                </span>
+              </div>
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100">
+                All-India Sacred Festivals & Personal Puja Muhurat (
                 {selectedHorizon === 'next12m'
-                  ? `Next 12 Months from Profile Save Date (${horizonRangeLabel})`
-                  : `Sanatan Vikram Samvat Panchang (${selectedYear})`}
-              </span>
+                  ? `Next 12 Months: ${horizonRangeLabel}`
+                  : selectedYear}
+                )
+              </h1>
+              <p className="text-sm text-amber-200/70 max-w-3xl">
+                Calculated strictly for the <strong>Next 12 Months from the Date Client Profile Was Saved ({horizonRangeLabel})</strong> — past elapsed months are never shown and automatically advance to their next upcoming festival dates for{' '}
+                <strong>{profile.name}</strong> ({autoAstro.rashi}, {autoAstro.nakshatra}, Mulank {mulank}, Bhagyank {bhagyank}).
+              </p>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100">
-              All-India Sacred Festivals & Personal Puja Muhurat (
-              {selectedHorizon === 'next12m'
-                ? `Next 12 Months: ${horizonRangeLabel}`
-                : selectedYear}
-              )
-            </h1>
-            <p className="text-sm text-amber-200/70 max-w-3xl">
-              Calculated strictly for the <strong>Next 12 Months from the Date Client Profile Was Saved ({horizonRangeLabel})</strong> — past elapsed months are never shown and automatically advance to their next upcoming festival dates for{' '}
-              <strong>{profile.name}</strong> ({autoAstro.rashi}, {autoAstro.nakshatra}, Mulank {mulank}, Bhagyank {bhagyank}).
-            </p>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 bg-slate-950/90 p-3.5 rounded-2xl border border-amber-500/30 shrink-0 text-center">

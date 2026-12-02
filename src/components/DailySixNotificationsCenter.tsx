@@ -29,6 +29,7 @@ import {
   TATHASTU_ADMIN_PHONE,
 } from '../utils/tathastuStore';
 import { requestNotificationPermission, sendBrowserNotification } from '../utils/notifications';
+import { IMG_AUSPICIOUS_WHATSAPP } from '../utils/featureArtwork';
 
 interface DailySixNotificationsCenterProps {
   profile: BirthProfile;
@@ -236,19 +237,26 @@ export const DailySixNotificationsCenter: React.FC<DailySixNotificationsCenterPr
     <div className="bg-slate-900/95 border border-amber-500/35 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
       {/* Header & Client Master Toggle */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-amber-500/20 pb-5">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
-            <Bell className="w-4 h-4 text-amber-400" />
-            <span>
-              6-Point Daily Notification Engine • Full-Day Good Time vs. Bad Time Tracker
-            </span>
+        <div className="flex items-start sm:items-center gap-4">
+          <img
+            src={IMG_AUSPICIOUS_WHATSAPP}
+            alt="Auspicious Choghadiya & Direct WhatsApp Alerts"
+            className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-amber-400/60 shadow-xl shrink-0"
+          />
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
+              <Bell className="w-4 h-4 text-amber-400" />
+              <span>
+                6-Point Daily Notification Engine • Full-Day Good Time vs. Bad Time Tracker
+              </span>
+            </div>
+            <h2 className="font-serif text-xl sm:text-2xl font-bold text-amber-100">
+              Daily Good Time / Bad Time Notifications & Healer Direct WhatsApp Hub
+            </h2>
+            <p className="text-xs text-slate-300 max-w-3xl">
+              Notifies <strong>{profile.name}</strong> throughout the day about exact Auspicious Good Times and Inauspicious Bad Times. Clients can toggle notifications ON/OFF in their profile anytime, and Healers can dispatch all 6 alerts directly to their client's WhatsApp.
+            </p>
           </div>
-          <h2 className="font-serif text-xl sm:text-2xl font-bold text-amber-100">
-            Daily Good Time / Bad Time Notifications & Healer Direct WhatsApp Hub
-          </h2>
-          <p className="text-xs text-slate-300 max-w-3xl">
-            Notifies <strong>{profile.name}</strong> throughout the day about exact Auspicious Good Times and Inauspicious Bad Times. Clients can toggle notifications ON/OFF in their profile anytime, and Healers can dispatch all 6 alerts directly to their client's WhatsApp.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">

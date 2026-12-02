@@ -28,6 +28,7 @@ import { BirthTimeAmPmInput, formatTime12HourAmPm } from './BirthTimeAmPmInput';
 import { calculatePartnerMilanRatnaRecommendations } from './GemstoneRecommendation';
 import { analyzeEnemyNumbersAndPlanets } from '../utils/parivarMilan';
 import { useTathastu } from '../utils/tathastuStore';
+import { IMG_PARTNER_FAMILY } from '../utils/featureArtwork';
 
 interface PartnerCompatibilityProps {
   profile: BirthProfile;
@@ -402,16 +403,25 @@ export const PartnerCompatibility: React.FC<PartnerCompatibilityProps> = ({ prof
       <div className="bg-gradient-to-r from-amber-950/40 via-slate-900 to-slate-950 border border-amber-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
-              <HeartHandshake className="w-3.5 h-3.5 text-amber-400" />
-              <span>Ashtakoot Guna Milan • 9-Chakra Marital Diagnostics • Pranic Remedies</span>
+            <div className="flex items-start sm:items-center gap-4">
+              <img
+                src={IMG_PARTNER_FAMILY}
+                alt="36-Guna Partner Milan & Family Harmony"
+                className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-amber-400/60 shadow-xl shrink-0"
+              />
+              <div className="space-y-2">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
+                  <HeartHandshake className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Ashtakoot Guna Milan • 9-Chakra Marital Diagnostics • Pranic Remedies</span>
+                </div>
+                <h1 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100">
+                  Vedic Partner Milan & Ashtakoot Milan Chart
+                </h1>
+                <p className="text-sm text-amber-200/70 max-w-2xl">
+                  Synthesizes Sidereal Moon Sign (Rashi), Sun Sign, and Nakshatra from birth coordinates with 36-point Ashtakoot Guna Milan and Bride/Groom 9-Chakra bio-field compatibility (#1 Earth Star to #9 Soul Star).
+                </p>
+              </div>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100">
-              Vedic Partner Milan & Ashtakoot Milan Chart
-            </h1>
-            <p className="text-sm text-amber-200/70 max-w-2xl">
-              Synthesizes Sidereal Moon Sign (Rashi), Sun Sign, and Nakshatra from birth coordinates with 36-point Ashtakoot Guna Milan and Bride/Groom 9-Chakra bio-field compatibility (#1 Earth Star to #9 Soul Star).
-            </p>
 
             {/* Partner Milan Activation Checkbox + Gender Role Switcher */}
             <div className="flex flex-wrap items-center gap-3 pt-2">

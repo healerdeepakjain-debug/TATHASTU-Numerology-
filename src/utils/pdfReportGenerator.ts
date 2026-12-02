@@ -68,12 +68,14 @@ import {
 } from './aiReportSummary';
 
 import a4DivineEnergyBg from '../assets/images/a4_divine_energy_watermark_1794229222633.jpg';
-import chakraHealingArt from '../assets/images/chakra_healing_meditation_art_1794229223170.jpg';
-import spiritualReportBanner from '../assets/images/spiritual_energy_report_banner_1794229220638.jpg';
-import vedicNameCareerYantra from '../assets/images/vedic_name_career_yantra_1794305504547.jpg';
-import mobileLoShuGridArt from '../assets/images/mobile_lo_shu_cosmic_grid_1794305505049.jpg';
-import planetaryTransitsArt from '../assets/images/planetary_transits_navagraha_1794305507441.jpg';
-import islamicNoorArt from '../assets/images/islamic_vedic_noor_geometry_1794305507170.jpg';
+import {
+  IMG_NINE_CHAKRA_INTERFAITH as chakraHealingArt,
+  IMG_WHITE_LABEL_DOSSIER as spiritualReportBanner,
+  IMG_NAME_MOBILE_PROPERTY as vedicNameCareerYantra,
+  IMG_NAME_MOBILE_PROPERTY as mobileLoShuGridArt,
+  IMG_DUAL_DASHA_FESTIVALS as planetaryTransitsArt,
+  IMG_NINE_CHAKRA_INTERFAITH as islamicNoorArt,
+} from './featureArtwork';
 
 export interface PdfExportContext {
   activeProfile: AstroProfileRecord;
