@@ -200,6 +200,10 @@
           "type": "string",
           "maxLength": 20
         },
+        "bodyWeightKg": {
+          "type": "number",
+          "description": "Optional client body weight in kg (10-250) for Vedic gemstone carat/ratti recommendation."
+        },
         "isLocked": {
           "type": "boolean"
         },
@@ -356,6 +360,10 @@
         "mobile": {
           "type": "string",
           "maxLength": 24
+        },
+        "bodyWeightKg": {
+          "type": "number",
+          "description": "Optional client body weight in kg (10-250) for Vedic gemstone carat/ratti recommendation."
         },
         "partnerName": {
           "type": "string",

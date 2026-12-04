@@ -157,6 +157,7 @@ service cloud.firestore {
         'email',
         'mobile',
         'gender',
+        'bodyWeightKg',
         'isLocked',
         'notificationsEnabled',
         'notificationChannelsJson',
@@ -195,6 +196,7 @@ service cloud.firestore {
       data.isLocked is bool &&
       data.notificationsEnabled is bool &&
       data.createdAtIso is string && data.createdAtIso.size() <= 40 &&
+      (!('bodyWeightKg' in data) || (data.bodyWeightKg is number && data.bodyWeightKg >= 10 && data.bodyWeightKg <= 250)) &&
       (!('notificationChannelsJson' in data) || (data.notificationChannelsJson is string && data.notificationChannelsJson.size() <= 1000)) &&
       (!('partnerName' in data) || (data.partnerName is string && data.partnerName.size() <= 120)) &&
       (!('partnerDob' in data) || (data.partnerDob is string && data.partnerDob.size() <= 20)) &&
@@ -242,6 +244,7 @@ service cloud.firestore {
         'lng',
         'gender',
         'mobile',
+        'bodyWeightKg',
         'partnerName',
         'partnerDob',
         'partnerTob',
@@ -281,6 +284,7 @@ service cloud.firestore {
       (!('ownerRole' in data) || (data.ownerRole is string && data.ownerRole.size() <= 20 && (data.ownerRole == 'client' || data.ownerRole == 'healer' || data.ownerRole == 'admin'))) &&
       (!('clientName' in data) || (data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120)) &&
       (!('mobile' in data) || (data.mobile is string && data.mobile.size() <= 24)) &&
+      (!('bodyWeightKg' in data) || (data.bodyWeightKg is number && data.bodyWeightKg >= 10 && data.bodyWeightKg <= 250)) &&
       (!('partnerName' in data) || (data.partnerName is string && data.partnerName.size() <= 120)) &&
       (!('partnerDob' in data) || (data.partnerDob is string && data.partnerDob.size() <= 20)) &&
       (!('partnerTob' in data) || (data.partnerTob is string && data.partnerTob.size() <= 20)) &&
@@ -489,6 +493,7 @@ service cloud.firestore {
                 'email',
                 'mobile',
                 'gender',
+                'bodyWeightKg',
                 'partnerName',
                 'partnerDob',
                 'partnerTob',
@@ -545,6 +550,7 @@ service cloud.firestore {
               'lng',
               'gender',
               'mobile',
+              'bodyWeightKg',
               'partnerName',
               'partnerDob',
               'partnerTob',

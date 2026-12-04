@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, createContext, useContext } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { toCanvas } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import {
@@ -846,9 +846,29 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
   const [reportQrDataUrl, setReportQrDataUrl] = useState<string>('');
   const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false);
   const [needsOffscreenPdfCapture, setNeedsOffscreenPdfCapture] = useState<boolean>(false);
+  const [isPrintMediaActive, setIsPrintMediaActive] = useState<boolean>(false);
   const pdfProgressLabelRef = useRef<HTMLSpanElement | null>(null);
   const lastGeneratedPdfCacheRef = useRef<{ cacheKey: string; blob: Blob; fileName: string } | null>(null);
   const pdfCaptureContainerRef = useRef<HTMLDivElement | null>(null);
+
+  // Mount full A4 print pages synchronously if user presses Ctrl+P / native Print directly
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleBeforePrint = () => {
+      flushSync(() => {
+        setIsPrintMediaActive(true);
+      });
+    };
+    const handleAfterPrint = () => {
+      setIsPrintMediaActive(false);
+    };
+    window.addEventListener('beforeprint', handleBeforePrint);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', handleBeforePrint);
+      window.removeEventListener('afterprint', handleAfterPrint);
+    };
+  }, []);
 
   // Pre-warm compressed shared report assets in background idle time so Download PDF starts instantly
   useEffect(() => {
@@ -6976,8 +6996,19 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
   const isWhatsAppHubActiveScreen =
     sectionTitle.toLowerCase().includes('good/bad time') ||
     sectionTitle.toLowerCase().includes('whatsapp');
-  const discreteA4Pages = buildDiscreteA4Pages();
-  const totalPageCount = discreteA4Pages.length;
+  const shouldBuildA4Pages = Boolean(
+    activeProfile &&
+      (isPrintPreviewOpen || needsOffscreenPdfCapture || isGeneratingPdf || isPrintMediaActive)
+  );
+  const discreteA4Pages = shouldBuildA4Pages ? buildDiscreteA4Pages() : [];
+  const estimatedPageCount = useMemo(() => {
+    const modulesSum = (Object.keys(modulePageCounts) as (keyof ReportSectionSelection)[]).reduce(
+      (sum, key) => sum + (selectedSections[key] ? modulePageCounts[key] : 0),
+      0
+    );
+    return 2 + modulesSum + (includeActiveTabInPrint && !isWhatsAppHubActiveScreen ? 1 : 0);
+  }, [modulePageCounts, selectedSections, includeActiveTabInPrint, isWhatsAppHubActiveScreen]);
+  const totalPageCount = shouldBuildA4Pages ? discreteA4Pages.length : estimatedPageCount;
 
   const SHREE_YANTRA_PLATE_IMAGE_PATH = '/assets/aistudio/wp8754154_d55216c3.jpg';
 
@@ -7597,7 +7628,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           )}
         </div>
 
-        {activeProfile && !isGeneratingPdf && (
+        {shouldBuildA4Pages && !isGeneratingPdf && (
           <div className="hidden print:block a4-print-root">
             {renderDiscreteA4PagesStack()}
           </div>

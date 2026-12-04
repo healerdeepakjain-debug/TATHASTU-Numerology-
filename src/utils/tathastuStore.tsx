@@ -368,6 +368,14 @@ function buildSharedReportPayload(
     createdAtIso: (profile.createdAtIso || new Date().toISOString()).slice(0, 40),
   };
 
+  if (
+    typeof profile.bodyWeightKg === 'number' &&
+    Number.isFinite(profile.bodyWeightKg) &&
+    profile.bodyWeightKg >= 10 &&
+    profile.bodyWeightKg <= 250
+  ) {
+    record.bodyWeightKg = Math.round(profile.bodyWeightKg * 10) / 10;
+  }
   if (typeof profile.partnerName === 'string') record.partnerName = profile.partnerName.slice(0, 120);
   if (typeof profile.partnerDob === 'string') record.partnerDob = profile.partnerDob.slice(0, 20);
   if (typeof profile.partnerTob === 'string') record.partnerTob = profile.partnerTob.slice(0, 20);
@@ -1221,8 +1229,9 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         remoteState.deletedIds && typeof remoteState.deletedIds === 'object'
           ? remoteState.deletedIds
           : {};
+      const hasDeletedIds = Object.keys(deletedMap).length > 0;
 
-      if (Array.isArray(remoteState.accounts) && remoteState.accounts.length > 0) {
+      if (Array.isArray(remoteState.accounts) && (remoteState.accounts.length > 0 || hasDeletedIds)) {
         setAccounts((prev) => {
           const map = new Map<string, AccountRecord>();
           prev.forEach((a) => {
@@ -1257,7 +1266,7 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         });
       }
 
-      if (Array.isArray(remoteState.profiles) && remoteState.profiles.length > 0) {
+      if (Array.isArray(remoteState.profiles) && (remoteState.profiles.length > 0 || hasDeletedIds)) {
         setProfiles((prev) => {
           const map = new Map<string, AstroProfileRecord>();
           prev.forEach((p) => {
@@ -1274,7 +1283,7 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         });
       }
 
-      if (Array.isArray(remoteState.plans) && remoteState.plans.length > 0) {
+      if (Array.isArray(remoteState.plans) && (remoteState.plans.length > 0 || hasDeletedIds)) {
         setPlans((prev) => {
           const map = new Map<string, SubscriptionPlanOption>();
           prev.forEach((pl) => {
@@ -1291,7 +1300,7 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         });
       }
 
-      if (Array.isArray(remoteState.coupons) && remoteState.coupons.length > 0) {
+      if (Array.isArray(remoteState.coupons) && (remoteState.coupons.length > 0 || hasDeletedIds)) {
         setCoupons((prev) => {
           const map = new Map<string, DiscountCouponRecord>();
           prev.forEach((c) => {
@@ -1329,7 +1338,7 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         });
       }
 
-      if (Array.isArray(remoteState.broadcasts) && remoteState.broadcasts.length > 0) {
+      if (Array.isArray(remoteState.broadcasts) && (remoteState.broadcasts.length > 0 || hasDeletedIds)) {
         setBroadcasts((prev) => {
           const map = new Map<string, BroadcastNotificationRecord>();
           prev.forEach((b) => {
@@ -1443,26 +1452,16 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     // 2. Connect to real-time Server-Sent Events (/api/realtime/stream)
     let eventSource: EventSource | null = null;
-    if (typeof EventSource !== 'undefined') {
-      try {
-        eventSource = new EventSource('/api/realtime/stream');
-        eventSource.onmessage = (event) => {
-          try {
-            const parsed = JSON.parse(event.data);
-            if (parsed && parsed.state) {
-              applyRemoteRealtimeState(parsed.state, parsed.eventType);
-            }
-          } catch {
-            // Ignore malformed message
-          }
-        };
-      } catch {
-        // Fallback to polling below
-      }
-    }
+    let sseConnected = false;
+    let lastPollAt = 0;
 
-    // 3. Resilient 4-second background state poll for mobile networks that buffer SSE
-    const pollInterval = window.setInterval(async () => {
+    const runRealtimePoll = async (force = false) => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const nowMs = Date.now();
+      const minIntervalMs = sseConnected ? 12000 : 4000;
+      if (!force && nowMs - lastPollAt < minIntervalMs) return;
+      lastPollAt = nowMs;
+
       const epochBeforeFetch = localMutationEpochRef.current;
       try {
         const res = await fetch('/api/realtime/state', { cache: 'no-store' });
@@ -1482,12 +1481,52 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       } catch {
         // Ignore network poll error
       }
+    };
+
+    if (typeof EventSource !== 'undefined') {
+      try {
+        eventSource = new EventSource('/api/realtime/stream');
+        eventSource.onopen = () => {
+          sseConnected = true;
+        };
+        eventSource.onerror = () => {
+          sseConnected = false;
+        };
+        eventSource.onmessage = (event) => {
+          sseConnected = true;
+          try {
+            const parsed = JSON.parse(event.data);
+            if (parsed && parsed.state) {
+              applyRemoteRealtimeState(parsed.state, parsed.eventType);
+            }
+          } catch {
+            // Ignore malformed message
+          }
+        };
+      } catch {
+        sseConnected = false;
+      }
+    }
+
+    // 3. Adaptive background poll (12s when SSE is healthy, 4s fallback when disconnected, paused when hidden)
+    const pollInterval = window.setInterval(() => {
+      void runRealtimePoll(false);
     }, 4000);
+
+    const handleVisibilityOrOnline = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        void runRealtimePoll(true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityOrOnline);
+    window.addEventListener('online', handleVisibilityOrOnline);
 
     return () => {
       if (bc) bc.close();
       if (eventSource) eventSource.close();
       window.clearInterval(pollInterval);
+      document.removeEventListener('visibilitychange', handleVisibilityOrOnline);
+      window.removeEventListener('online', handleVisibilityOrOnline);
       window.removeEventListener('storage', handleStorageOrBroadcast);
     };
   }, [applyRemoteRealtimeState]);
@@ -1518,6 +1557,8 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
 
   const notifyRealtimeChannel = useCallback(() => {
+    localMutationEpochRef.current += 1;
+    lastLocalMutationTsRef.current = Date.now();
     if (typeof BroadcastChannel !== 'undefined') {
       const bc = new BroadcastChannel('tathastu_realtime_sync_channel');
       bc.postMessage({ updatedAt: Date.now(), type: 'admin_push_sync' });
@@ -2187,12 +2228,11 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     const nextAccounts = [...accounts, newAccount];
     let nextProfiles = [...profiles];
-    let createdProfileId: string | null = null;
+    let createdProfile: AstroProfileRecord | null = null;
 
     // Only create primary self birth profile for Client registration (Healer does NOT need DOB/TOB/POB at registration)
     if (params.role === 'client' && params.dob) {
       const newProfileId = `prof_${Date.now()}`;
-      createdProfileId = newProfileId;
       const newProfile: AstroProfileRecord = {
         id: newProfileId,
         accountId: newAccountId,
@@ -2225,26 +2265,8 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         partnerLng: 77.2090,
         createdAtIso: now.toISOString(),
       };
+      createdProfile = newProfile;
       nextProfiles = [...profiles, newProfile];
-
-      if (firebaseUser) {
-        try {
-          await setDoc(doc(db, 'tathastu_profiles', newProfileId), newProfile);
-          const sharedPayload = buildSharedReportPayload(
-            newProfile,
-            firebaseUser.uid,
-            nextAccounts,
-            newAccount
-          );
-          await setDoc(doc(db, 'tathastu_shared_reports', newProfileId), sharedPayload);
-        } catch (error) {
-          try {
-            handleFirestoreError(error, OperationType.CREATE, 'tathastu_profiles');
-          } catch {
-            // Handled
-          }
-        }
-      }
     }
 
     setAccounts(nextAccounts);
@@ -2259,6 +2281,7 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setPublicQrSharedProfileId(null);
     }
 
+    // Write parent Account BEFORE child Profile so Firestore Security Rules exists(tathastu_accounts/{accountId}) succeeds
     if (firebaseUser) {
       try {
         await setDoc(doc(db, 'tathastu_accounts', newAccountId), newAccount);
@@ -2267,6 +2290,25 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           handleFirestoreError(error, OperationType.CREATE, 'tathastu_accounts');
         } catch {
           // Handled
+        }
+      }
+
+      if (createdProfile) {
+        try {
+          await setDoc(doc(db, 'tathastu_profiles', createdProfile.id), createdProfile);
+          const sharedPayload = buildSharedReportPayload(
+            createdProfile,
+            firebaseUser.uid,
+            nextAccounts,
+            newAccount
+          );
+          await setDoc(doc(db, 'tathastu_shared_reports', createdProfile.id), sharedPayload);
+        } catch (error) {
+          try {
+            handleFirestoreError(error, OperationType.CREATE, 'tathastu_profiles');
+          } catch {
+            // Handled
+          }
         }
       }
     }
@@ -2842,6 +2884,7 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           'email',
           'mobile',
           'gender',
+          'bodyWeightKg',
           'isLocked',
           'notificationsEnabled',
           'notificationChannelsJson',
@@ -3014,6 +3057,12 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (firebaseUser) {
       try {
         await deleteDoc(doc(db, 'tathastu_accounts', accountId));
+        await Promise.all(
+          removedProfileIds.flatMap((pid) => [
+            deleteDoc(doc(db, 'tathastu_profiles', pid)).catch(() => {}),
+            deleteDoc(doc(db, 'tathastu_shared_reports', pid)).catch(() => {}),
+          ])
+        );
       } catch (error) {
         try {
           handleFirestoreError(error, OperationType.DELETE, `tathastu_accounts/${accountId}`);

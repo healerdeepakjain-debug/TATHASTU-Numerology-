@@ -24,6 +24,7 @@ import {
   BookOpen,
   HeartPulse,
   Menu,
+  ShieldCheck,
 } from 'lucide-react';
 import { BirthProfile } from '../types';
 import { calculateMulank, calculateBhagyank, getDailyPanchang, PLANETARY_PROFILES } from '../utils/numerology';
@@ -50,6 +51,90 @@ interface HeaderProps {
   onOpenMobileMenu?: () => void;
 }
 
+const HeaderLivePanchangStrip: React.FC<{ mulank: number; bhagyank: number }> = React.memo(
+  ({ mulank, bhagyank }) => {
+    const [nowDate, setNowDate] = useState<Date>(() => new Date());
+
+    useEffect(() => {
+      const interval = setInterval(() => {
+        setNowDate(new Date());
+      }, 1000);
+      return () => clearInterval(interval);
+    }, []);
+
+    const minuteBucket = Math.floor(nowDate.getTime() / 60000);
+    const panchang = React.useMemo(
+      () => getDailyPanchang(new Date(minuteBucket * 60000), mulank, bhagyank),
+      [minuteBucket, mulank, bhagyank]
+    );
+
+    const isRahuBlockedNow =
+      panchang.isRahuKaalNow || Boolean(panchang.currentChoghadiya.isRahuKaalOverlap);
+
+    const isGoodTimeNow =
+      !isRahuBlockedNow &&
+      (panchang.currentChoghadiya.quality === 'Excellent' ||
+        panchang.currentChoghadiya.quality === 'Good' ||
+        panchang.currentChoghadiya.quality === 'Gainful');
+
+    const isNeutralTimeNow =
+      !isRahuBlockedNow && panchang.currentChoghadiya.quality === 'Neutral/Travel';
+
+    const liveClockString = nowDate.toLocaleTimeString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    });
+
+    return (
+      <div className="flex items-center gap-1.5 sm:gap-2.5 overflow-x-auto whitespace-nowrap py-0.5 no-scrollbar w-full sm:w-auto max-w-full">
+        {/* Live Present Time Clock (IST) */}
+        <span className="inline-flex items-center gap-1 font-mono font-bold text-amber-100 bg-slate-950/90 px-2 py-0.5 sm:py-1 rounded-lg border border-amber-500/35 shrink-0 text-[10.5px] sm:text-xs">
+          <Clock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400" />
+          <span>{liveClockString} IST</span>
+        </span>
+
+        {/* Live Good / Neutral / Bad Time according to Present IST Time (Rahu Kaal strictly overrides Choghadiya) */}
+        <span
+          className={`inline-flex items-center gap-1 font-bold px-2 py-0.5 rounded-md text-[10.5px] sm:text-[11px] font-mono shrink-0 ${
+            isGoodTimeNow
+              ? 'bg-emerald-950/95 text-emerald-300 border border-emerald-500/50'
+              : isNeutralTimeNow
+                ? 'bg-amber-950/95 text-amber-200 border border-amber-500/50'
+                : 'bg-rose-950/95 text-rose-300 border border-rose-500/50'
+          }`}
+        >
+          <Sun className="w-3 h-3 shrink-0" />
+          <span>
+            {isRahuBlockedNow
+              ? `BAD • Rahu Kaal (${panchang.rahuKaalWindow.start}–${panchang.rahuKaalWindow.end})`
+              : `${isGoodTimeNow ? 'GOOD' : isNeutralTimeNow ? 'NEUTRAL' : 'BAD'} • ${panchang.currentChoghadiya.name} (${panchang.currentChoghadiya.startTime}–${panchang.currentChoghadiya.endTime})`}
+          </span>
+        </span>
+
+        {/* Live Rahu Kaal Status according to Present IST Time */}
+        {panchang.isRahuKaalNow ? (
+          <span className="inline-flex items-center gap-1 text-rose-300 font-bold bg-rose-950/90 px-2 py-0.5 rounded-md border border-rose-500/50 font-mono text-[10.5px] sm:text-[11px] shrink-0">
+            <AlertTriangle className="w-3 h-3 text-rose-400" />
+            Rahu Kaal NOW ({panchang.rahuKaalWindow.start}–{panchang.rahuKaalWindow.end} IST)
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 text-emerald-300 font-bold bg-emerald-950/70 px-2 py-0.5 rounded-md border border-emerald-500/40 font-mono text-[10.5px] sm:text-[11px] shrink-0">
+            <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+            Rahu: {panchang.rahuKaalWindow.start}–{panchang.rahuKaalWindow.end} IST
+          </span>
+        )}
+
+        <span className="text-amber-300/90 font-semibold hidden md:inline shrink-0">
+          • Helpline: <span className="text-amber-200 font-mono">{TATHASTU_ADMIN_PHONE}</span>
+        </span>
+      </div>
+    );
+  }
+);
+
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
   setActiveTab,
@@ -65,50 +150,15 @@ export const Header: React.FC<HeaderProps> = ({
     currentAccount,
     activeProfile,
     clearActiveProfile,
-    triggerAdminRestrictionPopup,
   } = useTathastu();
 
-  const mulank = calculateMulank(profile.dob);
-  const bhagyank = calculateBhagyank(profile.dob);
+  const mulank = React.useMemo(() => calculateMulank(profile.dob), [profile.dob]);
+  const bhagyank = React.useMemo(() => calculateBhagyank(profile.dob), [profile.dob]);
   const mulankInfo = PLANETARY_PROFILES[mulank];
   const bhagyankInfo = PLANETARY_PROFILES[bhagyank];
 
-  // Live present-time clock ticking every 1 second so Good/Bad Time & Rahu Kaal run live
-  const [nowDate, setNowDate] = useState<Date>(() => new Date());
   const [notificationEnabled, setNotificationEnabled] = useState(false);
   const [notificationToast, setNotificationToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setNowDate(new Date());
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const panchang = React.useMemo(
-    () => getDailyPanchang(nowDate, mulank, bhagyank),
-    [nowDate, mulank, bhagyank]
-  );
-
-  const isRahuBlockedNow =
-    panchang.isRahuKaalNow || Boolean(panchang.currentChoghadiya.isRahuKaalOverlap);
-
-  const isGoodTimeNow =
-    !isRahuBlockedNow &&
-    (panchang.currentChoghadiya.quality === 'Excellent' ||
-      panchang.currentChoghadiya.quality === 'Good' ||
-      panchang.currentChoghadiya.quality === 'Gainful');
-
-  const isNeutralTimeNow =
-    !isRahuBlockedNow && panchang.currentChoghadiya.quality === 'Neutral/Travel';
-
-  const liveClockString = nowDate.toLocaleTimeString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: true,
-  });
 
   useEffect(() => {
     if ('Notification' in window && Notification.permission === 'granted') {
@@ -120,8 +170,9 @@ export const Header: React.FC<HeaderProps> = ({
     const granted = await requestNotificationPermission();
     setNotificationEnabled(granted);
     if (granted) {
+      const livePanchang = getDailyPanchang(new Date(), mulank, bhagyank);
       sendBrowserNotification(`🕉️ ${TATHASTU_BRAND_NAME} — Daily Good/Bad Time Active`, {
-        body: `Namaste ${profile.name}! Good/Bad Time (${panchang.currentChoghadiya.name}): ${panchang.currentChoghadiya.quality}. Rahu Kaal: ${panchang.rahuKaalWindow.start} - ${panchang.rahuKaalWindow.end}. Lucky Numbers: ${panchang.luckyNumbers.join(', ')}.`,
+        body: `Namaste ${profile.name}! Good/Bad Time (${livePanchang.currentChoghadiya.name}): ${livePanchang.currentChoghadiya.quality}. Rahu Kaal: ${livePanchang.rahuKaalWindow.start} - ${livePanchang.rahuKaalWindow.end}. Lucky Numbers: ${livePanchang.luckyNumbers.join(', ')}.`,
       });
       setNotificationToast(`6 Daily Good/Bad Time & Lucky Number Push Alerts Enabled!`);
     } else {
@@ -138,6 +189,7 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'dashboard', label: t('tab_dashboard'), icon: Sparkles },
     { id: 'name-corrector', label: t('tab_name'), icon: Flame },
     { id: 'mobile-auditor', label: t('tab_mobile'), icon: Phone },
+    { id: 'validator', label: t('tab_validator', 'Numeric Verifier'), icon: ShieldCheck },
     { id: 'mantras', label: t('tab_mantras'), icon: Volume2 },
     { id: 'yoga-pranayama', label: t('tab_yoga', 'Yoga & Pranayama'), icon: HeartPulse },
     { id: 'compatibility', label: t('tab_compatibility'), icon: HeartHandshake },
@@ -154,48 +206,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-md border-b border-amber-500/20 shadow-xl shadow-black/40 no-print">
       {/* Topmost Live Good/Bad Time & Rahu Kaal Real-Time Bar */}
       <div className="bg-gradient-to-r from-amber-950/60 via-indigo-950/50 to-slate-950 px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs border-b border-amber-500/20 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-1.5 sm:gap-2 text-amber-200/95">
-        <div className="flex items-center gap-1.5 sm:gap-2.5 overflow-x-auto whitespace-nowrap py-0.5 no-scrollbar w-full sm:w-auto max-w-full">
-          {/* Live Present Time Clock (IST) */}
-          <span className="inline-flex items-center gap-1 font-mono font-bold text-amber-100 bg-slate-950/90 px-2 py-0.5 sm:py-1 rounded-lg border border-amber-500/35 shrink-0 text-[10.5px] sm:text-xs">
-            <Clock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400" />
-            <span>{liveClockString} IST</span>
-          </span>
-
-          {/* Live Good / Neutral / Bad Time according to Present IST Time (Rahu Kaal strictly overrides Choghadiya) */}
-          <span
-            className={`inline-flex items-center gap-1 font-bold px-2 py-0.5 rounded-md text-[10.5px] sm:text-[11px] font-mono shrink-0 ${
-              isGoodTimeNow
-                ? 'bg-emerald-950/95 text-emerald-300 border border-emerald-500/50'
-                : isNeutralTimeNow
-                  ? 'bg-amber-950/95 text-amber-200 border border-amber-500/50'
-                  : 'bg-rose-950/95 text-rose-300 border border-rose-500/50'
-            }`}
-          >
-            <Sun className="w-3 h-3 shrink-0" />
-            <span>
-              {isRahuBlockedNow
-                ? `BAD • Rahu Kaal (${panchang.rahuKaalWindow.start}–${panchang.rahuKaalWindow.end})`
-                : `${isGoodTimeNow ? 'GOOD' : isNeutralTimeNow ? 'NEUTRAL' : 'BAD'} • ${panchang.currentChoghadiya.name} (${panchang.currentChoghadiya.startTime}–${panchang.currentChoghadiya.endTime})`}
-            </span>
-          </span>
-
-          {/* Live Rahu Kaal Status according to Present IST Time */}
-          {panchang.isRahuKaalNow ? (
-            <span className="inline-flex items-center gap-1 text-rose-300 font-bold bg-rose-950/90 px-2 py-0.5 rounded-md border border-rose-500/50 font-mono text-[10.5px] sm:text-[11px] shrink-0">
-              <AlertTriangle className="w-3 h-3 text-rose-400" />
-              Rahu Kaal NOW ({panchang.rahuKaalWindow.start}–{panchang.rahuKaalWindow.end} IST)
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 text-emerald-300 font-bold bg-emerald-950/70 px-2 py-0.5 rounded-md border border-emerald-500/40 font-mono text-[10.5px] sm:text-[11px] shrink-0">
-              <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-              Rahu: {panchang.rahuKaalWindow.start}–{panchang.rahuKaalWindow.end} IST
-            </span>
-          )}
-
-          <span className="text-amber-300/90 font-semibold hidden md:inline shrink-0">
-            • Helpline: <span className="text-amber-200 font-mono">{TATHASTU_ADMIN_PHONE}</span>
-          </span>
-        </div>
+        <HeaderLivePanchangStrip mulank={mulank} bhagyank={bhagyank} />
 
         <div className="flex flex-wrap items-center justify-end gap-1.5 w-full sm:w-auto">
           {/* Indian Language Selection Dropdown Window */}

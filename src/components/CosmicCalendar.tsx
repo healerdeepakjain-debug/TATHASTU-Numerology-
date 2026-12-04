@@ -1644,7 +1644,7 @@ export const CosmicCalendar: React.FC<CosmicCalendarProps> = ({ profile }) => {
                 <span>Custom Audited Life Path Calendar Events ({events.length})</span>
               </h2>
               <span className="px-2 py-0.5 rounded-md bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">
-                Healer WhatsApp Service • Not in Report PDF
+                Healer Direct WhatsApp Service
               </span>
             </div>
             <p className="text-xs text-slate-400">
@@ -1834,7 +1834,7 @@ export const CosmicCalendar: React.FC<CosmicCalendarProps> = ({ profile }) => {
                 <div className="min-w-0">
                   <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold uppercase mb-1">
                     <MessageCircle className="w-3 h-3 shrink-0" />
-                    <span>Healer Direct WhatsApp Service • Not in Report PDF</span>
+                    <span>Healer Direct WhatsApp Service</span>
                   </div>
                   <h3 className="font-serif text-base sm:text-xl font-bold text-amber-100 flex items-center gap-2">
                     <CalendarIcon className="w-5 h-5 text-amber-400 shrink-0" />

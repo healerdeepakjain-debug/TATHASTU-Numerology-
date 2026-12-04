@@ -3,27 +3,63 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, Suspense, lazy } from 'react';
 import { Header } from './components/Header';
 import { Dashboard } from './components/Dashboard';
-import { NameCorrector } from './components/NameCorrector';
-import { MobileAuditor } from './components/MobileAuditor';
-import { DailyMantras } from './components/DailyMantras';
-import { NumericValidator } from './components/NumericValidator';
-import { CosmicCalendar } from './components/CosmicCalendar';
-import { WeeklyPredictions } from './components/WeeklyPredictions';
-import { PartnerCompatibility } from './components/PartnerCompatibility';
-import { ParivarMilan } from './components/ParivarMilan';
-import { IndianFestivalsCalendar } from './components/IndianFestivalsCalendar';
-import { TransitsAndMoon } from './components/TransitsAndMoon';
 import { ProfileModal } from './components/ProfileModal';
 import { TathastuAuthPortal } from './components/TathastuAuthPortal';
-import { A4SpiritualReportFrame } from './components/A4SpiritualReportFrame';
-import { DailySixNotificationsCenter } from './components/DailySixNotificationsCenter';
-import { AdminAndProfilesPortal, AdminPortalViewType } from './components/AdminAndProfilesPortal';
-import { IslamicVedicRemedies } from './components/IslamicVedicRemedies';
-import { YogaPranayamaModule } from './components/YogaPranayamaModule';
+import type { AdminPortalViewType } from './components/AdminAndProfilesPortal';
 import { OfflineIndicator } from './components/PWAInstallButton';
+
+const NameCorrector = lazy(() =>
+  import('./components/NameCorrector').then((m) => ({ default: m.NameCorrector }))
+);
+const MobileAuditor = lazy(() =>
+  import('./components/MobileAuditor').then((m) => ({ default: m.MobileAuditor }))
+);
+const DailyMantras = lazy(() =>
+  import('./components/DailyMantras').then((m) => ({ default: m.DailyMantras }))
+);
+const NumericValidator = lazy(() =>
+  import('./components/NumericValidator').then((m) => ({ default: m.NumericValidator }))
+);
+const CosmicCalendar = lazy(() =>
+  import('./components/CosmicCalendar').then((m) => ({ default: m.CosmicCalendar }))
+);
+const WeeklyPredictions = lazy(() =>
+  import('./components/WeeklyPredictions').then((m) => ({ default: m.WeeklyPredictions }))
+);
+const PartnerCompatibility = lazy(() =>
+  import('./components/PartnerCompatibility').then((m) => ({ default: m.PartnerCompatibility }))
+);
+const ParivarMilan = lazy(() =>
+  import('./components/ParivarMilan').then((m) => ({ default: m.ParivarMilan }))
+);
+const IndianFestivalsCalendar = lazy(() =>
+  import('./components/IndianFestivalsCalendar').then((m) => ({ default: m.IndianFestivalsCalendar }))
+);
+const TransitsAndMoon = lazy(() =>
+  import('./components/TransitsAndMoon').then((m) => ({ default: m.TransitsAndMoon }))
+);
+const A4SpiritualReportFrame = lazy(() =>
+  import('./components/A4SpiritualReportFrame').then((m) => ({ default: m.A4SpiritualReportFrame }))
+);
+const DailySixNotificationsCenter = lazy(() =>
+  import('./components/DailySixNotificationsCenter').then((m) => ({
+    default: m.DailySixNotificationsCenter,
+  }))
+);
+const AdminAndProfilesPortal = lazy(() =>
+  import('./components/AdminAndProfilesPortal').then((m) => ({
+    default: m.AdminAndProfilesPortal,
+  }))
+);
+const IslamicVedicRemedies = lazy(() =>
+  import('./components/IslamicVedicRemedies').then((m) => ({ default: m.IslamicVedicRemedies }))
+);
+const YogaPranayamaModule = lazy(() =>
+  import('./components/YogaPranayamaModule').then((m) => ({ default: m.YogaPranayamaModule }))
+);
 import { GlobalTapFeedback } from './components/GlobalTapFeedback';
 import { TathastuIntroSplash } from './components/TathastuIntroSplash';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -857,6 +893,16 @@ function TathastuMainApp() {
                   : 'max-w-7xl px-2 sm:px-4 pb-10'
             }`}
           >
+        <Suspense
+          fallback={
+            <div className="w-full py-16 flex flex-col items-center justify-center gap-3 text-amber-300/90">
+              <div className="w-9 h-9 rounded-full border-2 border-amber-400/30 border-t-amber-400 animate-spin" />
+              <span className="text-xs font-serif tracking-wider text-amber-200/80">
+                Loading Sacred Module...
+              </span>
+            </div>
+          }
+        >
         {!activeProfile || activeTab === 'profiles-portal' ? (
           /* Post-Login Home: Saved Profiles (role-isolated), + New Profile, and for Admin: Client Portal, Healer Portal & Master Admin Portal */
           <AdminAndProfilesPortal
@@ -875,6 +921,16 @@ function TathastuMainApp() {
             }}
             onOpenEditProfileModal={() => setIsProfileModalOpen(true)}
           >
+            <Suspense
+              fallback={
+                <div className="w-full py-14 flex flex-col items-center justify-center gap-3 text-amber-300/90">
+                  <div className="w-8 h-8 rounded-full border-2 border-amber-400/30 border-t-amber-400 animate-spin" />
+                  <span className="text-xs font-serif tracking-wider text-amber-200/80">
+                    Preparing Module...
+                  </span>
+                </div>
+              }
+            >
             {activeTab === 'dashboard' && (
               <Dashboard
                 profile={profile}
@@ -947,8 +1003,10 @@ function TathastuMainApp() {
             {activeTab === 'islamic-remedies' && (
               <IslamicVedicRemedies profile={profile} />
             )}
+            </Suspense>
           </A4SpiritualReportFrame>
         )}
+        </Suspense>
       </main>
 
           <OfflineIndicator />

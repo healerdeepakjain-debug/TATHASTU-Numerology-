@@ -1161,19 +1161,21 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
-            {/* Hidden on mobile: Saved Profiles tab is already right below, and mobile opens each portal as its own dedicated page */}
-            <button
-              type="button"
-              onClick={() => {
-                setActiveView(activeView === 'welcome' ? 'saved-profiles' : 'welcome');
-                setSelectedClientAccId(null);
-                setSelectedHealerAccId(null);
-              }}
-              className="hidden md:flex px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/60 text-amber-100 font-bold text-xs items-center gap-1.5 cursor-pointer shadow-md"
-            >
-              <Star className="w-3.5 h-3.5 text-amber-300" />
-              <span>{activeView === 'welcome' ? 'Open Saved Reports' : 'Welcome Home'}</span>
-            </button>
+            {/* Desktop quick return to Welcome Home when inside a sub-portal view (no duplicate Open Saved Reports on Welcome) */}
+            {activeView !== 'welcome' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveView('welcome');
+                  setSelectedClientAccId(null);
+                  setSelectedHealerAccId(null);
+                }}
+                className="hidden md:flex px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/60 text-amber-100 font-bold text-xs items-center gap-1.5 cursor-pointer shadow-md"
+              >
+                <Star className="w-3.5 h-3.5 text-amber-300" />
+                <span>Welcome Home</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -1445,7 +1447,7 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
                     setHpInlineFeedback(null);
                     setActiveView('healer-profile');
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer shadow"
+                  className="md:hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer shadow"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>Edit Profile &amp; PDF Details</span>
@@ -1523,7 +1525,7 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleOpenBlankProfileTab()}
-                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  className="md:hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   <PlusCircle className="w-4 h-4" />
                   <span>+ New Profile</span>
@@ -4266,7 +4268,7 @@ export const AdminAndProfilesPortal: React.FC<AdminAndProfilesPortalProps> = ({
                 <div>
                   <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-amber-300 bg-amber-500/15 border border-amber-400/40 px-2.5 py-0.5 rounded-full">
                     <Sparkles className="w-3 h-3 text-amber-400" />
-                    <span>Master Admin Exclusive • Hidden from Client &amp; Healer Dashboards</span>
+                    <span>Master Admin Exclusive Distribution Hub</span>
                   </span>
                   <h3 className="font-serif text-lg sm:text-xl font-black text-amber-100 mt-1">
                     Download &amp; Share {TATHASTU_APP_NAME} App (Direct Link, QR &amp; Android APK Kit)

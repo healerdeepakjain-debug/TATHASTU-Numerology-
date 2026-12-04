@@ -56,21 +56,7 @@ interface TathastuAuthPortalProps {
   onAuthenticated?: (role?: UserRole) => void;
 }
 
-export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
-  onAuthenticated,
-}) => {
-  const {
-    accounts,
-    profiles,
-    plans,
-    coupons,
-    loginWithCredentials,
-    loginWithFirebaseGoogleUser,
-    registerAccountAndPrimaryProfile,
-    resetPasswordByEmailAndMobile,
-    changePasswordByCredentials,
-  } = useTathastu();
-
+const AuthPortalLiveBar: React.FC = React.memo(() => {
   const [nowDate, setNowDate] = useState<Date>(() => new Date());
 
   useEffect(() => {
@@ -80,7 +66,11 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
     return () => clearInterval(timer);
   }, []);
 
-  const livePanchang = getDailyPanchang(nowDate, 9, 9);
+  const minuteBucket = Math.floor(nowDate.getTime() / 60000);
+  const livePanchang = React.useMemo(
+    () => getDailyPanchang(new Date(minuteBucket * 60000), 9, 9),
+    [minuteBucket]
+  );
   const currentChoghadiya = livePanchang.currentChoghadiya;
   const isRahuBlockedNow =
     livePanchang.isRahuKaalNow || Boolean(currentChoghadiya.isRahuKaalOverlap);
@@ -98,6 +88,112 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
     second: '2-digit',
     hour12: true,
   });
+
+  return (
+    <div className="rounded-2xl border border-amber-500/40 bg-slate-950/95 px-3 sm:px-4 py-2.5 shadow-xl flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+      <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar whitespace-nowrap w-full xl:w-auto">
+        <div className="inline-flex items-center gap-2 pr-2 border-r border-amber-500/20">
+          <img
+            src={TATHASTU_LOGO_PATH}
+            alt="Tathastu Numerology"
+            className="w-6 h-6 rounded-lg object-cover border border-amber-400"
+          />
+          <span className="font-serif font-black tracking-wide text-amber-300">
+            {TATHASTU_BRAND_NAME}
+          </span>
+        </div>
+
+        {/* LIVE PRESENT TIME CLOCK (IST) */}
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-amber-400/40 bg-amber-500/15 text-amber-200 font-mono font-bold">
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+          <Clock className="w-3.5 h-3.5 text-amber-400" />
+          <span>LIVE: {liveClockStr} IST</span>
+        </div>
+
+        {/* LIVE GOOD / NEUTRAL / BAD TIME (CHOGHADIYA — RAHU KAAL STRICTLY OVERRIDES) */}
+        <div
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-semibold ${
+            isGoodTimeNow
+              ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-300'
+              : isNeutralTimeNow
+                ? 'bg-amber-950/80 border-amber-500/50 text-amber-200'
+                : 'bg-rose-950/80 border-rose-500/50 text-rose-300'
+          }`}
+        >
+          {isGoodTimeNow ? (
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          ) : (
+            <AlertTriangle className={`w-3.5 h-3.5 shrink-0 ${isNeutralTimeNow ? 'text-amber-400' : 'text-rose-400'}`} />
+          )}
+          <span>
+            Good/Bad Time (Now):{' '}
+            {isRahuBlockedNow ? (
+              <>
+                <strong className="uppercase">BAD TIME • RAHU KAAL (AVOID)</strong>{' '}
+                [{livePanchang.rahuKaalWindow.start}–{livePanchang.rahuKaalWindow.end} IST]
+              </>
+            ) : (
+              <>
+                <strong className="uppercase">
+                  {isGoodTimeNow ? 'GOOD TIME' : isNeutralTimeNow ? 'NEUTRAL TIME' : 'BAD TIME'} • {currentChoghadiya.name} (
+                  {currentChoghadiya.quality})
+                </strong>{' '}
+                [{currentChoghadiya.startTime}–{currentChoghadiya.endTime} IST]
+              </>
+            )}
+          </span>
+        </div>
+
+        {/* LIVE RAHU KAAL */}
+        <div
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-semibold ${
+            livePanchang.isRahuKaalNow
+              ? 'bg-red-950/90 border-red-500/60 text-red-200 animate-pulse'
+              : 'bg-slate-900/90 border-amber-500/25 text-amber-200/90'
+          }`}
+        >
+          <AlertTriangle
+            className={`w-3.5 h-3.5 shrink-0 ${
+              livePanchang.isRahuKaalNow ? 'text-red-400' : 'text-amber-400'
+            }`}
+          />
+          <span>
+            Rahu Kaal (Live IST):{' '}
+            <strong>
+              {livePanchang.rahuKaalWindow.start}–{livePanchang.rahuKaalWindow.end} IST
+            </strong>{' '}
+            ({livePanchang.isRahuKaalNow ? 'ACTIVE NOW — AVOID' : 'Safe Now'})
+          </span>
+        </div>
+      </div>
+
+      <div className="hidden xl:flex items-center gap-2 text-amber-200/80">
+        <Sun className="w-3.5 h-3.5 text-amber-400" />
+        <span>
+          Active Hora:{' '}
+          <strong className="text-emerald-300">
+            {livePanchang.currentHora}
+          </strong>
+        </span>
+      </div>
+    </div>
+  );
+});
+
+export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
+  onAuthenticated,
+}) => {
+  const {
+    accounts,
+    profiles,
+    plans,
+    coupons,
+    loginWithCredentials,
+    loginWithFirebaseGoogleUser,
+    registerAccountAndPrimaryProfile,
+    resetPasswordByEmailAndMobile,
+    changePasswordByCredentials,
+  } = useTathastu();
 
   const [showAuthWindow, setShowAuthWindow] = useState<boolean>(true);
   const [selectedRole, setSelectedRole] = useState<UserRole>('client');
@@ -497,94 +593,8 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8 space-y-6 animate-fade-in">
-      {/* SABSE UPER: LIVE PRESENT TIME GOOD / BAD TIME & RAHU KAAL TICKER BAR */}
-      <div className="rounded-2xl border border-amber-500/40 bg-slate-950/95 px-3 sm:px-4 py-2.5 shadow-xl flex items-center justify-between gap-2 text-[11px] sm:text-xs">
-        <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar whitespace-nowrap w-full xl:w-auto">
-          <div className="inline-flex items-center gap-2 pr-2 border-r border-amber-500/20">
-            <img
-              src={TATHASTU_LOGO_PATH}
-              alt="Tathastu Numerology"
-              className="w-6 h-6 rounded-lg object-cover border border-amber-400"
-            />
-            <span className="font-serif font-black tracking-wide text-amber-300">
-              {TATHASTU_BRAND_NAME}
-            </span>
-          </div>
-
-          {/* LIVE PRESENT TIME CLOCK (IST) */}
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-amber-400/40 bg-amber-500/15 text-amber-200 font-mono font-bold">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-            <Clock className="w-3.5 h-3.5 text-amber-400" />
-            <span>LIVE: {liveClockStr} IST</span>
-          </div>
-
-          {/* LIVE GOOD / NEUTRAL / BAD TIME (CHOGHADIYA — RAHU KAAL STRICTLY OVERRIDES) */}
-          <div
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-semibold ${
-              isGoodTimeNow
-                ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-300'
-                : isNeutralTimeNow
-                  ? 'bg-amber-950/80 border-amber-500/50 text-amber-200'
-                  : 'bg-rose-950/80 border-rose-500/50 text-rose-300'
-            }`}
-          >
-            {isGoodTimeNow ? (
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            ) : (
-              <AlertTriangle className={`w-3.5 h-3.5 shrink-0 ${isNeutralTimeNow ? 'text-amber-400' : 'text-rose-400'}`} />
-            )}
-            <span>
-              Good/Bad Time (Now):{' '}
-              {isRahuBlockedNow ? (
-                <>
-                  <strong className="uppercase">BAD TIME • RAHU KAAL (AVOID)</strong>{' '}
-                  [{livePanchang.rahuKaalWindow.start}–{livePanchang.rahuKaalWindow.end} IST]
-                </>
-              ) : (
-                <>
-                  <strong className="uppercase">
-                    {isGoodTimeNow ? 'GOOD TIME' : isNeutralTimeNow ? 'NEUTRAL TIME' : 'BAD TIME'} • {currentChoghadiya.name} (
-                    {currentChoghadiya.quality})
-                  </strong>{' '}
-                  [{currentChoghadiya.startTime}–{currentChoghadiya.endTime} IST]
-                </>
-              )}
-            </span>
-          </div>
-
-          {/* LIVE RAHU KAAL */}
-          <div
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-semibold ${
-              livePanchang.isRahuKaalNow
-                ? 'bg-red-950/90 border-red-500/60 text-red-200 animate-pulse'
-                : 'bg-slate-900/90 border-amber-500/25 text-amber-200/90'
-            }`}
-          >
-            <AlertTriangle
-              className={`w-3.5 h-3.5 shrink-0 ${
-                livePanchang.isRahuKaalNow ? 'text-red-400' : 'text-amber-400'
-              }`}
-            />
-            <span>
-              Rahu Kaal (Live IST):{' '}
-              <strong>
-                {livePanchang.rahuKaalWindow.start}–{livePanchang.rahuKaalWindow.end} IST
-              </strong>{' '}
-              ({livePanchang.isRahuKaalNow ? 'ACTIVE NOW — AVOID' : 'Safe Now'})
-            </span>
-          </div>
-        </div>
-
-        <div className="hidden xl:flex items-center gap-2 text-amber-200/80">
-          <Sun className="w-3.5 h-3.5 text-amber-400" />
-          <span>
-            Active Hora:{' '}
-            <strong className="text-emerald-300">
-              {livePanchang.currentHora}
-            </strong>
-          </span>
-        </div>
-      </div>
+      {/* SABSE UPER: LIVE PRESENT TIME GOOD / BAD TIME & RAHU KAAL TICKER BAR (Isolated 1s ticker) */}
+      <AuthPortalLiveBar />
 
       {/* TOP SPIRITUAL HERO — CLEAN WELCOME MESSAGE & SPIRITUAL IMAGES ONLY */}
       <div className="relative overflow-hidden rounded-3xl border border-amber-500/40 bg-slate-900 shadow-2xl">
@@ -628,6 +638,8 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
                 <img
                   src={IMG_NINE_CHAKRA_INTERFAITH}
                   alt="9-Chakra Spiritual Healing & Interfaith Harmony"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full aspect-square object-cover"
                 />
                 <div className="p-3">
@@ -642,6 +654,8 @@ export const TathastuAuthPortal: React.FC<TathastuAuthPortalProps> = ({
                 <img
                   src={IMG_WHITE_LABEL_DOSSIER}
                   alt="White-Label Healer Branding & A4 Spiritual Dossiers"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full aspect-square object-cover"
                 />
                 <div className="p-3">

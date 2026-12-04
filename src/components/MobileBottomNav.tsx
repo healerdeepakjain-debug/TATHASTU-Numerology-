@@ -19,6 +19,7 @@ import {
   LogOut,
   ChevronRight,
   Printer,
+  ShieldCheck,
 } from 'lucide-react';
 import { useLanguage } from '../utils/i18n';
 import {
@@ -87,6 +88,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         { id: 'dashboard', label: t('tab_dashboard'), icon: Sparkles, requiresProfile: true },
         { id: 'name-corrector', label: t('tab_name'), icon: Flame, requiresProfile: true },
         { id: 'mobile-auditor', label: t('tab_mobile'), icon: Phone, requiresProfile: true },
+        { id: 'validator', label: t('tab_validator', 'Numeric Verifier'), icon: ShieldCheck, requiresProfile: true },
         ...(!hasActiveProfile
           ? [
               {

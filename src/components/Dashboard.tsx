@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Sparkles,
   Sun,
@@ -20,6 +20,7 @@ import {
   CheckSquare,
   Printer,
   MessageCircle,
+  Users,
 } from 'lucide-react';
 import { BirthProfile } from '../types';
 import {
@@ -48,18 +49,26 @@ export const Dashboard: React.FC<DashboardProps> = ({
   setActiveTab,
   onOpenProfileModal,
 }) => {
-  const { clearActiveProfile } = useTathastu();
   const reportToolbar = useReportToolbar();
 
-  const mulank = calculateMulank(profile.dob);
-  const bhagyank = calculateBhagyank(profile.dob);
+  const mulank = useMemo(() => calculateMulank(profile.dob), [profile.dob]);
+  const bhagyank = useMemo(() => calculateBhagyank(profile.dob), [profile.dob]);
   const mulankData = PLANETARY_PROFILES[mulank];
   const bhagyankData = PLANETARY_PROFILES[bhagyank];
 
-  const nameAnalysis = analyzeName(profile.name, mulank, bhagyank);
-  const mobileAnalysis = analyzeMobileNumber(profile.mobile || '', mulank, bhagyank);
-  const panchang = getDailyPanchang(new Date(), mulank, bhagyank);
-  const loShu = calculateLoShuGrid(profile.dob, mulank, bhagyank);
+  const nameAnalysis = useMemo(
+    () => analyzeName(profile.name, mulank, bhagyank),
+    [profile.name, mulank, bhagyank]
+  );
+  const mobileAnalysis = useMemo(
+    () => analyzeMobileNumber(profile.mobile || '', mulank, bhagyank),
+    [profile.mobile, mulank, bhagyank]
+  );
+  const panchang = useMemo(() => getDailyPanchang(new Date(), mulank, bhagyank), [mulank, bhagyank]);
+  const loShu = useMemo(
+    () => calculateLoShuGrid(profile.dob, mulank, bhagyank),
+    [profile.dob, mulank, bhagyank]
+  );
 
   const [copiedMantra, setCopiedMantra] = useState(false);
 
@@ -76,18 +85,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <div className="relative z-10 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-5">
           <div className="space-y-2.5 flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  clearActiveProfile();
-                  setActiveTab('profiles-portal');
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black uppercase tracking-wider cursor-pointer transition-all no-print shrink-0"
-              >
-                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-                <FolderOpen className="w-3.5 h-3.5 shrink-0" />
-                <span>Saved Profiles List</span>
-              </button>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] sm:text-xs font-semibold uppercase tracking-wider max-w-full">
                 <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span className="break-words">Complete Vedic &amp; Chaldean Report: {profile.name}</span>
@@ -548,6 +545,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </h4>
           <p className="text-xs text-slate-400">
             36-point Guna Milan, 9-Chakra challenges & Bride/Groom remedies.
+          </p>
+        </div>
+
+        <div
+          onClick={() => setActiveTab('parivar-milan')}
+          className="p-5 rounded-2xl bg-slate-900/80 hover:bg-slate-900 border border-amber-500/20 hover:border-amber-400/50 cursor-pointer transition-all group"
+        >
+          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-3 group-hover:scale-105 transition-transform">
+            <Users className="w-5 h-5" />
+          </div>
+          <h4 className="font-serif font-bold text-sm text-amber-100 mb-1">
+            Parivar 9-Chakra Milan
+          </h4>
+          <p className="text-xs text-slate-400">
+            Family, Business Partner &amp; Staff harmony audit with exact remedies.
           </p>
         </div>
       </div>

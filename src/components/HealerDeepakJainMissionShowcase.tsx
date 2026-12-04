@@ -345,6 +345,8 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
                   src={HEALER_DEEPAK_JAIN_IMAGE_PATH}
                   alt="Healer Ddeepak Jain — Founder, Tathastu The Divine Light"
                   referrerPolicy="no-referrer"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover object-top"
                 />
               </div>
@@ -507,6 +509,8 @@ export const HealerDeepakJainMissionShowcase: React.FC<HealerDeepakJainMissionSh
                   <img
                     src={item.img}
                     alt={isHindi ? item.titleHi : item.titleEn}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
