@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, createContext, useContext } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { toCanvas } from 'html-to-image';
+import { toCanvas, toSvg } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import {
   Download,
@@ -155,16 +155,17 @@ interface A4SpiritualReportFrameProps {
 const pdfAssetDataUrlCache = new Map<string, string>();
 const pdfAssetInflightCache = new Map<string, Promise<string>>();
 
-function getCompactAssetDataUrl(url: string, maxDim = 420, jpegQuality = 0.72): Promise<string> {
+function getCompactAssetDataUrl(url: string, maxDim = 960, jpegQuality = 0.92): Promise<string> {
   if (!url || url.startsWith('data:')) return Promise.resolve(url);
-  const existing = pdfAssetDataUrlCache.get(url);
+  const cacheKey = `${url}::${maxDim}::${jpegQuality}`;
+  const existing = pdfAssetDataUrlCache.get(cacheKey);
   if (existing) return Promise.resolve(existing);
-  const inflight = pdfAssetInflightCache.get(url);
+  const inflight = pdfAssetInflightCache.get(cacheKey);
   if (inflight) return inflight;
 
   const task = (async () => {
     try {
-      // Compress & resize ONCE via offscreen canvas so every page SVG carries ~12KB instead of ~450KB
+      // High-definition resize ONCE via offscreen canvas with high-quality smoothing so PDF imagery stays razor-sharp
       const loadedImg = await new Promise<HTMLImageElement | null>((resolve) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -182,6 +183,8 @@ function getCompactAssetDataUrl(url: string, maxDim = 420, jpegQuality = 0.72): 
         canvas.height = targetH;
         const ctx = canvas.getContext('2d');
         if (ctx) {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(loadedImg, 0, 0, targetW, targetH);
           const isPng = /\.png(\?|$)/i.test(url);
           const compactUrl = isPng
@@ -190,7 +193,7 @@ function getCompactAssetDataUrl(url: string, maxDim = 420, jpegQuality = 0.72): 
           canvas.width = 0;
           canvas.height = 0;
           if (compactUrl && compactUrl.startsWith('data:')) {
-            pdfAssetDataUrlCache.set(url, compactUrl);
+            pdfAssetDataUrlCache.set(cacheKey, compactUrl);
             return compactUrl;
           }
         }
@@ -209,17 +212,109 @@ function getCompactAssetDataUrl(url: string, maxDim = 420, jpegQuality = 0.72): 
         reader.onerror = () => resolve('');
         reader.readAsDataURL(imgBlob);
       });
-      if (dataUrl) pdfAssetDataUrlCache.set(url, dataUrl);
+      if (dataUrl) pdfAssetDataUrlCache.set(cacheKey, dataUrl);
       return dataUrl;
     } catch {
       return '';
     } finally {
-      pdfAssetInflightCache.delete(url);
+      pdfAssetInflightCache.delete(cacheKey);
     }
   })();
 
-  pdfAssetInflightCache.set(url, task);
+  pdfAssetInflightCache.set(cacheKey, task);
   return task;
+}
+
+/**
+ * Renders an A4 sheet DOM node at TRUE native HiDPI pixel resolution (2382x3369 on desktop / 1906x2695 on mobile).
+ * Solves html-to-image's classic blur bug where <svg width="794" height="1123"> gets rasterized at 1x (96 DPI)
+ * by Blink/WebKit before drawImage upscales it onto a larger canvas. By upgrading ONLY the root <svg> width &
+ * height attributes to the full HiDPI pixel size while keeping viewBox="0 0 794 1123", the browser natively
+ * rasterizes every font glyph, table border, and graphic at full print-grade ~240–288 DPI.
+ */
+async function renderSheetToCrispHiDpiCanvas(
+  sheetEl: HTMLElement,
+  opts: {
+    targetSheetW: number;
+    targetSheetH: number;
+    pixelRatio: number;
+    fontEmbedCSS?: string;
+  }
+): Promise<HTMLCanvasElement> {
+  const { targetSheetW, targetSheetH, pixelRatio, fontEmbedCSS } = opts;
+  const scaledW = Math.round(targetSheetW * pixelRatio);
+  const scaledH = Math.round(targetSheetH * pixelRatio);
+
+  const svgDataUrl = await toSvg(sheetEl, {
+    width: targetSheetW,
+    height: targetSheetH,
+    backgroundColor: '#060916',
+    cacheBust: false,
+    skipFonts: !fontEmbedCSS,
+    fontEmbedCSS,
+    style: {
+      borderRadius: '0px',
+      boxShadow: 'none',
+      margin: '0px',
+      transform: 'none',
+    },
+  });
+
+  // Upgrade ONLY the root <svg ...> tag's width & height to native HiDPI pixels while keeping viewBox intact
+  const firstCloseIdx = svgDataUrl.indexOf('%3E');
+  let hiDpiSvgUrl = svgDataUrl;
+  if (firstCloseIdx > 0) {
+    const rootPrefix = svgDataUrl.slice(0, firstCloseIdx);
+    const updatedPrefix = rootPrefix
+      .replace(`width%3D%22${targetSheetW}%22`, `width%3D%22${scaledW}%22`)
+      .replace(`height%3D%22${targetSheetH}%22`, `height%3D%22${scaledH}%22`);
+    hiDpiSvgUrl = updatedPrefix + svgDataUrl.slice(firstCloseIdx);
+  }
+
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.decoding = 'sync';
+      el.onload = () => resolve(el);
+      el.onerror = (err) => reject(err);
+      el.src = hiDpiSvgUrl;
+    });
+    if (typeof img.decode === 'function') {
+      await img.decode().catch(() => {});
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = scaledW;
+    canvas.height = scaledH;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) throw new Error('Could not acquire 2D canvas context');
+    ctx.fillStyle = '#060916';
+    ctx.fillRect(0, 0, scaledW, scaledH);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, scaledW, scaledH);
+    return canvas;
+  } catch {
+    // Safe fallback to toCanvas if browser rejects resized SVG data URL
+    return await toCanvas(sheetEl, {
+      pixelRatio,
+      width: targetSheetW,
+      height: targetSheetH,
+      canvasWidth: targetSheetW,
+      canvasHeight: targetSheetH,
+      backgroundColor: '#060916',
+      cacheBust: false,
+      skipAutoScale: true,
+      skipFonts: !fontEmbedCSS,
+      fontEmbedCSS,
+      style: {
+        borderRadius: '0px',
+        boxShadow: 'none',
+        margin: '0px',
+        transform: 'none',
+      },
+    });
+  }
 }
 
 function canvasToJpegUint8Array(canvas: HTMLCanvasElement, quality: number): Promise<Uint8Array> {
@@ -870,26 +965,26 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
     };
   }, []);
 
-  // Pre-warm compressed shared report assets in background idle time so Download PDF starts instantly
+  // Pre-warm high-definition shared report assets in background idle time so Download PDF is crisp & fast
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const warm = () => {
       const staticAssets: Array<[string, number]> = [
-        [a4DivineEnergyBg, 400],
-        [spiritualReportBanner, 420],
-        [TATHASTU_LOGO_PATH, 160],
-        [chakraHealingArt, 320],
-        [vedicNameCareerYantra, 320],
-        [planetaryTransitsArt, 320],
-        [IMG_BUSINESS_PARTNER, 320],
-        [IMG_STAFF_EMPLOYEE, 320],
-        [IMG_PARTNER_FAMILY, 320],
-        [IMG_AUSPICIOUS_WHATSAPP, 320],
-        [IMG_INDIAN_LANGUAGES, 320],
-        ['/assets/aistudio/wp8754154_d55216c3.jpg', 160],
+        [a4DivineEnergyBg, 1280],
+        [spiritualReportBanner, 1280],
+        [TATHASTU_LOGO_PATH, 512],
+        [chakraHealingArt, 720],
+        [vedicNameCareerYantra, 720],
+        [planetaryTransitsArt, 720],
+        [IMG_BUSINESS_PARTNER, 720],
+        [IMG_STAFF_EMPLOYEE, 720],
+        [IMG_PARTNER_FAMILY, 720],
+        [IMG_AUSPICIOUS_WHATSAPP, 720],
+        [IMG_INDIAN_LANGUAGES, 720],
+        ['/assets/aistudio/wp8754154_d55216c3.jpg', 512],
       ];
       staticAssets.forEach(([url, dim]) => {
-        void getCompactAssetDataUrl(url, dim, 0.72);
+        void getCompactAssetDataUrl(url, dim, 0.92);
       });
     };
     const timer = window.setTimeout(warm, 750);
@@ -1833,19 +1928,22 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
 
       const imgs = Array.from(container!.querySelectorAll('img'));
       const uniqueAssetTargets = new Map<string, number>();
+      const PDF_ASSET_QUALITY = 0.92;
       imgs.forEach((img) => {
         const src = img.currentSrc || img.getAttribute('src') || '';
         if (!src || src.startsWith('data:')) return;
         const rectW = img.clientWidth || img.width || 240;
-        const desiredMaxDim = rectW <= 90 ? 220 : rectW <= 220 ? 400 : 560;
+        const desiredMaxDim = rectW <= 90 ? 512 : rectW <= 220 ? 720 : 1280;
         const prev = uniqueAssetTargets.get(src) || 0;
         if (desiredMaxDim > prev) uniqueAssetTargets.set(src, desiredMaxDim);
       });
 
+      const resolvedAssetMap = new Map<string, string>();
       await Promise.all(
-        Array.from(uniqueAssetTargets.entries()).map(([url, maxDim]) =>
-          getCompactAssetDataUrl(url, maxDim, 0.88)
-        )
+        Array.from(uniqueAssetTargets.entries()).map(async ([url, maxDim]) => {
+          const dataUrl = await getCompactAssetDataUrl(url, maxDim, PDF_ASSET_QUALITY);
+          if (dataUrl) resolvedAssetMap.set(url, dataUrl);
+        })
       );
 
       const originalImgSrcs: Array<{ img: HTMLImageElement; src: string }> = [];
@@ -1853,7 +1951,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         const rawSrc = img.getAttribute('src') || '';
         const resolvedSrc = img.currentSrc || rawSrc;
         const cachedDataUrl =
-          pdfAssetDataUrlCache.get(resolvedSrc) || pdfAssetDataUrlCache.get(rawSrc);
+          resolvedAssetMap.get(resolvedSrc) || resolvedAssetMap.get(rawSrc);
         if (cachedDataUrl && rawSrc !== cachedDataUrl) {
           originalImgSrcs.push({ img, src: rawSrc });
           img.src = cachedDataUrl;
@@ -1861,6 +1959,11 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
       });
 
       if (originalImgSrcs.length > 0) {
+        await Promise.all(
+          originalImgSrcs.map(({ img }) =>
+            typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve()
+          )
+        );
         await new Promise((r) => requestAnimationFrame(r));
       }
 
@@ -1894,12 +1997,12 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
         drawY = (A4_H_MM - drawH) / 2;
       }
 
-      // High-definition razor-sharp capture (2.2x desktop / 1.85x mobile + 0.94/0.91 JPEG quality)
-      // with memory-safe worker pool so every character, numeral & table border renders crystal-clear
+      // True Native Print-Grade HiDPI capture (3.0x = ~288 DPI desktop / 2.4x = ~230 DPI mobile)
+      // with chroma-safe 0.96/0.94 JPEG quality and zero secondary jsPDF image recompression
       const totalPages = pageNodes.length;
-      const capturePixelRatio = isMobileViewport ? 1.85 : 2.2;
-      const jpegQuality = isMobileViewport ? 0.91 : 0.94;
-      const CONCURRENCY = isMobileViewport ? 3 : 5;
+      const capturePixelRatio = isMobileViewport ? 2.4 : 3.0;
+      const jpegQuality = isMobileViewport ? 0.94 : 0.96;
+      const CONCURRENCY = isMobileViewport ? 2 : 4;
 
       const pendingBuffers: Array<Uint8Array | null> = new Array(totalPages).fill(null);
       let nextCaptureIdx = 0;
@@ -1915,7 +2018,7 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           }
           pdf.setFillColor(6, 9, 22);
           pdf.rect(0, 0, A4_W_MM, A4_H_MM, 'F');
-          pdf.addImage(jpegBytes, 'JPEG', drawX, drawY, drawW, drawH, undefined, 'MEDIUM');
+          pdf.addImage(jpegBytes, 'JPEG', drawX, drawY, drawW, drawH, undefined, 'NONE');
           nextWriteIdx += 1;
         }
       };
@@ -1925,20 +2028,11 @@ export const A4SpiritualReportFrame: React.FC<A4SpiritualReportFrameProps> = ({
           const idx = nextCaptureIdx++;
           if (idx >= totalPages) return;
           const sheetEl = pageNodes[idx];
-          const canvas = await toCanvas(sheetEl, {
+          const canvas = await renderSheetToCrispHiDpiCanvas(sheetEl, {
+            targetSheetW,
+            targetSheetH,
             pixelRatio: capturePixelRatio,
-            width: targetSheetW,
-            height: targetSheetH,
-            backgroundColor: '#060916',
-            cacheBust: false,
-            skipAutoScale: true,
-            skipFonts: !embeddedHandwrittenFontCss,
             fontEmbedCSS: embeddedHandwrittenFontCss,
-            style: {
-              borderRadius: '0px',
-              boxShadow: 'none',
-              margin: '0px',
-            },
           });
           const jpegBytes = await canvasToJpegUint8Array(canvas, jpegQuality);
           canvas.width = 0;

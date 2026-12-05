@@ -1197,8 +1197,15 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   });
 
-  // Start with no active profile open after login; user selects from Saved Profiles or creates New Profile
-  const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
+  // Restore previously opened profile on same-tab reload (cleared automatically on logout or tab close)
+  const [activeProfileId, setActiveProfileId] = useState<string | null>(() => {
+    try {
+      if (!currentAccountId) return null;
+      return sessionStorage.getItem(SESSION_PROFILE_ID_KEY) || null;
+    } catch {
+      return null;
+    }
+  });
   const [publicQrSharedProfileId, setPublicQrSharedProfileId] = useState<string | null>(null);
 
   const [restrictionModal, setRestrictionModal] = useState<AdminRestrictionModalState>({
@@ -2747,7 +2754,12 @@ export const TathastuProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setProfiles(nextProfiles);
     broadcastSync(accounts, nextProfiles);
     setActiveProfileId(newProfileId);
-    localStorage.setItem(SESSION_PROFILE_ID_KEY, newProfileId);
+    try {
+      sessionStorage.setItem(SESSION_PROFILE_ID_KEY, newProfileId);
+      localStorage.removeItem(SESSION_PROFILE_ID_KEY);
+    } catch {
+      // ignore
+    }
 
     if (firebaseUser) {
       try {

@@ -11,29 +11,21 @@ if (typeof window !== 'undefined') {
     }
   });
 
-  // Automatic silent OTA version sync on open & resume (no Play Store update needed)
+  // Non-disruptive background SW update check (never force-reloads an active session mid-work;
+  // downloaded updates apply cleanly on the user's next normal app open)
   if (
     'serviceWorker' in navigator &&
     window.location.hostname.indexOf('ais-dev-') === -1 &&
     window.location.hostname !== 'localhost' &&
     window.location.hostname !== '127.0.0.1'
   ) {
-    const hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);
-    let hasRefreshedForNewSw = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      // Never reload on first-ever SW claim (which replays the intro splash & music twice)
-      if (!hadControllerAtBoot || hasRefreshedForNewSw) return;
-      hasRefreshedForNewSw = true;
-      try {
-        // Ensure a silent OTA update reload never replays the intro splash graphics & music a second time
-        window.sessionStorage.setItem('tathastu_skip_intro_once', '1');
-      } catch {
-        // Ignore storage errors
-      }
-      window.location.reload();
-    });
+    let lastUpdateCheckAt = 0;
+    const MIN_UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000; // at most once every 30 minutes
 
-    const triggerSilentUpdateCheck = () => {
+    const triggerGentleUpdateCheck = () => {
+      const now = Date.now();
+      if (now - lastUpdateCheckAt < MIN_UPDATE_CHECK_INTERVAL_MS) return;
+      lastUpdateCheckAt = now;
       navigator.serviceWorker
         .getRegistrations()
         .then((regs) => {
@@ -45,15 +37,14 @@ if (typeof window !== 'undefined') {
     };
 
     window.addEventListener('load', () => {
-      // Wait until after intro splash finishes before checking for OTA SW updates
-      setTimeout(triggerSilentUpdateCheck, 6500);
+      setTimeout(triggerGentleUpdateCheck, 15000);
     });
+
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
-        triggerSilentUpdateCheck();
+        triggerGentleUpdateCheck();
       }
     });
-    window.addEventListener('focus', triggerSilentUpdateCheck);
   }
 }
 

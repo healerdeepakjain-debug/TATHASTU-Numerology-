@@ -43,14 +43,26 @@
           event.preventDefault();
         }
       });
-      if ('serviceWorker' in navigator && window.location.hostname.indexOf('ais-dev-') !== -1) {
+      if (
+        'serviceWorker' in navigator &&
+        (window.location.hostname.indexOf('ais-dev-') !== -1 ||
+          window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1')
+      ) {
         navigator.serviceWorker.getRegistrations().then(function (regs) {
           regs.forEach(function (reg) {
-            if (reg.active && reg.active.scriptURL && reg.active.scriptURL.indexOf('dev-sw') !== -1) {
-              reg.unregister();
-            }
+            reg.unregister().catch(function () {});
           });
         }).catch(function () {});
+        if ('caches' in window) {
+          caches.keys().then(function (keys) {
+            keys.forEach(function (key) {
+              if (key.indexOf('workbox') !== -1) {
+                caches.delete(key).catch(function () {});
+              }
+            });
+          }).catch(function () {});
+        }
       }
       window.__tathastuDeferredPrompt = null;
       window.addEventListener('beforeinstallprompt', function (e) {

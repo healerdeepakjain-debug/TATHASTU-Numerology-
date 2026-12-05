@@ -3,63 +3,158 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useMemo, useEffect, Suspense, lazy, Component } from 'react';
 import { Header } from './components/Header';
 import { Dashboard } from './components/Dashboard';
 import { ProfileModal } from './components/ProfileModal';
 import { TathastuAuthPortal } from './components/TathastuAuthPortal';
-import type { AdminPortalViewType } from './components/AdminAndProfilesPortal';
+import { AdminAndProfilesPortal, type AdminPortalViewType } from './components/AdminAndProfilesPortal';
 import { OfflineIndicator } from './components/PWAInstallButton';
 
-const NameCorrector = lazy(() =>
+const CHUNK_RELOAD_GUARD_KEY = 'tathastu_chunk_reload_at';
+const SESSION_TAB_KEY = 'tathastu_active_tab_v1';
+const SESSION_PORTAL_VIEW_KEY = 'tathastu_portal_view_v1';
+const SESSION_INTRO_SHOWN_KEY = 'tathastu_intro_shown_session';
+
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  factory: () => Promise<{ default: T }>
+): React.LazyExoticComponent<T> {
+  return lazy(async () => {
+    try {
+      return await factory();
+    } catch (firstErr) {
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      try {
+        return await factory();
+      } catch (secondErr) {
+        const msg = String((secondErr as Error)?.message || firstErr || '');
+        const isChunkError =
+          msg.includes('Failed to fetch dynamically imported module') ||
+          msg.includes('Importing a module script failed') ||
+          msg.includes('ChunkLoadError') ||
+          msg.includes('Loading chunk');
+
+        if (isChunkError && typeof window !== 'undefined') {
+          try {
+            const lastReload = Number(window.sessionStorage.getItem(CHUNK_RELOAD_GUARD_KEY) || 0);
+            if (!Number.isFinite(lastReload) || Date.now() - lastReload > 60_000) {
+              window.sessionStorage.setItem(CHUNK_RELOAD_GUARD_KEY, String(Date.now()));
+              window.sessionStorage.setItem(SESSION_INTRO_SHOWN_KEY, '1');
+              window.location.reload();
+              return await new Promise<{ default: T }>(() => {});
+            }
+          } catch {
+            // Fall through to ErrorBoundary
+          }
+        }
+        throw secondErr;
+      }
+    }
+  });
+}
+
+const NameCorrector = lazyWithRetry(() =>
   import('./components/NameCorrector').then((m) => ({ default: m.NameCorrector }))
 );
-const MobileAuditor = lazy(() =>
+const MobileAuditor = lazyWithRetry(() =>
   import('./components/MobileAuditor').then((m) => ({ default: m.MobileAuditor }))
 );
-const DailyMantras = lazy(() =>
+const DailyMantras = lazyWithRetry(() =>
   import('./components/DailyMantras').then((m) => ({ default: m.DailyMantras }))
 );
-const NumericValidator = lazy(() =>
+const NumericValidator = lazyWithRetry(() =>
   import('./components/NumericValidator').then((m) => ({ default: m.NumericValidator }))
 );
-const CosmicCalendar = lazy(() =>
+const CosmicCalendar = lazyWithRetry(() =>
   import('./components/CosmicCalendar').then((m) => ({ default: m.CosmicCalendar }))
 );
-const WeeklyPredictions = lazy(() =>
+const WeeklyPredictions = lazyWithRetry(() =>
   import('./components/WeeklyPredictions').then((m) => ({ default: m.WeeklyPredictions }))
 );
-const PartnerCompatibility = lazy(() =>
+const PartnerCompatibility = lazyWithRetry(() =>
   import('./components/PartnerCompatibility').then((m) => ({ default: m.PartnerCompatibility }))
 );
-const ParivarMilan = lazy(() =>
+const ParivarMilan = lazyWithRetry(() =>
   import('./components/ParivarMilan').then((m) => ({ default: m.ParivarMilan }))
 );
-const IndianFestivalsCalendar = lazy(() =>
+const IndianFestivalsCalendar = lazyWithRetry(() =>
   import('./components/IndianFestivalsCalendar').then((m) => ({ default: m.IndianFestivalsCalendar }))
 );
-const TransitsAndMoon = lazy(() =>
+const TransitsAndMoon = lazyWithRetry(() =>
   import('./components/TransitsAndMoon').then((m) => ({ default: m.TransitsAndMoon }))
 );
-const A4SpiritualReportFrame = lazy(() =>
+const A4SpiritualReportFrame = lazyWithRetry(() =>
   import('./components/A4SpiritualReportFrame').then((m) => ({ default: m.A4SpiritualReportFrame }))
 );
-const DailySixNotificationsCenter = lazy(() =>
+const DailySixNotificationsCenter = lazyWithRetry(() =>
   import('./components/DailySixNotificationsCenter').then((m) => ({
     default: m.DailySixNotificationsCenter,
   }))
 );
-const AdminAndProfilesPortal = lazy(() =>
-  import('./components/AdminAndProfilesPortal').then((m) => ({
-    default: m.AdminAndProfilesPortal,
-  }))
-);
-const IslamicVedicRemedies = lazy(() =>
+const IslamicVedicRemedies = lazyWithRetry(() =>
   import('./components/IslamicVedicRemedies').then((m) => ({ default: m.IslamicVedicRemedies }))
 );
-const YogaPranayamaModule = lazy(() =>
+const YogaPranayamaModule = lazyWithRetry(() =>
   import('./components/YogaPranayamaModule').then((m) => ({ default: m.YogaPranayamaModule }))
 );
+
+class AppErrorBoundary extends Component<
+  { children: React.ReactNode },
+  { hasError: boolean; errorMessage: string }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, errorMessage: '' };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return {
+      hasError: true,
+      errorMessage: error?.message || 'An unexpected display error occurred.',
+    };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-slate-950 text-amber-100 flex items-center justify-center p-6">
+          <div className="max-w-md w-full rounded-3xl bg-slate-900 border border-amber-500/40 p-6 text-center space-y-4 shadow-2xl">
+            <h2 className="font-serif text-lg font-black text-amber-300">
+              Module Loading Interrupted
+            </h2>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              The connection refreshed while loading this screen. Your saved profiles and session are safe.
+            </p>
+            <div className="flex items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => this.setState({ hasError: false, errorMessage: '' })}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-100 text-xs font-bold cursor-pointer"
+              >
+                Try Again
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    window.sessionStorage.setItem(SESSION_INTRO_SHOWN_KEY, '1');
+                  } catch {
+                    // ignore
+                  }
+                  window.location.reload();
+                }}
+                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer"
+              >
+                Reload App
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 import { GlobalTapFeedback } from './components/GlobalTapFeedback';
 import { TathastuIntroSplash } from './components/TathastuIntroSplash';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -132,6 +227,12 @@ function TathastuMainApp() {
     setIsAuthPortalOpen(false);
     setActiveTab('profiles-portal');
     setPortalView('welcome');
+    try {
+      window.sessionStorage.removeItem(SESSION_TAB_KEY);
+      window.sessionStorage.removeItem(SESSION_PORTAL_VIEW_KEY);
+    } catch {
+      // ignore
+    }
     if (typeof window !== 'undefined') {
       if (window.location.search) {
         window.history.replaceState({}, '', window.location.pathname);
@@ -146,8 +247,12 @@ function TathastuMainApp() {
       if (params.get('reportProfileId') || params.get('clientName') || params.get('qrAccess')) {
         return params.get('tab') || 'dashboard';
       }
+      const savedTab = window.sessionStorage?.getItem(SESSION_TAB_KEY);
+      if (savedTab && SECTION_TITLES[savedTab]) {
+        return savedTab;
+      }
     } catch {
-      // Ignore URL parse error
+      // Ignore URL/storage parse error
     }
     return 'profiles-portal';
   });
@@ -166,16 +271,14 @@ function TathastuMainApp() {
       if (typeof window !== 'undefined' && window.sessionStorage) {
         if (window.sessionStorage.getItem('tathastu_skip_intro_once') === '1') {
           window.sessionStorage.removeItem('tathastu_skip_intro_once');
+          window.sessionStorage.setItem(SESSION_INTRO_SHOWN_KEY, '1');
           return false;
         }
-        const lastStartedRaw = window.sessionStorage.getItem('tathastu_intro_started_at');
-        if (lastStartedRaw) {
-          const lastStarted = Number(lastStartedRaw);
-          if (Number.isFinite(lastStarted) && Date.now() - lastStarted < 15000) {
-            return false;
-          }
+        // Skip replaying the intro splash on same-tab reload (it still plays cleanly on a brand-new tab/visit)
+        if (window.sessionStorage.getItem(SESSION_INTRO_SHOWN_KEY) === '1') {
+          return false;
         }
-        window.sessionStorage.setItem('tathastu_intro_started_at', String(Date.now()));
+        window.sessionStorage.setItem(SESSION_INTRO_SHOWN_KEY, '1');
       }
     } catch {
       // Ignore URL/storage error
@@ -185,8 +288,28 @@ function TathastuMainApp() {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isAuthPortalOpen, setIsAuthPortalOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [portalView, setPortalView] = useState<AdminPortalViewType>('welcome');
+  const [portalView, setPortalView] = useState<AdminPortalViewType>(() => {
+    try {
+      const saved = window.sessionStorage?.getItem(SESSION_PORTAL_VIEW_KEY) as AdminPortalViewType | null;
+      if (saved) return saved;
+    } catch {
+      // ignore
+    }
+    return 'welcome';
+  });
   const [showExitConfirmModal, setShowExitConfirmModal] = useState(false);
+
+  // Persist current tab and portal view across same-tab reloads so refreshes never kick the user back to Home
+  useEffect(() => {
+    try {
+      if (currentAccount) {
+        window.sessionStorage.setItem(SESSION_TAB_KEY, activeTab);
+        window.sessionStorage.setItem(SESSION_PORTAL_VIEW_KEY, portalView);
+      }
+    } catch {
+      // ignore
+    }
+  }, [activeTab, portalView, currentAccount]);
 
   // Mobile Hardware / Browser Back-Button Navigation History Stack
   const navHistoryRef = React.useRef<
@@ -1147,11 +1270,13 @@ function TathastuMainApp() {
 
 export default function App() {
   return (
-    <LanguageProvider>
-      <TathastuProvider>
-        <GlobalTapFeedback />
-        <TathastuMainApp />
-      </TathastuProvider>
-    </LanguageProvider>
+    <AppErrorBoundary>
+      <LanguageProvider>
+        <TathastuProvider>
+          <GlobalTapFeedback />
+          <TathastuMainApp />
+        </TathastuProvider>
+      </LanguageProvider>
+    </AppErrorBoundary>
   );
 }
